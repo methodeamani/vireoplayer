@@ -1,0 +1,45 @@
+# Node
+node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Rust / Tauri
+target/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/.cargo/
+*.rs.bk
+*.pdb
+
+# Environnements
+.env
+.env.*
+!.env.example
+
+# Systèmes
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Éditeurs
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Données locales et builds
+*.db
+*.db-shm
+*.db-wal
+*.log
+dist/
+release/
+*.AppImage
+*.deb
+*.rpm
+*.msi
+*.exe

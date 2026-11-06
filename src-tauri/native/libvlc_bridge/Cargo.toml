@@ -1,0 +1,15 @@
+[package]
+name = "libvlc-bridge"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+description = "Minimal dynamic Rust bridge to libVLC for Vireo"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+libloading = "0.9"
+thiserror = "2"
+
+[lib]
+name = "libvlc_bridge"
+path = "src/lib.rs"
