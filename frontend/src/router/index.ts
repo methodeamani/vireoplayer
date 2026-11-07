@@ -14,7 +14,9 @@ const router = createRouter({
         { path: 'playlists', name: 'playlists', component: () => import('@/pages/PlaylistsPage.vue') },
         { path: 'streaming', name: 'streaming', component: () => import('@/pages/StreamingPage.vue') },
         { path: 'settings', name: 'settings', component: () => import('@/pages/SettingsPage.vue') },
-        { path: 'about', name: 'about', component: () => import('@/pages/AboutPage.vue') }
+        { path: 'about', name: 'about', component: () => import('@/pages/AboutPage.vue') },
+        { path: 'profile', name: 'profile', component: () => import('@/pages/ProfilePage.vue') },
+        { path: 'page/:id', name: 'userPageView', component: () => import('@/pages/UserPageView.vue') }
       ]
     }
   ]

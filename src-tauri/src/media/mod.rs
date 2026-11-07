@@ -1,9 +1,12 @@
-use std::path::Path;
+use std::fs;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use libvlc_bridge::{MediaPlayer, Track, Vlc};
 use serde::{Deserialize, Serialize};
 
+use crate::equalizer::{Equalizer, EqualizerStatus};
 use crate::error::{AppError, AppResult};
 use crate::settings::AppSettings;
 
@@ -14,6 +17,30 @@ pub struct EngineStatus {
     pub backend: String,
     pub version: Option<String>,
     pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagnosticEntry {
+    pub name: String,
+    pub value: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DiagnosticsReport {
+    pub app_version: String,
+    pub os: String,
+    pub arch: String,
+    pub engine: EngineStatus,
+    pub hardware_acceleration: bool,
+    pub hdr_tone_mapping_supported: bool,
+    pub hdr_tone_mapping_enabled: bool,
+    pub log_path: String,
+    pub log_tail: String,
+    pub environment: Vec<DiagnosticEntry>,
+    pub devices: Vec<String>,
+    pub vlc_modules: Vec<DiagnosticEntry>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -94,11 +121,16 @@ struct Inner {
 pub struct EngineManager {
     inner: Mutex<Option<Inner>>,
     status: EngineStatus,
+    settings: Mutex<AppSettings>,
+    equalizer: Mutex<Equalizer>,
+    log_path: PathBuf,
+    hdr_tone_mapping_supported: bool,
 }
 
 impl EngineManager {
-    pub fn new(settings: &AppSettings) -> Self {
-        let arguments = subtitle_style_arguments(settings);
+    pub fn new(settings: &AppSettings, log_path: PathBuf) -> Self {
+        let hdr_tone_mapping_supported = detect_hdr_tone_mapping(&log_path);
+        let arguments = engine_arguments(settings, &log_path, hdr_tone_mapping_supported);
         match Vlc::load() {
             Ok(vlc) => {
                 let version = vlc.version();
@@ -110,7 +142,7 @@ impl EngineManager {
                             player: None,
                             current: None,
                             surface: None,
-                            volume: 80,
+                            volume: settings.default_volume.clamp(0, 100),
                             muted: false,
                             rate: 1.0,
                             state: PlaybackState::Stopped,
@@ -123,18 +155,35 @@ impl EngineManager {
                                 version: Some(version),
                                 message: "Moteur libVLC prêt".to_string(),
                             },
+                            settings: Mutex::new(settings.clone()),
+                            equalizer: Mutex::new(Equalizer::from_settings(settings)),
+                            log_path,
+                            hdr_tone_mapping_supported,
                         }
                     }
-                    Err(error) => Self::unavailable(format!(
-                        "Impossible de créer une instance libVLC : {error}"
-                    )),
+                    Err(error) => Self::unavailable(
+                        format!("Impossible de créer une instance libVLC : {error}"),
+                        settings,
+                        log_path,
+                        hdr_tone_mapping_supported,
+                    ),
                 }
             }
-            Err(error) => Self::unavailable(error.to_string()),
+            Err(error) => Self::unavailable(
+                error.to_string(),
+                settings,
+                log_path,
+                hdr_tone_mapping_supported,
+            ),
         }
     }
 
-    fn unavailable(message: String) -> Self {
+    fn unavailable(
+        message: String,
+        settings: &AppSettings,
+        log_path: PathBuf,
+        hdr_tone_mapping_supported: bool,
+    ) -> Self {
         Self {
             inner: Mutex::new(None),
             status: EngineStatus {
@@ -143,11 +192,156 @@ impl EngineManager {
                 version: None,
                 message,
             },
+            settings: Mutex::new(settings.clone()),
+            equalizer: Mutex::new(Equalizer::from_settings(settings)),
+            log_path,
+            hdr_tone_mapping_supported,
         }
     }
 
     pub fn status(&self) -> EngineStatus {
         self.status.clone()
+    }
+
+    pub fn reconfigure(&self, settings: &AppSettings) -> AppResult<()> {
+        let mut current = self.settings.lock().map_err(|_| AppError::Lock)?;
+        let requires_instance = current.hardware_acceleration != settings.hardware_acceleration
+            || current.hdr_tone_mapping != settings.hdr_tone_mapping
+            || current.subtitle_size != settings.subtitle_size
+            || current.subtitle_color != settings.subtitle_color;
+        let equalizer_changed = current.equalizer_enabled != settings.equalizer_enabled
+            || current.equalizer_preset != settings.equalizer_preset
+            || current.equalizer_bands != settings.equalizer_bands;
+
+        if !requires_instance {
+            *current = settings.clone();
+            drop(current);
+
+            if equalizer_changed {
+                let status = self.reset_equalizer(settings)?;
+                self.apply_equalizer_status(&status)?;
+            }
+
+            return Ok(());
+        }
+
+        let mut guard = self.lock()?;
+        let Some(inner) = guard.as_mut() else {
+            *current = settings.clone();
+            drop(current);
+            self.reset_equalizer(settings)?;
+            return Ok(());
+        };
+
+        if let Some(player) = inner.player.take() {
+            player.stop();
+        }
+
+        let arguments = engine_arguments(settings, &self.log_path, self.hdr_tone_mapping_supported);
+        let instance = inner._vlc.create_instance_with_args(&arguments)?;
+        inner.instance = instance;
+        inner.current = None;
+        inner.state = PlaybackState::Stopped;
+        *current = settings.clone();
+        drop(current);
+        drop(guard);
+        self.reset_equalizer(settings)?;
+        Ok(())
+    }
+
+    fn reset_equalizer(&self, settings: &AppSettings) -> AppResult<EqualizerStatus> {
+        let mut equalizer = self.equalizer.lock().map_err(|_| AppError::Lock)?;
+        *equalizer = Equalizer::from_settings(settings);
+        Ok(equalizer.status.clone())
+    }
+
+    fn apply_equalizer_status(&self, status: &EqualizerStatus) -> AppResult<()> {
+        let mut guard = self.lock()?;
+        let Some(inner) = guard.as_mut() else {
+            return Ok(());
+        };
+        let Some(player) = inner.player.as_ref() else {
+            return Ok(());
+        };
+
+        let bands = if status.enabled {
+            Some(&status.bands)
+        } else {
+            None
+        };
+        player.set_equalizer(bands)?;
+        Ok(())
+    }
+
+    pub fn equalizer_status(&self) -> EqualizerStatus {
+        self.equalizer
+            .lock()
+            .map(|equalizer| equalizer.status.clone())
+            .unwrap_or_else(|_| Equalizer::new().status)
+    }
+
+    pub fn set_equalizer_enabled(&self, enabled: bool) -> AppResult<EqualizerStatus> {
+        let status = {
+            let mut equalizer = self.equalizer.lock().map_err(|_| AppError::Lock)?;
+            equalizer.set_enabled(enabled);
+            equalizer.status.clone()
+        };
+        self.apply_equalizer_status(&status)?;
+        Ok(status)
+    }
+
+    pub fn set_equalizer_preset(&self, preset: &str) -> AppResult<EqualizerStatus> {
+        let status = {
+            let mut equalizer = self.equalizer.lock().map_err(|_| AppError::Lock)?;
+            equalizer.set_preset(crate::equalizer::EqualizerPreset::from_str(preset));
+            equalizer.status.clone()
+        };
+        self.apply_equalizer_status(&status)?;
+        Ok(status)
+    }
+
+    pub fn set_equalizer_band(&self, band_index: usize, gain: f32) -> AppResult<EqualizerStatus> {
+        let status = {
+            let mut equalizer = self.equalizer.lock().map_err(|_| AppError::Lock)?;
+            equalizer.set_band(band_index, gain);
+            equalizer.status.clone()
+        };
+        self.apply_equalizer_status(&status)?;
+        Ok(status)
+    }
+
+    pub fn set_equalizer_bands(&self, bands: [f32; 10]) -> AppResult<EqualizerStatus> {
+        let status = {
+            let mut equalizer = self.equalizer.lock().map_err(|_| AppError::Lock)?;
+            equalizer.set_bands(bands);
+            equalizer.status.clone()
+        };
+        self.apply_equalizer_status(&status)?;
+        Ok(status)
+    }
+
+    pub fn diagnostics(&self) -> DiagnosticsReport {
+        let settings = self
+            .settings
+            .lock()
+            .map(|value| value.clone())
+            .unwrap_or_default();
+        let log_tail = read_log_tail(&self.log_path, 64 * 1024);
+
+        DiagnosticsReport {
+            app_version: env!("CARGO_PKG_VERSION").to_string(),
+            os: std::env::consts::OS.to_string(),
+            arch: std::env::consts::ARCH.to_string(),
+            engine: self.status(),
+            hardware_acceleration: settings.hardware_acceleration,
+            hdr_tone_mapping_supported: self.hdr_tone_mapping_supported,
+            hdr_tone_mapping_enabled: settings.hdr_tone_mapping && self.hdr_tone_mapping_supported,
+            log_path: self.log_path.display().to_string(),
+            log_tail,
+            environment: diagnostic_environment(),
+            devices: diagnostic_devices(),
+            vlc_modules: diagnostic_vlc_modules(),
+        }
     }
 
     fn lock(&self) -> AppResult<MutexGuard<'_, Option<Inner>>> {
@@ -161,6 +355,7 @@ impl EngineManager {
     }
 
     pub fn open(&self, value: &str) -> AppResult<MediaDescriptor> {
+        let equalizer = self.equalizer_status();
         let mut guard = self.lock()?;
         let inner = self.require_inner(&mut guard)?;
 
@@ -194,6 +389,11 @@ impl EngineManager {
         player.set_volume(inner.volume);
         player.set_mute(inner.muted);
         let _ = player.set_rate(inner.rate);
+        let _ = player.set_equalizer(if equalizer.enabled {
+            Some(&equalizer.bands)
+        } else {
+            None
+        });
 
         let descriptor = if remote {
             MediaDescriptor {
@@ -429,7 +629,10 @@ impl EngineManager {
 
 impl Default for EngineManager {
     fn default() -> Self {
-        Self::new(&AppSettings::default())
+        Self::new(
+            &AppSettings::default(),
+            std::env::temp_dir().join("vireo-libvlc.log"),
+        )
     }
 }
 
@@ -459,6 +662,199 @@ fn parse_color(value: &str) -> Option<u32> {
     u32::from_str_radix(hex, 16).ok()
 }
 
+fn engine_arguments(
+    settings: &AppSettings,
+    log_path: &Path,
+    hdr_tone_mapping_supported: bool,
+) -> Vec<String> {
+    let mut arguments = subtitle_style_arguments(settings);
+    arguments.push(format!(
+        "--avcodec-hw={}",
+        if settings.hardware_acceleration {
+            "any"
+        } else {
+            "none"
+        }
+    ));
+    if settings.hdr_tone_mapping && hdr_tone_mapping_supported {
+        arguments.push("--video-filter=tone_map".to_string());
+    }
+    arguments.push("--file-logging".to_string());
+    arguments.push(format!("--logfile={}", log_path.display()));
+    arguments.push("--verbose=2".to_string());
+    arguments
+}
+
+fn vlc_plugin_roots() -> Vec<PathBuf> {
+    let mut roots = vec![
+        PathBuf::from("/usr/lib/x86_64-linux-gnu/vlc/plugins"),
+        PathBuf::from("/usr/lib/vlc/plugins"),
+        PathBuf::from("/usr/local/lib/vlc/plugins"),
+    ];
+    if let Some(paths) = std::env::var_os("VLC_PLUGIN_PATH") {
+        roots.extend(std::env::split_paths(&paths));
+    }
+    roots
+}
+
+fn recursive_name_contains(root: &Path, needles: &[&str]) -> bool {
+    let Ok(entries) = fs::read_dir(root) else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        if needles.iter().any(|needle| name.contains(needle)) {
+            return true;
+        }
+        if path.is_dir() && recursive_name_contains(&path, needles) {
+            return true;
+        }
+    }
+    false
+}
+
+fn direct_name_contains(root: &Path, needles: &[&str]) -> bool {
+    let Ok(entries) = fs::read_dir(root) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+        needles.iter().any(|needle| name.contains(needle))
+    })
+}
+
+fn read_log_prefix(path: &Path, max_bytes: u64) -> String {
+    let Ok(file) = fs::File::open(path) else {
+        return String::new();
+    };
+    let mut buffer = Vec::new();
+    if file.take(max_bytes).read_to_end(&mut buffer).is_err() {
+        return String::new();
+    }
+    String::from_utf8_lossy(&buffer).into_owned()
+}
+
+fn detect_hdr_tone_mapping(log_path: &Path) -> bool {
+    if std::env::var_os("VIREO_FORCE_HDR_TONE_MAPPING").is_some() {
+        return true;
+    }
+
+    let log = read_log_prefix(log_path, 256 * 1024);
+    if log.contains("--disable-libplacebo") {
+        return false;
+    }
+    if log.contains("--enable-libplacebo") {
+        return true;
+    }
+
+    let plugin_roots = vlc_plugin_roots();
+    if plugin_roots
+        .iter()
+        .any(|root| recursive_name_contains(root, &["tone_map", "placebo"]))
+    {
+        return true;
+    }
+
+    ["/usr/lib/x86_64-linux-gnu", "/usr/lib", "/usr/local/lib"]
+        .iter()
+        .any(|root| direct_name_contains(Path::new(root), &["libplacebo"]))
+}
+
+fn read_log_tail(path: &Path, max_bytes: u64) -> String {
+    let Ok(metadata) = fs::metadata(path) else {
+        return String::new();
+    };
+    let start = metadata.len().saturating_sub(max_bytes);
+    let Ok(mut file) = fs::File::open(path) else {
+        return String::new();
+    };
+    if file.seek(SeekFrom::Start(start)).is_err() {
+        return String::new();
+    }
+    let mut buffer = Vec::new();
+    if file.take(max_bytes).read_to_end(&mut buffer).is_err() {
+        return String::new();
+    }
+    let mut text = String::from_utf8_lossy(&buffer).into_owned();
+    if start > 0 {
+        if let Some(index) = text.find('\n') {
+            text = text[index + 1..].to_string();
+        }
+    }
+    text.lines()
+        .rev()
+        .take(200)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn diagnostic_environment() -> Vec<DiagnosticEntry> {
+    const KEYS: [&str; 9] = [
+        "XDG_SESSION_TYPE",
+        "DISPLAY",
+        "WAYLAND_DISPLAY",
+        "LD_LIBRARY_PATH",
+        "VIREO_LIBVLC_PATH",
+        "VLC_PLUGIN_PATH",
+        "LIBVA_DRIVER_NAME",
+        "NVDEC",
+        "GDK_BACKEND",
+    ];
+
+    KEYS.iter()
+        .map(|key| DiagnosticEntry {
+            name: (*key).to_string(),
+            value: std::env::var(key).unwrap_or_else(|_| "non défini".to_string()),
+        })
+        .collect()
+}
+
+fn diagnostic_devices() -> Vec<String> {
+    let mut devices = Vec::new();
+    if let Ok(entries) = fs::read_dir("/dev/dri") {
+        for entry in entries.flatten() {
+            devices.push(entry.path().display().to_string());
+        }
+    }
+    if devices.is_empty() {
+        devices.push("aucun périphérique /dev/dri".to_string());
+    }
+    devices.sort();
+    devices
+}
+
+fn diagnostic_vlc_modules() -> Vec<DiagnosticEntry> {
+    const MODULES: [&str; 7] = [
+        "libavcodec_plugin.so",
+        "libvaapi_plugin.so",
+        "libvaapi_drm_plugin.so",
+        "libvdpau_avcodec_plugin.so",
+        "libfile_logger_plugin.so",
+        "libtone_map_plugin.so",
+        "libplacebo_plugin.so",
+    ];
+
+    let roots = vlc_plugin_roots();
+    MODULES
+        .iter()
+        .map(|module| DiagnosticEntry {
+            name: (*module).to_string(),
+            value: if roots
+                .iter()
+                .any(|root| recursive_name_contains(root, &[module]))
+            {
+                "présent".to_string()
+            } else {
+                "absent".to_string()
+            },
+        })
+        .collect()
+}
+
 fn apply_surface(player: &MediaPlayer, surface: NativeSurface) {
     match surface {
         NativeSurface::X11(xid) => player.set_xwindow(xid),
@@ -468,7 +864,14 @@ fn apply_surface(player: &MediaPlayer, surface: NativeSurface) {
 
 fn is_remote(value: &str) -> bool {
     [
-        "http://", "https://", "rtsp://", "rtmp://", "udp://", "file://",
+        "http://",
+        "https://",
+        "rtsp://",
+        "rtmp://",
+        "udp://",
+        "file://",
+        "content://",
+        "android.resource://",
     ]
     .iter()
     .any(|prefix| value.starts_with(prefix))
@@ -535,5 +938,49 @@ mod tests {
         assert_eq!(listing.subtitle_track_id, -1);
         assert!(listing.audio.is_empty());
         assert!(listing.subtitles.is_empty());
+    }
+
+    #[test]
+    fn enables_hardware_acceleration_and_logging() {
+        let arguments = engine_arguments(
+            &AppSettings::default(),
+            Path::new("/tmp/vireo-libvlc.log"),
+            false,
+        );
+        assert!(arguments.contains(&"--avcodec-hw=any".to_string()));
+        assert!(arguments.contains(&"--file-logging".to_string()));
+        assert!(arguments.contains(&"--verbose=2".to_string()));
+        assert!(arguments
+            .iter()
+            .any(|argument| argument == "--logfile=/tmp/vireo-libvlc.log"));
+        assert!(!arguments.contains(&"--video-filter=tone_map".to_string()));
+    }
+
+    #[test]
+    fn disables_hardware_acceleration_when_requested() {
+        let mut settings = AppSettings::default();
+        settings.hardware_acceleration = false;
+
+        let arguments = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), false);
+        assert!(arguments.contains(&"--avcodec-hw=none".to_string()));
+    }
+
+    #[test]
+    fn only_enables_hdr_when_supported() {
+        let settings = AppSettings::default();
+        let supported = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), true);
+        let unsupported = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), false);
+
+        assert!(supported.contains(&"--video-filter=tone_map".to_string()));
+        assert!(!unsupported.contains(&"--video-filter=tone_map".to_string()));
+    }
+
+    #[test]
+    fn respects_hdr_setting_when_supported() {
+        let mut settings = AppSettings::default();
+        settings.hdr_tone_mapping = false;
+
+        let arguments = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), true);
+        assert!(!arguments.contains(&"--video-filter=tone_map".to_string()));
     }
 }

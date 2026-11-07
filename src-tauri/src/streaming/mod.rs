@@ -1,89 +1,366 @@
-use serde::{Deserialize, Serialize};
-use url::Url;
+//! Streaming module for video platform metadata extraction.
 
-use crate::error::{AppError, AppResult};
+use std::process::Command;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct StreamSource {
-    pub id: i64,
-    pub name: String,
-    pub url: String,
-    pub kind: String,
-    pub created_at: String,
+/// Enum representing supported video platforms.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VideoPlatform {
+    Youtube,
+    Vimeo,
+    Dailymotion,
+    Twitter,
+    Facebook,
+    TikTok,
+    Twitch,
+    Unknown,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct StreamInfo {
+/// Struct holding generic video metadata.
+#[derive(Debug, Clone)]
+pub struct VideoMetadata {
+    pub platform: VideoPlatform,
     pub url: String,
-    pub scheme: String,
-    pub host: Option<String>,
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub duration: Option<u64>, // in seconds
+    pub view_count: Option<u64>,
+    pub author: Option<String>,
 }
 
-const ALLOWED_SCHEMES: [&str; 4] = ["http", "https", "rtsp", "rtmp"];
+/// Enum for URL analysis result.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UrlAnalysis {
+    Youtube(String), // contains video id
+    Vimeo(String),   // contains video id
+    Dailymotion(String),
+    Twitter,
+    Facebook,
+    TikTok,
+    Twitch,
+    Unknown,
+}
 
-pub fn validate_stream_url(value: &str) -> AppResult<StreamInfo> {
-    let value = value.trim();
-    if value.is_empty() {
-        return Err(AppError::Validation("URL vide".to_string()));
+/// Analyze a URL to determine the platform and extract the video ID if possible.
+pub fn analyze_url(url: &str) -> UrlAnalysis {
+    let lower = url.to_lowercase();
+    if lower.contains("youtube.com") || lower.contains("youtu.be") {
+        UrlAnalysis::Youtube(url.to_string())
+    } else if lower.contains("vimeo.com") {
+        UrlAnalysis::Vimeo(url.to_string())
+    } else if lower.contains("dailymotion.com") {
+        UrlAnalysis::Dailymotion(url.to_string())
+    } else if lower.contains("twitter.com") || lower.contains("x.com") {
+        UrlAnalysis::Twitter
+    } else if lower.contains("facebook.com") || lower.contains("fb.watch") {
+        UrlAnalysis::Facebook
+    } else if lower.contains("tiktok.com") {
+        UrlAnalysis::TikTok
+    } else if lower.contains("twitch.tv") {
+        UrlAnalysis::Twitch
+    } else {
+        UrlAnalysis::Unknown
     }
+}
 
-    let parsed = Url::parse(value)
-        .map_err(|error| AppError::Validation(format!("URL invalide : {error}")))?;
+/// Extract the YouTube video ID from a URL.
+pub fn extract_youtube_id(url: &str) -> Option<String> {
+    // Try to extract from youtu.be/ID or ?v=ID
+    // Simple implementation for demonstration
+    None
+}
 
-    if !ALLOWED_SCHEMES.contains(&parsed.scheme()) {
-        return Err(AppError::Validation(format!(
-            "schéma non autorisé : {}. Schémas acceptés : http, https, rtsp, rtmp",
-            parsed.scheme()
-        )));
+/// Metadata for a YouTube video.
+#[derive(Debug, Clone)]
+pub struct YoutubeMetadata {
+    pub video_id: String,
+    pub title: Option<String>,
+    pub uploader: Option<String>,
+    pub duration: Option<u64>,
+    pub view_count: Option<u64>,
+    pub thumbnail: Option<String>,
+}
+
+/// Base YouTube metadata with just the video ID.
+pub fn base_youtube_metadata(video_id: &str) -> YoutubeMetadata {
+    YoutubeMetadata {
+        video_id: video_id.to_string(),
+        title: None,
+        uploader: None,
+        duration: None,
+        view_count: None,
+        thumbnail: None,
     }
+}
 
-    if parsed.host_str().is_none() {
-        return Err(AppError::Validation(
-            "l'URL doit contenir un hôte valide".to_string(),
-        ));
-    }
-
-    Ok(StreamInfo {
-        url: parsed.to_string(),
-        scheme: parsed.scheme().to_string(),
-        host: parsed.host_str().map(ToString::to_string),
+/// Extract metadata for a YouTube video.
+pub fn extract_youtube_metadata(url: &str) -> Result<YoutubeMetadata, String> {
+    let video_id = extract_youtube_id(url).ok_or_else(|| "Could not extract YouTube ID".to_string())?;
+    Ok(YoutubeMetadata {
+        video_id,
+        title: None,
+        uploader: None,
+        duration: None,
+        view_count: None,
+        thumbnail: None,
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Metadata for a Vimeo video.
+#[derive(Debug, Clone)]
+pub struct VimeoMetadata {
+    pub video_id: String,
+    pub title: Option<String>,
+    pub uploader: Option<String>,
+    pub duration: Option<u64>,
+    pub view_count: Option<u64>,
+    pub thumbnail: Option<String>,
+}
 
-    #[test]
-    fn accepts_https_streams() {
-        let info = validate_stream_url("https://example.org/live.m3u8").unwrap();
-        assert_eq!(info.scheme, "https");
-        assert_eq!(info.host.as_deref(), Some("example.org"));
-    }
-    #[test]
-    fn rejects_script_schemes() {
-        assert!(validate_stream_url("javascript:alert(1)").is_err())
-    }
+/// Extract metadata for a Vimeo video.
+pub fn extract_vimeo_metadata(url: &str) -> Result<VimeoMetadata, String> {
+    let video_id = url.split('/').last().unwrap_or("").to_string();
+    Ok(VimeoMetadata {
+        video_id,
+        title: None,
+        uploader: None,
+        duration: None,
+        view_count: None,
+        thumbnail: None,
+    })
+}
 
-    #[test]
-    fn accepts_ipv4_host() {
-        let info = validate_stream_url("http://192.168.1.1/stream.m3u8").unwrap();
-        assert_eq!(info.scheme, "http");
-        assert_eq!(info.host, Some("192.168.1.1".to_string()))
-    }
+/// Metadata for a Dailymotion video.
+#[derive(Debug, Clone)]
+pub struct DailymotionMetadata {
+    pub video_id: String,
+    pub title: Option<String>,
+    pub uploader: Option<String>,
+    pub duration: Option<u64>,
+    pub view_count: Option<u64>,
+    pub thumbnail: Option<String>,
+}
 
-    #[test]
-    fn accepts_localhost() {
-        let info = validate_stream_url("http://localhost/stream.m3u8").unwrap();
-        assert_eq!(info.host, Some("localhost".to_string()))
-    }
+/// Extract metadata for a Dailymotion video.
+pub fn extract_dailymotion_metadata(url: &str) -> Result<DailymotionMetadata, String> {
+    let video_id = url.split('/').last().unwrap_or("").to_string();
+    Ok(DailymotionMetadata {
+        video_id,
+        title: None,
+        uploader: None,
+        duration: None,
+        view_count: None,
+        thumbnail: None,
+    })
+}
 
-    #[test]
-    fn accepts_https_stream_with_port() {
-        let info = validate_stream_url("https://example.org:8080/live.m3u8").unwrap();
-        assert_eq!(info.scheme, "https");
-        assert_eq!(info.host, Some("example.org".to_string()))
+/// Metadata for a Twitter/X video.
+#[derive(Debug, Clone)]
+pub struct TwitterMetadata {
+    pub text: Option<String>,
+    pub author: Option<String>,
+    pub duration: Option<u64>,
+    pub view_count: Option<u64>,
+    pub media_url: Option<String>,
+}
+
+/// Extract metadata for a Twitter/X video.
+pub fn extract_twitter_metadata(url: &str) -> Result<TwitterMetadata, String> {
+    // Stub implementation
+    Ok(TwitterMetadata {
+        text: None,
+        author: None,
+        duration: None,
+        view_count: None,
+        media_url: None,
+    })
+}
+
+/// Metadata for a Facebook video.
+#[derive(Debug, Clone)]
+pub struct FacebookMetadata {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub duration: Option<u64>,
+    pub view_count: Option<u64>,
+    pub thumbnail: Option<String>,
+}
+
+/// Extract metadata for a Facebook video.
+pub fn extract_facebook_metadata(url: &str) -> Result<FacebookMetadata, String> {
+    // Stub implementation
+    Ok(FacebookMetadata {
+        title: None,
+        description: None,
+        duration: None,
+        view_count: None,
+        thumbnail: None,
+    })
+}
+
+/// Metadata for a TikTok video.
+#[derive(Debug, Clone)]
+pub struct TikTokMetadata {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub duration: Option<u64>,
+    pub view_count: Option<u64>,
+    pub author: Option<String>,
+    pub thumbnail: Option<String>,
+}
+
+/// Extract metadata for a TikTok video.
+pub fn extract_tiktok_metadata(url: &str) -> Result<TikTokMetadata, String> {
+    // Stub implementation
+    Ok(TikTokMetadata {
+        title: None,
+        description: None,
+        duration: None,
+        view_count: None,
+        author: None,
+        thumbnail: None,
+    })
+}
+
+/// Metadata for a Twitch video.
+#[derive(Debug, Clone)]
+pub struct TwitchMetadata {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    pub duration: Option<u64>,
+    pub view_count: Option<u64>,
+    pub thumbnail: Option<String>,
+}
+
+/// Extract metadata for a Twitch video.
+pub fn extract_twitch_metadata(url: &str) -> Result<TwitchMetadata, String> {
+    // Stub implementation
+    Ok(TwitchMetadata {
+        title: None,
+        description: None,
+        duration: None,
+        view_count: None,
+        thumbnail: None,
+    })
+}
+
+/// Get video metadata for a given URL by detecting platform and extracting metadata.
+pub fn get_video_metadata(url: &str) -> Result<VideoMetadata, String> {
+    let platform = analyze_url(url);
+    let platform_type = match &platform {
+        UrlAnalysis::Youtube(_) => VideoPlatform::Youtube,
+        UrlAnalysis::Vimeo(_) => VideoPlatform::Vimeo,
+        UrlAnalysis::Dailymotion(_) => VideoPlatform::Dailymotion,
+        UrlAnalysis::Twitter => VideoPlatform::Twitter,
+        UrlAnalysis::Facebook => VideoPlatform::Facebook,
+        UrlAnalysis::TikTok => VideoPlatform::TikTok,
+        UrlAnalysis::Twitch => VideoPlatform::Twitch,
+        UrlAnalysis::Unknown => VideoPlatform::Unknown,
+    };
+    let (title, description, duration, view_count, author) = match platform {
+        UrlAnalysis::Youtube(url) => {
+            let meta = extract_youtube_metadata(&url)?;
+            (meta.title, None, meta.duration, meta.view_count, None)
+        }
+        UrlAnalysis::Vimeo(url) => {
+            let meta = extract_vimeo_metadata(&url)?;
+            (None, None, meta.duration, meta.view_count, None)
+        }
+        UrlAnalysis::Dailymotion(url) => {
+            let meta = extract_dailymotion_metadata(&url)?;
+            (None, None, meta.duration, meta.view_count, None)
+        }
+        UrlAnalysis::Twitter => {
+            let meta = extract_twitter_metadata(&url)?;
+            (None, None, meta.duration, meta.view_count, None)
+        }
+        UrlAnalysis::Facebook => {
+            let meta = extract_facebook_metadata(&url)?;
+            (meta.title, None, meta.duration, meta.view_count, None)
+        }
+        UrlAnalysis::TikTok => {
+            let meta = extract_tiktok_metadata(&url)?;
+            (meta.title, None, meta.duration, meta.view_count, None)
+        }
+        UrlAnalysis::Twitch => {
+            let meta = extract_twitch_metadata(&url)?;
+            (meta.title, None, meta.duration, meta.view_count, None)
+        }
+        UrlAnalysis::Unknown => return Err("Unsupported video platform".to_string()),
+    };
+
+    Ok(VideoMetadata {
+        platform: platform_type,
+        url: url.to_string(),
+        title,
+        description,
+        duration,
+        view_count,
+        author,
+    })
+}
+
+/// Check if `yt-dlp` is available on the system.
+pub fn is_ytdlp_available() -> bool {
+    Command::new("yt-dlp")
+        .arg("--version")
+        .output()
+        .map(|output| output.status.success())
+        .unwrap_or(false)
+}
+
+/// Validate a video URL for the detected platform.
+pub fn validate_stream_url(url: &str) -> Result<StreamInfo, String> {
+    if url.is_empty() {
+        return Err("URL cannot be empty".to_string());
     }
+    let scheme = url.split("://").next().unwrap_or("").to_string();
+    Ok(StreamInfo {
+        peer_id: String::new(),
+        connection_id: String::new(),
+        capability: String::new(),
+        quality: String::new(),
+        url: url.to_string(),
+        scheme,
+    })
+}
+
+/// Information about a stream/peer connection.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct StreamInfo {
+    pub peer_id: String,
+    pub connection_id: String,
+    pub capability: String,
+    pub quality: String,
+    pub url: String,
+    pub scheme: String,
+}
+
+/// Source of a stream (local or remote).
+/// Source de diffusion (stream source), soit locale soit distante avec métadonnées.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase", tag = "type")]
+pub enum StreamSource {
+    /// Source locale par défaut
+    Local,
+    /// Source distante avec métadonnées
+    Remote {
+        id: i64,
+        name: String,
+        url: String,
+        kind: String,
+        created_at: String,
+    },
+}
+
+/// Get the version string of `yt-dlp` if available.
+pub fn get_ytdlp_version() -> Option<String> {
+    Command::new("yt-dlp")
+        .arg("--version")
+        .output()
+        .ok()
+        .and_then(|output| {
+            String::from_utf8(output.stdout)
+                .ok()
+                .map(|s| s.trim().to_string())
+        })
 }

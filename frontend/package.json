@@ -1,6 +1,6 @@
 {
   "name": "vireo-frontend",
-  "version": "0.1.2",
+  "version": "0.1.7",
   "private": true,
   "type": "module",
   "description": "Interface Vireo — Vue 3, Quasar et TypeScript",
@@ -26,9 +26,11 @@
     "@tauri-apps/cli": "^2.12.4",
     "@types/node": "^24.10.1",
     "@vitejs/plugin-vue": "^6.0.10",
+    "jsdom": "^28.1.0",
     "sass-embedded": "^1.107.1",
     "typescript": "~5.9.3",
     "vite": "^8.3.5",
+    "vitest": "^5.1.0",
     "vue-tsc": "^3.3.14"
   }
 }

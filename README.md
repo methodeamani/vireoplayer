@@ -1,6 +1,6 @@
 # Vireo
 
-Lecteur multimédia de bureau libre, gratuit et sans publicité pour Windows et Linux.
+Lecteur multimédia libre, gratuit et sans publicité pour Windows, Linux, macOS et Android.
 
 Vireo est un projet **donationware** : toutes les fonctions essentielles restent accessibles sans compte, sans don et sans connexion Internet. Le logiciel est construit autour de Vue 3, Quasar, Tauri 2, Rust et libVLC.
 
@@ -8,14 +8,18 @@ Vireo est un projet **donationware** : toutes les fonctions essentielles restent
 
 Socle initial (Phase 0 / début de Phase 1). Le prototype d'intégration vidéo native libVLC doit être validé sur Windows et Linux avant de développer les modules avancés.
 
+La cible Android est initialisée (`src-tauri/gen/android`) et l'application peut y être lancée. La lecture audio/vidéo Android reste toutefois expérimentale : elle nécessite encore l'intégration du SDK libVLC Android (bibliothèques natives, plugins et surface `AWindow`). La sortie vidéo native Android est donc signalée comme non prise en charge pour l'instant.
+
 ## Structure
 
 ```
 vireo/
 ├── frontend/            Interface Vue 3 + Quasar + TypeScript
 ├── src-tauri/           Application Tauri 2 et logique Rust
-│   └── native/
-│       └── libvlc_bridge/   Bridge Rust ↔ libVLC (chargement dynamique)
+│   ├── native/
+│   │   └── libvlc_bridge/   Bridge Rust ↔ libVLC (chargement dynamique)
+│   └── gen/
+│       └── android/         Projet Android généré par Tauri
 ├── translations/        Ressources de traduction
 ├── docs/                Architecture, décisions, licences, développement
 ├── resources/           Ressources natives et assets
@@ -46,6 +50,19 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
 - WebView2 (fourni avec Windows 10/11 récents)
 - VLC 3 installé, ou bibliothèques libVLC empaquetées avec l'application
 
+### Android
+
+- Android SDK (API 35 ou plus récent)
+- Android NDK 27+
+- Java 17+ et les cibles Rust Android :
+
+```bash
+rustup target add aarch64-linux-android armv7-linux-androideabi \
+  i686-linux-android x86_64-linux-android
+```
+
+Définir `ANDROID_HOME` et `NDK_HOME` avant les commandes Tauri.
+
 ## Démarrage
 
 ```bash
@@ -62,6 +79,19 @@ cargo tauri dev
 ```
 
 La configuration Tauri lance automatiquement Vite. En développement navigateur seul, l'interface fonctionne avec des données de démonstration ; les commandes natives sont alors indisponibles.
+
+### Android
+
+```bash
+cd src-tauri
+cargo tauri android dev
+```
+
+ou, sans appareil connecté, pour générer un APK :
+
+```bash
+cargo tauri android build
+```
 
 ## Vérifications
 

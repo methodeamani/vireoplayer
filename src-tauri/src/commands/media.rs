@@ -18,8 +18,8 @@ pub fn open_media(state: State<'_, AppState>, path: String) -> AppResult<MediaDe
 
 #[tauri::command]
 pub fn open_stream(state: State<'_, AppState>, url: String) -> AppResult<MediaDescriptor> {
-    let info = validate_stream_url(&url)?;
-    state.media.open(&info.url)
+    validate_stream_url(&url)?;
+    state.media.open(&url)
 }
 
 #[tauri::command]
@@ -76,6 +76,12 @@ pub fn attach_video_surface(window: WebviewWindow, state: State<'_, AppState>) -
     let surface = match handle.as_raw() {
         RawWindowHandle::Xlib(handle) => NativeSurface::X11(handle.window as u32),
         RawWindowHandle::Win32(handle) => NativeSurface::Win32(handle.hwnd.get()),
+        RawWindowHandle::AndroidNdk(_) => {
+            return Err(AppError::Unsupported(
+                "la sortie vidéo native Android nécessite encore l'intégration du SDK libVLC Android"
+                    .to_string(),
+            ));
+        }
         RawWindowHandle::Wayland(_) => {
             return Err(AppError::Unsupported(
                 "Wayland n'est pas encore pris en charge ; lancez Vireo avec GDK_BACKEND=x11"

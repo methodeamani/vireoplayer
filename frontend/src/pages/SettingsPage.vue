@@ -3,10 +3,13 @@ import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Notify } from 'quasar'
 import { useSettingsStore } from '@/stores/settings'
+import { useEqualizer } from '@/composables/useEqualizer'
+import type { EqualizerPreset } from '@/types'
 
 const store = useSettingsStore()
 const appSettings = store.settings
 const { t } = useI18n()
+const { player, presets, setEnabled, setPreset } = useEqualizer()
 
 onMounted(() => {
   if (!store.loaded) void store.load()
@@ -24,6 +27,14 @@ function reset(): void {
 
 function onTheme(): void {
   store.apply()
+}
+
+function onEqualizerEnabled(value: boolean): void {
+  void setEnabled(value)
+}
+
+function onEqualizerPreset(value: EqualizerPreset | null): void {
+  if (value) void setPreset(value)
 }
 </script>
 
@@ -119,6 +130,38 @@ function onTheme(): void {
           </div>
           <q-toggle v-model="appSettings.hardwareAcceleration" color="primary" />
         </div>
+      </section>
+
+      <section class="panel settings-section">
+        <h3><q-icon name="graphic_eq" /> {{ t('settings.equalizer') }}</h3>
+        <div class="settings-row">
+          <div class="label">
+            <strong>{{ t('player.equalizer') }}</strong>
+            <span>{{ t('settings.equalizerHint') }}</span>
+          </div>
+          <q-toggle
+            :model-value="player.equalizer.enabled"
+            color="primary"
+            @update:model-value="onEqualizerEnabled"
+          />
+        </div>
+        <div class="settings-row">
+          <div class="label">
+            <strong>{{ t('player.preset') }}</strong>
+          </div>
+          <q-select
+            :model-value="player.equalizer.preset"
+            :options="presets"
+            emit-value
+            map-options
+            outlined
+            dense
+            style="min-width: 160px"
+            :disable="!player.equalizer.enabled"
+            @update:model-value="onEqualizerPreset"
+          />
+        </div>
+        <p class="legal">{{ t('settings.equalizerHint') }}</p>
       </section>
 
       <section class="panel settings-section">

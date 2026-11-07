@@ -9,7 +9,12 @@ export const defaultSettings: AppSettings = {
   rememberPosition: true,
   subtitleSize: 100,
   subtitleColor: '#ffffff',
-  hardwareAcceleration: true
+  hardwareAcceleration: true,
+  equalizerEnabled: false,
+  equalizerPreset: 'off',
+  equalizerBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  userId: '',
+  profileName: ''
 }
 
 export const settingsService = {

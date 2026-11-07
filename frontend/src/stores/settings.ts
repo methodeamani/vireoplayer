@@ -34,7 +34,9 @@ export const useSettingsStore = defineStore('settings', () => {
     const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
     const dark = settings.theme === 'dark' || (settings.theme === 'system' && prefersDark)
     Dark.set(dark)
-    i18n.global.locale.value = settings.language
+    // Use type assertion since i18n locale is constrained to supported languages
+    // but settings.language now supports 20 common languages
+    ;(i18n.global.locale as any).value = settings.language
   }
 
   function reset(): void {

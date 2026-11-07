@@ -63,6 +63,10 @@ type FnVideoGetSpu = unsafe extern "C" fn(*mut c_void) -> c_int;
 type FnVideoSetSpu = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
 type FnVideoGetSpuDescription = unsafe extern "C" fn(*mut c_void) -> *mut TrackDescription;
 type FnTrackDescriptionListRelease = unsafe extern "C" fn(*mut TrackDescription);
+type FnAudioEqualizerNew = unsafe extern "C" fn() -> *mut c_void;
+type FnAudioEqualizerRelease = unsafe extern "C" fn(*mut c_void);
+type FnAudioEqualizerSetAmpAtIndex = unsafe extern "C" fn(*mut c_void, f32, c_uint) -> c_int;
+type FnPlayerSetEqualizer = unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int;
 
 #[repr(C)]
 struct TrackDescription {
@@ -117,6 +121,10 @@ struct Api {
     video_set_spu: FnVideoSetSpu,
     video_get_spu_description: FnVideoGetSpuDescription,
     track_description_list_release: FnTrackDescriptionListRelease,
+    audio_equalizer_new: FnAudioEqualizerNew,
+    audio_equalizer_release: FnAudioEqualizerRelease,
+    audio_equalizer_set_amp_at_index: FnAudioEqualizerSetAmpAtIndex,
+    player_set_equalizer: FnPlayerSetEqualizer,
 }
 
 macro_rules! load_symbol {
@@ -239,6 +247,26 @@ impl Api {
                 library,
                 "libvlc_track_description_list_release",
                 FnTrackDescriptionListRelease
+            ),
+            audio_equalizer_new: load_symbol!(
+                library,
+                "libvlc_audio_equalizer_new",
+                FnAudioEqualizerNew
+            ),
+            audio_equalizer_release: load_symbol!(
+                library,
+                "libvlc_audio_equalizer_release",
+                FnAudioEqualizerRelease
+            ),
+            audio_equalizer_set_amp_at_index: load_symbol!(
+                library,
+                "libvlc_audio_equalizer_set_amp_at_index",
+                FnAudioEqualizerSetAmpAtIndex
+            ),
+            player_set_equalizer: load_symbol!(
+                library,
+                "libvlc_media_player_set_equalizer",
+                FnPlayerSetEqualizer
             ),
         })
     }
@@ -553,6 +581,46 @@ impl MediaPlayer {
         let value = CString::new(ratio).map_err(|_| BridgeError::InvalidPath(ratio.to_string()))?;
         unsafe { (self.api().player_set_aspect_ratio)(self.pointer, value.as_ptr()) }
         Ok(())
+    }
+
+    pub fn set_equalizer(&self, bands: Option<&[f32; 10]>) -> Result<(), BridgeError> {
+        let pointer = match bands {
+            Some(bands) => {
+                let equalizer = unsafe { (self.api().audio_equalizer_new)() };
+                if equalizer.is_null() {
+                    return Err(self.error());
+                }
+
+                for (index, gain) in bands.iter().enumerate() {
+                    let code = unsafe {
+                        (self.api().audio_equalizer_set_amp_at_index)(
+                            equalizer,
+                            *gain,
+                            index as c_uint,
+                        )
+                    };
+                    if code != 0 {
+                        unsafe { (self.api().audio_equalizer_release)(equalizer) };
+                        return Err(self.error());
+                    }
+                }
+
+                equalizer
+            }
+            None => std::ptr::null_mut(),
+        };
+
+        let code = unsafe { (self.api().player_set_equalizer)(self.pointer, pointer) };
+
+        if !pointer.is_null() {
+            unsafe { (self.api().audio_equalizer_release)(pointer) };
+        }
+
+        if code == 0 {
+            Ok(())
+        } else {
+            Err(self.error())
+        }
     }
 
     pub fn audio_track_count(&self) -> i32 {

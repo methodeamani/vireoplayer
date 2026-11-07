@@ -21,6 +21,24 @@ pkg-config --modversion libvlc
 
 Installer Visual Studio Build Tools, Rust, Node.js, WebView2 et VLC 3. Ajouter le répertoire de `libvlc.dll` au `PATH`, ou prévoir un empaquetage dédié.
 
+### Android
+
+Installer le SDK Android (API 35+), le NDK 27+ et Java 17+. Ajouter les cibles Rust :
+
+```bash
+rustup target add aarch64-linux-android armv7-linux-androideabi \
+  i686-linux-android x86_64-linux-android
+```
+
+Exporter les variables d'environnement :
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+export NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
+```
+
+Le projet Android est généré dans `src-tauri/gen/android`. L'interface et les commandes Tauri y fonctionnent, mais la sortie vidéo native et le chargement des plugins libVLC Android restent à intégrer.
+
 ## Commandes
 
 ```bash
@@ -35,6 +53,11 @@ npm run build
 cd src-tauri
 cargo tauri dev
 cargo tauri build
+
+# Android
+cd src-tauri
+cargo tauri android dev
+cargo tauri android build
 
 # Bridge natif
 cd src-tauri/native/libvlc_bridge

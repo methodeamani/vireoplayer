@@ -10,7 +10,10 @@ yarn-error.log*
 # Rust / Tauri
 target/
 src-tauri/target/
-src-tauri/gen/
+src-tauri/gen/schemas/
+src-tauri/gen/android/**/build/
+src-tauri/gen/android/.gradle/
+src-tauri/gen/android/local.properties
 src-tauri/.cargo/
 *.rs.bk
 *.pdb
@@ -43,3 +46,4 @@ release/
 *.rpm
 *.msi
 *.exe
+ARCHITECTURE.pdf

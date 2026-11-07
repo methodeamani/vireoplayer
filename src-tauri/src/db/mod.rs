@@ -5,15 +5,17 @@ use std::time::UNIX_EPOCH;
 
 use rusqlite::{params, Connection, OptionalExtension};
 
+use crate::commands::pages::{PageBookmark, PageComment};
 use crate::error::{AppError, AppResult};
 use crate::favorites::Favorite;
+use crate::following::FollowingUser;
 use crate::history::HistoryEntry;
 use crate::library::{LibraryItem, LibraryRoot};
 use crate::playlist::{PlaylistItem, PlaylistSummary};
 use crate::settings::AppSettings;
 use crate::streaming::StreamSource;
 
-const SCHEMA_VERSION: i32 = 2;
+const SCHEMA_VERSION: i32 = 6;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS settings (
@@ -79,9 +81,85 @@ CREATE TABLE IF NOT EXISTS stream_sources (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS user_identity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL UNIQUE,
+    public_key TEXT NOT NULL,
+    private_key_encrypted TEXT NOT NULL,
+    qr_code_base64 TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    is_verified INTEGER NOT NULL DEFAULT 0,
+    friend_since TEXT,
+    recommended_friends TEXT,
+    friends_count INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS user_pages (
+    id TEXT PRIMARY KEY NOT NULL,
+    user_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    html_content TEXT NOT NULL,
+    bio TEXT NOT NULL DEFAULT '',
+    avatar_url TEXT NOT NULL DEFAULT '',
+    support_url TEXT NOT NULL DEFAULT '',
+    links TEXT NOT NULL DEFAULT '[]',
+    show_favorites INTEGER NOT NULL DEFAULT 1,
+    show_playlists INTEGER NOT NULL DEFAULT 1,
+    show_following INTEGER NOT NULL DEFAULT 1,
+    visibility TEXT NOT NULL DEFAULT 'private',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    visit_count INTEGER NOT NULL DEFAULT 0,
+    is_public INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS following (
+    user_id TEXT PRIMARY KEY NOT NULL,
+    display_name TEXT NOT NULL DEFAULT '',
+    public_key TEXT NOT NULL DEFAULT '',
+    followed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS page_likes (
+    page_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (page_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS page_comments (
+    id TEXT PRIMARY KEY NOT NULL,
+    page_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    author_name TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS page_reports (
+    id TEXT PRIMARY KEY NOT NULL,
+    page_id TEXT NOT NULL,
+    reporter_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (page_id, reporter_id)
+);
+
+CREATE TABLE IF NOT EXISTS page_bookmarks (
+    page_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    title TEXT NOT NULL DEFAULT '',
+    saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (page_id, user_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_history_played_at ON history(played_at DESC);
 CREATE INDEX IF NOT EXISTS idx_playlist_items_playlist ON playlist_items(playlist_id, position);
 CREATE INDEX IF NOT EXISTS idx_library_items_root ON library_items(root_id);
+CREATE INDEX IF NOT EXISTS idx_user_pages_user ON user_pages(user_id);
+CREATE INDEX IF NOT EXISTS idx_following_followed_at ON following(followed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_page_comments_page ON page_comments(page_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_page_likes_page ON page_likes(page_id);
+CREATE INDEX IF NOT EXISTS idx_page_bookmarks_user ON page_bookmarks(user_id, saved_at DESC);
 "#;
 
 pub struct Database {
@@ -114,6 +192,84 @@ impl Database {
         if version < 2 && !column_exists(&transaction, "favorites", "kind")? {
             transaction.execute_batch(
                 "ALTER TABLE favorites ADD COLUMN kind TEXT NOT NULL DEFAULT 'video';",
+            )?;
+        }
+        if version < 3 {
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS user_pages (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    user_id TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    html_content TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    visit_count INTEGER NOT NULL DEFAULT 0,
+                    is_public INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX IF NOT EXISTS idx_user_pages_user ON user_pages(user_id);",
+            )?;
+        }
+        if version < 4 {
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS following (
+                    user_id TEXT PRIMARY KEY NOT NULL,
+                    display_name TEXT NOT NULL DEFAULT '',
+                    public_key TEXT NOT NULL DEFAULT '',
+                    followed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE INDEX IF NOT EXISTS idx_following_followed_at ON following(followed_at DESC);",
+            )?;
+        }
+        if version < 5 && !column_exists(&transaction, "user_pages", "bio")? {
+            transaction.execute_batch(
+                "ALTER TABLE user_pages ADD COLUMN bio TEXT NOT NULL DEFAULT '';
+                 ALTER TABLE user_pages ADD COLUMN avatar_url TEXT NOT NULL DEFAULT '';
+                 ALTER TABLE user_pages ADD COLUMN links TEXT NOT NULL DEFAULT '[]';
+                 ALTER TABLE user_pages ADD COLUMN show_favorites INTEGER NOT NULL DEFAULT 1;
+                 ALTER TABLE user_pages ADD COLUMN show_playlists INTEGER NOT NULL DEFAULT 1;
+                 ALTER TABLE user_pages ADD COLUMN show_following INTEGER NOT NULL DEFAULT 1;
+                 ALTER TABLE user_pages ADD COLUMN visibility TEXT NOT NULL DEFAULT 'private';
+                 UPDATE user_pages SET visibility = CASE WHEN is_public = 1 THEN 'public' ELSE 'private' END;",
+            )?;
+        }
+        if version < 6 {
+            if !column_exists(&transaction, "user_pages", "support_url")? {
+                transaction.execute_batch(
+                    "ALTER TABLE user_pages ADD COLUMN support_url TEXT NOT NULL DEFAULT '';",
+                )?;
+            }
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS page_likes (
+                    page_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (page_id, user_id)
+                );
+                CREATE TABLE IF NOT EXISTS page_comments (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    page_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    author_name TEXT NOT NULL DEFAULT '',
+                    content TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );
+                CREATE TABLE IF NOT EXISTS page_reports (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    page_id TEXT NOT NULL,
+                    reporter_id TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE (page_id, reporter_id)
+                );
+                CREATE TABLE IF NOT EXISTS page_bookmarks (
+                    page_id TEXT NOT NULL,
+                    user_id TEXT NOT NULL,
+                    title TEXT NOT NULL DEFAULT '',
+                    saved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (page_id, user_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_page_comments_page ON page_comments(page_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_page_likes_page ON page_likes(page_id);
+                CREATE INDEX IF NOT EXISTS idx_page_bookmarks_user ON page_bookmarks(user_id, saved_at DESC);",
             )?;
         }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
@@ -166,6 +322,45 @@ impl Database {
         if let Some(value) = values.get("hardware_acceleration") {
             settings.hardware_acceleration = value == "true";
         }
+        if let Some(value) = values.get("hdr_tone_mapping") {
+            settings.hdr_tone_mapping = value == "true";
+        }
+        if let Some(value) = values.get("user_id") {
+            settings.user_id = value.clone();
+        }
+        if let Some(value) = values.get("profile_name") {
+            settings.profile_name = value.clone();
+        }
+        if let Some(value) = values.get("privacy_level") {
+            settings.privacy_level = value.clone();
+        }
+        if let Some(value) = values.get("share_statistics") {
+            settings.share_statistics = value == "true";
+        }
+        if let Some(value) = values.get("cloud_storage") {
+            settings.cloud_storage = value.clone();
+        }
+        if let Some(value) = values.get("equalizer_enabled") {
+            settings.equalizer_enabled = value == "true";
+        }
+        if let Some(value) = values.get("equalizer_preset") {
+            settings.equalizer_preset = value.clone();
+        }
+        if let Some(value) = values.get("equalizer_bands") {
+            // Parse the bands - expect format like "1.0,0.5,0.25,..."
+            let bands: Result<Vec<f32>, _> = value.split(',').map(|s| s.trim().parse::<f32>()).collect();
+            if let Ok(bands) = bands {
+                if let Ok(bands) = <[f32; 10]>::try_from(bands) {
+                    settings.equalizer_bands = bands;
+                }
+            }
+        }
+        if let Some(value) = values.get("recommendations_enabled") {
+            settings.recommendations_enabled = value == "true";
+        }
+        if let Some(value) = values.get("recommendations_type") {
+            settings.recommendations_type = value.clone();
+        }
         Ok(settings)
     }
 
@@ -184,6 +379,28 @@ impl Database {
                 "hardware_acceleration",
                 settings.hardware_acceleration.to_string(),
             ),
+            ("hdr_tone_mapping", settings.hdr_tone_mapping.to_string()),
+            ("user_id", settings.user_id.clone()),
+            ("profile_name", settings.profile_name.clone()),
+            ("privacy_level", settings.privacy_level.clone()),
+            ("share_statistics", settings.share_statistics.to_string()),
+            ("cloud_storage", settings.cloud_storage.clone()),
+            ("equalizer_enabled", settings.equalizer_enabled.to_string()),
+            ("equalizer_preset", settings.equalizer_preset.clone()),
+            (
+                "equalizer_bands",
+                settings
+                    .equalizer_bands
+                    .iter()
+                    .map(|gain| gain.to_string())
+                    .collect::<Vec<_>>()
+                    .join(","),
+            ),
+            (
+                "recommendations_enabled",
+                settings.recommendations_enabled.to_string(),
+            ),
+            ("recommendations_type", settings.recommendations_type.clone()),
         ];
         for (key, value) in entries {
             transaction.execute(
@@ -592,7 +809,7 @@ impl Database {
             "SELECT id, name, url, kind, created_at FROM stream_sources ORDER BY created_at DESC, id DESC",
         )?;
         let rows = statement.query_map([], |row| {
-            Ok(StreamSource {
+            Ok(StreamSource::Remote {
                 id: row.get(0)?,
                 name: row.get(1)?,
                 url: row.get(2)?,
@@ -620,7 +837,7 @@ impl Database {
                 "SELECT id, name, url, kind, created_at FROM stream_sources WHERE id = ?1",
                 params![id],
                 |row| {
-                    Ok(StreamSource {
+                    Ok(StreamSource::Remote {
                         id: row.get(0)?,
                         name: row.get(1)?,
                         url: row.get(2)?,
@@ -636,6 +853,410 @@ impl Database {
         let connection = self.lock()?;
         connection.execute("DELETE FROM stream_sources WHERE id = ?1", params![id])?;
         Ok(())
+    }
+
+    pub fn pages_create(&self, page: &crate::commands::pages::UserPage) -> AppResult<()> {
+        let connection = self.lock()?;
+        let links = serde_json::to_string(&page.links)?;
+        connection.execute(
+            "INSERT INTO user_pages (
+                id, user_id, title, html_content, bio, avatar_url, support_url, links,
+                show_favorites, show_playlists, show_following, visibility,
+                created_at, visit_count, is_public
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
+            params![
+                page.id,
+                page.user_id,
+                page.title,
+                page.html_content,
+                page.bio,
+                page.avatar_url,
+                page.support_url,
+                links,
+                page.show_favorites as i32,
+                page.show_playlists as i32,
+                page.show_following as i32,
+                page.visibility,
+                page.created_at,
+                page.visit_count,
+                page.is_public as i32
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn pages_get(&self, page_id: &str) -> AppResult<Option<crate::commands::pages::UserPage>> {
+        let connection = self.lock()?;
+        let row = connection
+            .query_row(
+                "SELECT id, user_id, title, html_content, bio, avatar_url, support_url, links,
+                        show_favorites, show_playlists, show_following, visibility,
+                        created_at, visit_count, is_public
+                 FROM user_pages WHERE id = ?1",
+                params![page_id],
+                user_page_row,
+            )
+            .optional()?;
+        Ok(row)
+    }
+
+    pub fn pages_update(&self, page: &crate::commands::pages::UserPage) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let links = serde_json::to_string(&page.links)?;
+        let updated = connection.execute(
+            "UPDATE user_pages
+             SET title = ?1, html_content = ?2, bio = ?3, avatar_url = ?4, support_url = ?5,
+                 links = ?6, show_favorites = ?7, show_playlists = ?8, show_following = ?9,
+                 visibility = ?10, is_public = ?11
+             WHERE id = ?12 AND user_id = ?13",
+            params![
+                page.title,
+                page.html_content,
+                page.bio,
+                page.avatar_url,
+                page.support_url,
+                links,
+                page.show_favorites as i32,
+                page.show_playlists as i32,
+                page.show_following as i32,
+                page.visibility,
+                page.is_public as i32,
+                page.id,
+                page.user_id
+            ],
+        )?;
+        Ok(updated > 0)
+    }
+
+    pub fn pages_delete(&self, page_id: &str, user_id: &str) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let deleted = connection.execute(
+            "DELETE FROM user_pages WHERE id = ?1 AND user_id = ?2",
+            params![page_id, user_id],
+        )?;
+        Ok(deleted > 0)
+    }
+
+    pub fn pages_list(
+        &self,
+        user_id: &str,
+        visibility: &str,
+    ) -> AppResult<Vec<crate::commands::pages::UserPage>> {
+        let connection = self.lock()?;
+        let filter = match visibility {
+            "public" => "visibility = 'public'",
+            "friends" => "visibility IN ('public', 'friends') OR user_id = ?1",
+            "private" => "user_id = ?1",
+            _ => "visibility = 'public'",
+        };
+        let mut statement = connection.prepare(&format!(
+            "SELECT id, user_id, title, html_content, bio, avatar_url, support_url, links,
+                    show_favorites, show_playlists, show_following, visibility,
+                    created_at, visit_count, is_public
+             FROM user_pages WHERE {} ORDER BY created_at DESC",
+            filter
+        ))?;
+        let pages = match visibility {
+            "friends" | "private" => statement
+                .query_map(params![user_id], user_page_row)?
+                .collect::<Result<Vec<_>, _>>()?,
+            _ => statement
+                .query_map([], user_page_row)?
+                .collect::<Result<Vec<_>, _>>()?,
+        };
+        Ok(pages)
+    }
+
+    pub fn pages_increment_visit(&self, page_id: &str) -> AppResult<()> {
+        let connection = self.lock()?;
+        connection.execute(
+            "UPDATE user_pages SET visit_count = visit_count + 1 WHERE id = ?1",
+            params![page_id],
+        )?;
+        Ok(())
+    }
+
+    pub fn page_like(&self, page_id: &str, user_id: &str, liked: bool) -> AppResult<()> {
+        let connection = self.lock()?;
+        if liked {
+            connection.execute(
+                "INSERT INTO page_likes (page_id, user_id) VALUES (?1, ?2)
+                 ON CONFLICT(page_id, user_id) DO NOTHING",
+                params![page_id, user_id],
+            )?;
+        } else {
+            connection.execute(
+                "DELETE FROM page_likes WHERE page_id = ?1 AND user_id = ?2",
+                params![page_id, user_id],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn page_liked(&self, page_id: &str, user_id: &str) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM page_likes WHERE page_id = ?1 AND user_id = ?2",
+            params![page_id, user_id],
+            |row| row.get(0),
+        )?;
+        Ok(count > 0)
+    }
+
+    pub fn page_like_count(&self, page_id: &str) -> AppResult<i64> {
+        let connection = self.lock()?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM page_likes WHERE page_id = ?1",
+            params![page_id],
+            |row| row.get(0),
+        )?;
+        Ok(count)
+    }
+
+    pub fn page_comments(&self, page_id: &str) -> AppResult<Vec<PageComment>> {
+        let connection = self.lock()?;
+        let mut statement = connection.prepare(
+            "SELECT id, page_id, user_id, author_name, content, created_at
+             FROM page_comments WHERE page_id = ?1
+             ORDER BY created_at ASC, id ASC",
+        )?;
+        let comments = statement
+            .query_map(params![page_id], |row| {
+                Ok(PageComment {
+                    id: row.get(0)?,
+                    page_id: row.get(1)?,
+                    user_id: row.get(2)?,
+                    author_name: row.get(3)?,
+                    content: row.get(4)?,
+                    created_at: row.get(5)?,
+                    is_owner: false,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(comments)
+    }
+
+    pub fn page_comment_add(
+        &self,
+        page_id: &str,
+        user_id: &str,
+        author_name: &str,
+        content: &str,
+    ) -> AppResult<PageComment> {
+        let connection = self.lock()?;
+        let id = uuid::Uuid::new_v4().to_string();
+        let created_at = chrono::Utc::now()
+            .format("%Y-%m-%d %H:%M:%S")
+            .to_string();
+        let author_name = author_name.trim();
+        let author_name = if author_name.is_empty() {
+            user_id
+        } else {
+            author_name
+        };
+        connection.execute(
+            "INSERT INTO page_comments (id, page_id, user_id, author_name, content, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![id, page_id, user_id, author_name, content, created_at],
+        )?;
+        Ok(PageComment {
+            id,
+            page_id: page_id.to_string(),
+            user_id: user_id.to_string(),
+            author_name: author_name.to_string(),
+            content: content.to_string(),
+            created_at,
+            is_owner: true,
+        })
+    }
+
+    pub fn page_comment_delete(&self, comment_id: &str, user_id: &str) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let deleted = connection.execute(
+            "DELETE FROM page_comments WHERE id = ?1 AND user_id = ?2",
+            params![comment_id, user_id],
+        )?;
+        Ok(deleted > 0)
+    }
+
+    pub fn page_comment_count(&self, page_id: &str) -> AppResult<i64> {
+        let connection = self.lock()?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM page_comments WHERE page_id = ?1",
+            params![page_id],
+            |row| row.get(0),
+        )?;
+        Ok(count)
+    }
+
+    pub fn page_report(&self, page_id: &str, reporter_id: &str, reason: &str) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let id = uuid::Uuid::new_v4().to_string();
+        let inserted = connection.execute(
+            "INSERT INTO page_reports (id, page_id, reporter_id, reason)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(page_id, reporter_id) DO NOTHING",
+            params![id, page_id, reporter_id, reason],
+        )?;
+        Ok(inserted > 0)
+    }
+
+    pub fn page_report_count(&self, page_id: &str) -> AppResult<i64> {
+        let connection = self.lock()?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM page_reports WHERE page_id = ?1",
+            params![page_id],
+            |row| row.get(0),
+        )?;
+        Ok(count)
+    }
+
+    pub fn page_bookmark(
+        &self,
+        page_id: &str,
+        user_id: &str,
+        title: &str,
+        saved: bool,
+    ) -> AppResult<()> {
+        let connection = self.lock()?;
+        if saved {
+            connection.execute(
+                "INSERT INTO page_bookmarks (page_id, user_id, title)
+                 VALUES (?1, ?2, ?3)
+                 ON CONFLICT(page_id, user_id) DO UPDATE SET
+                     title = excluded.title,
+                     saved_at = CURRENT_TIMESTAMP",
+                params![page_id, user_id, title],
+            )?;
+        } else {
+            connection.execute(
+                "DELETE FROM page_bookmarks WHERE page_id = ?1 AND user_id = ?2",
+                params![page_id, user_id],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn page_bookmarked(&self, page_id: &str, user_id: &str) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM page_bookmarks WHERE page_id = ?1 AND user_id = ?2",
+            params![page_id, user_id],
+            |row| row.get(0),
+        )?;
+        Ok(count > 0)
+    }
+
+    pub fn page_bookmark_count(&self, page_id: &str) -> AppResult<i64> {
+        let connection = self.lock()?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM page_bookmarks WHERE page_id = ?1",
+            params![page_id],
+            |row| row.get(0),
+        )?;
+        Ok(count)
+    }
+
+    pub fn page_bookmarks(&self, user_id: &str) -> AppResult<Vec<PageBookmark>> {
+        let connection = self.lock()?;
+        let mut statement = connection.prepare(
+            "SELECT page_id, title, saved_at
+             FROM page_bookmarks WHERE user_id = ?1
+             ORDER BY saved_at DESC",
+        )?;
+        let bookmarks = statement
+            .query_map(params![user_id], |row| {
+                Ok(PageBookmark {
+                    page_id: row.get(0)?,
+                    title: row.get(1)?,
+                    saved_at: row.get(2)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(bookmarks)
+    }
+
+    pub fn following_contains(&self, user_id: &str) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM following WHERE user_id = ?1",
+            params![user_id.trim()],
+            |row| row.get(0),
+        )?;
+        Ok(count > 0)
+    }
+
+    pub fn following_list(&self) -> AppResult<Vec<FollowingUser>> {
+        let connection = self.lock()?;
+        let mut statement = connection.prepare(
+            "SELECT user_id, display_name, public_key, followed_at
+             FROM following ORDER BY followed_at DESC, user_id",
+        )?;
+        let users = statement
+            .query_map([], |row| {
+                Ok(FollowingUser {
+                    user_id: row.get(0)?,
+                    display_name: row.get(1)?,
+                    public_key: row.get(2)?,
+                    followed_at: row.get(3)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(users)
+    }
+
+    pub fn following_add(
+        &self,
+        user_id: &str,
+        display_name: &str,
+        public_key: &str,
+    ) -> AppResult<FollowingUser> {
+        let user_id = user_id.trim();
+        if user_id.is_empty() {
+            return Err(AppError::Validation(
+                "identifiant utilisateur requis".to_string(),
+            ));
+        }
+        let display_name = display_name.trim();
+        let display_name = if display_name.is_empty() {
+            user_id
+        } else {
+            display_name
+        };
+        let public_key = public_key.trim();
+
+        let connection = self.lock()?;
+        connection.execute(
+            "INSERT INTO following (user_id, display_name, public_key)
+             VALUES (?1, ?2, ?3)
+             ON CONFLICT(user_id) DO UPDATE SET
+                 display_name = excluded.display_name,
+                 public_key = excluded.public_key",
+            params![user_id, display_name, public_key],
+        )?;
+        let user = connection.query_row(
+            "SELECT user_id, display_name, public_key, followed_at
+             FROM following WHERE user_id = ?1",
+            params![user_id],
+            |row| {
+                Ok(FollowingUser {
+                    user_id: row.get(0)?,
+                    display_name: row.get(1)?,
+                    public_key: row.get(2)?,
+                    followed_at: row.get(3)?,
+                })
+            },
+        )?;
+        Ok(user)
+    }
+
+    pub fn following_remove(&self, user_id: &str) -> AppResult<bool> {
+        let connection = self.lock()?;
+        let deleted = connection.execute(
+            "DELETE FROM following WHERE user_id = ?1",
+            params![user_id.trim()],
+        )?;
+        Ok(deleted > 0)
     }
 }
 
@@ -662,6 +1283,27 @@ fn playlist_summary(connection: &Connection, id: i64) -> AppResult<PlaylistSumma
         )
         .optional()?
         .ok_or_else(|| AppError::NotFound(format!("playlist {id}")))
+}
+
+fn user_page_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<crate::commands::pages::UserPage> {
+    let links: String = row.get(7)?;
+    Ok(crate::commands::pages::UserPage {
+        id: row.get(0)?,
+        user_id: row.get(1)?,
+        title: row.get(2)?,
+        html_content: row.get(3)?,
+        bio: row.get(4)?,
+        avatar_url: row.get(5)?,
+        support_url: row.get(6)?,
+        links: serde_json::from_str(&links).unwrap_or_default(),
+        show_favorites: row.get::<_, i32>(8)? != 0,
+        show_playlists: row.get::<_, i32>(9)? != 0,
+        show_following: row.get::<_, i32>(10)? != 0,
+        visibility: row.get(11)?,
+        created_at: row.get(12)?,
+        visit_count: row.get(13)?,
+        is_public: row.get::<_, i32>(14)? != 0,
+    })
 }
 
 fn favorite_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Favorite> {
@@ -760,6 +1402,113 @@ mod tests {
 
         database.favorite_remove("/tmp/a.mp4").unwrap();
         assert!(database.favorites_list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn stores_and_updates_structured_pages() {
+        use crate::commands::pages::UserPage;
+
+        let database = database();
+        let page = UserPage {
+            id: "page-1".to_string(),
+            user_id: "user-1".to_string(),
+            title: "Ma page".to_string(),
+            html_content: String::new(),
+            bio: "Présentation".to_string(),
+            avatar_url: "https://example.test/avatar.png".to_string(),
+            support_url: "https://example.test/support".to_string(),
+            links: vec!["https://example.test".to_string()],
+            show_favorites: true,
+            show_playlists: false,
+            show_following: true,
+            visibility: "public".to_string(),
+            created_at: "2026-01-01 00:00:00".to_string(),
+            visit_count: 0,
+            is_public: true,
+        };
+        database.pages_create(&page).unwrap();
+        let loaded = database.pages_get("page-1").unwrap().unwrap();
+        assert_eq!(loaded.bio, "Présentation");
+        assert_eq!(loaded.links, vec!["https://example.test"]);
+        assert!(loaded.show_favorites);
+        assert!(!loaded.show_playlists);
+
+        let updated = UserPage {
+            title: "Titre modifié".to_string(),
+            visibility: "private".to_string(),
+            is_public: false,
+            ..loaded
+        };
+        assert!(database.pages_update(&updated).unwrap());
+        assert_eq!(database.pages_list("user-1", "private").unwrap().len(), 1);
+        assert!(database.pages_list("user-2", "public").unwrap().is_empty());
+    }
+
+    #[test]
+    fn stores_page_interactions() {
+        let database = database();
+
+        database.page_like("page-1", "user-1", true).unwrap();
+        assert!(database.page_liked("page-1", "user-1").unwrap());
+        assert_eq!(database.page_like_count("page-1").unwrap(), 1);
+        database.page_like("page-1", "user-1", false).unwrap();
+        assert!(!database.page_liked("page-1", "user-1").unwrap());
+
+        let comment = database
+            .page_comment_add("page-1", "user-1", "Alice", "Bonjour")
+            .unwrap();
+        assert_eq!(database.page_comments("page-1").unwrap().len(), 1);
+        assert_eq!(database.page_comment_count("page-1").unwrap(), 1);
+        assert!(!database.page_comment_delete(&comment.id, "user-2").unwrap());
+        assert!(database.page_comment_delete(&comment.id, "user-1").unwrap());
+
+        assert!(database
+            .page_report("page-1", "user-2", "contenu inapproprié")
+            .unwrap());
+        assert!(!database
+            .page_report("page-1", "user-2", "doublon")
+            .unwrap());
+        assert_eq!(database.page_report_count("page-1").unwrap(), 1);
+
+        database
+            .page_bookmark("page-1", "user-1", "Ma page", true)
+            .unwrap();
+        assert!(database.page_bookmarked("page-1", "user-1").unwrap());
+        assert_eq!(database.page_bookmark_count("page-1").unwrap(), 1);
+        assert_eq!(database.page_bookmarks("user-1").unwrap().len(), 1);
+        database
+            .page_bookmark("page-1", "user-1", "Ma page", false)
+            .unwrap();
+        assert!(!database.page_bookmarked("page-1", "user-1").unwrap());
+
+        database
+            .following_add("user-1", "Alice", "")
+            .unwrap();
+        assert!(database.following_contains("user-1").unwrap());
+        assert!(!database.following_contains("user-2").unwrap());
+    }
+
+    #[test]
+    fn adds_updates_and_removes_following() {
+        let database = database();
+        let user = database
+            .following_add("peer-1", "Alice", "public-key")
+            .unwrap();
+        assert_eq!(user.display_name, "Alice");
+
+        let updated = database.following_add("peer-1", "", "").unwrap();
+        assert_eq!(updated.display_name, "peer-1");
+        assert_eq!(database.following_list().unwrap().len(), 1);
+
+        assert!(database.following_remove("peer-1").unwrap());
+        assert!(database.following_list().unwrap().is_empty());
+        assert!(!database.following_remove("peer-1").unwrap());
+    }
+
+    #[test]
+    fn rejects_empty_following_id() {
+        let database = database();
+        assert!(database.following_add("  ", "Alice", "").is_err());
     }
 
     #[test]

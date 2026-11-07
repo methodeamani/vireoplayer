@@ -1,7 +1,13 @@
+pub mod diagnostics;
+pub mod equalizer;
 pub mod favorites;
+pub mod following;
 pub mod history;
+pub mod identity;
 pub mod library;
 pub mod media;
+pub mod pages;
 pub mod playlist;
 pub mod settings;
 pub mod streaming;
+pub mod user_profile;

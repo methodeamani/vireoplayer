@@ -37,6 +37,25 @@ export interface TrackListing {
   subtitleTrackId: number
 }
 
+export type EqualizerPreset =
+  | 'off'
+  | 'pop'
+  | 'rock'
+  | 'classical'
+  | 'jazz'
+  | 'bass'
+  | 'treble'
+  | 'vocal'
+  | 'custom'
+
+export interface EqualizerStatus {
+  enabled: boolean
+  preset: EqualizerPreset
+  bands: number[]
+  sampleRate: number
+  channelCount: number
+}
+
 export interface HistoryEntry {
   id: number
   path: string
@@ -52,6 +71,61 @@ export interface Favorite {
   title: string
   kind: MediaKind
   addedAt: string
+}
+
+export interface FollowingUser {
+  userId: string
+  displayName: string
+  publicKey: string
+  followedAt: string
+}
+
+export type PageVisibility = 'public' | 'friends' | 'private'
+
+export interface UserPage {
+  id: string
+  userId: string
+  title: string
+  htmlContent: string
+  bio: string
+  avatarUrl: string
+  supportUrl: string
+  links: string[]
+  showFavorites: boolean
+  showPlaylists: boolean
+  showFollowing: boolean
+  visibility: PageVisibility
+  createdAt: string
+  visitCount: number
+  isPublic: boolean
+}
+
+export interface PageStats {
+  likes: number
+  comments: number
+  reports: number
+  bookmarks: number
+  visits: number
+  liked: boolean
+  bookmarked: boolean
+  followingAuthor: boolean
+  isOwner: boolean
+}
+
+export interface PageComment {
+  id: string
+  pageId: string
+  userId: string
+  authorName: string
+  content: string
+  createdAt: string
+  isOwner: boolean
+}
+
+export interface PageBookmark {
+  pageId: string
+  title: string
+  savedAt: string
 }
 
 export interface PlaylistSummary {
@@ -120,11 +194,17 @@ export type ThemePreference = 'dark' | 'light' | 'system'
 
 export interface AppSettings {
   theme: ThemePreference
-  language: 'fr' | 'en'
+  // 20 most common languages by native speakers
+  language: 'ar' | 'bn' | 'cs' | 'de' | 'en' | 'es' | 'fr' | 'hi' | 'id' | 'it' | 'ja' | 'kr' | 'mr' | 'nl' | 'pl' | 'pt' | 'ru' | 'tr' | 'vi' | 'zh'
   defaultVolume: number
   resumePlayback: boolean
   rememberPosition: boolean
   subtitleSize: number
   subtitleColor: string
   hardwareAcceleration: boolean
+  equalizerEnabled: boolean
+  equalizerPreset: EqualizerPreset
+  equalizerBands: number[]
+  userId: string
+  profileName: string
 }

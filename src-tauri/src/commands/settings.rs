@@ -11,5 +11,6 @@ pub fn settings_get_all(state: State<'_, AppState>) -> AppResult<AppSettings> {
 
 #[tauri::command]
 pub fn settings_save(state: State<'_, AppState>, settings: AppSettings) -> AppResult<()> {
-    state.db.settings_save(&settings)
+    state.db.settings_save(&settings)?;
+    state.media.reconfigure(&settings)
 }

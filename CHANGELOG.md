@@ -20,3 +20,9 @@ Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 - Migration versionnée du schéma SQLite (colonne `kind` des favoris).
 - Scan de bibliothèque non bloquant avec progression en temps réel.
 - Tri de la bibliothèque par titre, modification, taille ou date d’ajout, avec ordre croissant/décroissant.
+- Initialisation de la cible Android Tauri (`src-tauri/gen/android`) et des cibles Rust associées.
+- Prise en charge des URI `content://` et `android.resource://` pour l'ouverture de médias Android.
+
+### Limites connues
+
+- La sortie vidéo native Android et l'intégration du SDK libVLC Android restent à finaliser.

@@ -8,10 +8,11 @@ import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { formatTime } from '@/composables/useFormatters'
 import PlayerSurface from '@/components/player/PlayerSurface.vue'
 import PlayerControls from '@/components/player/PlayerControls.vue'
+import EqualizerPanel from '@/components/player/EqualizerPanel.vue'
 
 const player = usePlayerStore()
 const { t } = useI18n()
-const activeTab = ref<'tracks' | 'subtitles' | 'info'>('tracks')
+const activeTab = ref<'tracks' | 'subtitles' | 'equalizer' | 'info'>('tracks')
 
 useKeyboardShortcuts()
 
@@ -73,7 +74,7 @@ async function onSubtitleTrack(value: number | null): Promise<void> {
   if (typeof value === 'number') await player.setSubtitleTrack(value)
 }
 
-function selectTab(tab: 'tracks' | 'subtitles' | 'info'): void {
+function selectTab(tab: 'tracks' | 'subtitles' | 'equalizer' | 'info'): void {
   activeTab.value = tab
   if (tab === 'tracks') void player.refreshTracks()
 }
@@ -153,6 +154,13 @@ function selectTab(tab: 'tracks' | 'subtitles' | 'info'): void {
           </button>
           <button
             class="side-tab"
+            :class="{ active: activeTab === 'equalizer' }"
+            @click="selectTab('equalizer')"
+          >
+            {{ t('player.equalizer') }}
+          </button>
+          <button
+            class="side-tab"
             :class="{ active: activeTab === 'info' }"
             @click="selectTab('info')"
           >
@@ -219,6 +227,8 @@ function selectTab(tab: 'tracks' | 'subtitles' | 'info'): void {
           <p class="legal">{{ t('player.subtitleDelayHint') }}</p>
           <p class="legal">{{ t('player.subtitleStyleHint') }}</p>
         </div>
+
+        <EqualizerPanel v-else-if="activeTab === 'equalizer'" />
 
         <div v-else class="panel panel-pad">
           <div class="field-row">

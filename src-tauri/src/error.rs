@@ -35,4 +35,16 @@ impl From<libvlc_bridge::BridgeError> for AppError {
     }
 }
 
+impl From<String> for AppError {
+    fn from(error: String) -> Self {
+        Self::Validation(error)
+    }
+}
+
+impl From<&str> for AppError {
+    fn from(error: &str) -> Self {
+        Self::Validation(error.to_string())
+    }
+}
+
 pub type AppResult<T> = Result<T, AppError>;

@@ -16,6 +16,7 @@ const navItems = [
   { to: '/library', key: 'nav.library', icon: 'video_library' },
   { to: '/playlists', key: 'nav.playlists', icon: 'queue_music' },
   { to: '/streaming', key: 'nav.streaming', icon: 'podcasts' },
+  { to: '/profile', key: 'nav.profile', icon: 'person' },
   { to: '/settings', key: 'nav.settings', icon: 'settings' }
 ]
 
@@ -25,6 +26,7 @@ const titles: Record<string, string> = {
   library: 'nav.library',
   playlists: 'nav.playlists',
   streaming: 'nav.streaming',
+  profile: 'nav.profile',
   settings: 'nav.settings',
   about: 'nav.about'
 }

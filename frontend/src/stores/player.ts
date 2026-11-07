@@ -1,11 +1,13 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref } from 'vue'
 import { mediaService } from '@/services/media'
+import { equalizerService } from '@/services/equalizer'
 import { historyService } from '@/services/history'
 import { useSettingsStore } from '@/stores/settings'
 import { isDesktop } from '@/services/tauri'
 import type {
   EngineStatus,
+  EqualizerStatus,
   MediaDescriptor,
   PlaybackSnapshot,
   TrackListing
@@ -27,6 +29,14 @@ const emptyTracks: TrackListing = {
   subtitleTrackId: -1
 }
 
+const emptyEqualizer: EqualizerStatus = {
+  enabled: false,
+  preset: 'off',
+  bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  sampleRate: 44100,
+  channelCount: 2
+}
+
 export const usePlayerStore = defineStore('player', () => {
   const engine = ref<EngineStatus>({
     available: false,
@@ -37,6 +47,10 @@ export const usePlayerStore = defineStore('player', () => {
   const current = ref<MediaDescriptor | null>(null)
   const snapshot = reactive<PlaybackSnapshot>({ ...emptySnapshot })
   const tracks = reactive<TrackListing>({ ...emptyTracks })
+  const equalizer = reactive<EqualizerStatus>({
+    ...emptyEqualizer,
+    bands: [...emptyEqualizer.bands]
+  })
   const busy = ref(false)
   const lastError = ref<string | null>(null)
   const subtitleDelayMs = ref(0)
@@ -72,6 +86,38 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
+  async function refreshEqualizer(): Promise<void> {
+    try {
+      Object.assign(equalizer, await equalizerService.status())
+    } catch {
+      // The equalizer is only available while the native engine is running.
+    }
+  }
+
+  async function setEqualizerEnabled(enabled: boolean): Promise<void> {
+    try {
+      Object.assign(equalizer, await equalizerService.setEnabled(enabled))
+    } catch (error) {
+      lastError.value = error instanceof Error ? error.message : String(error)
+    }
+  }
+
+  async function setEqualizerPreset(preset: EqualizerStatus['preset']): Promise<void> {
+    try {
+      Object.assign(equalizer, await equalizerService.setPreset(preset))
+    } catch (error) {
+      lastError.value = error instanceof Error ? error.message : String(error)
+    }
+  }
+
+  async function setEqualizerBands(bands: number[]): Promise<void> {
+    try {
+      Object.assign(equalizer, await equalizerService.setBands(bands))
+    } catch (error) {
+      lastError.value = error instanceof Error ? error.message : String(error)
+    }
+  }
+
   async function openPath(path: string): Promise<void> {
     busy.value = true
     lastError.value = null
@@ -85,6 +131,7 @@ export const usePlayerStore = defineStore('player', () => {
       snapshot.state = 'playing'
       startPolling()
       void refreshTracks()
+      void refreshEqualizer()
       const positionMs = await restoreProgress(media)
       void historyService
         .record(media.path, media.title, media.kind, positionMs, snapshot.durationMs)
@@ -110,6 +157,7 @@ export const usePlayerStore = defineStore('player', () => {
       snapshot.state = 'playing'
       startPolling()
       void refreshTracks()
+      void refreshEqualizer()
     } catch (error) {
       snapshot.state = 'error'
       lastError.value = error instanceof Error ? error.message : String(error)
@@ -327,6 +375,7 @@ export const usePlayerStore = defineStore('player', () => {
     current,
     snapshot,
     tracks,
+    equalizer,
     busy,
     lastError,
     subtitleDelayMs,
@@ -335,6 +384,10 @@ export const usePlayerStore = defineStore('player', () => {
     progress,
     refreshEngine,
     refreshTracks,
+    refreshEqualizer,
+    setEqualizerEnabled,
+    setEqualizerPreset,
+    setEqualizerBands,
     openPath,
     openStream,
     play,

@@ -1,0 +1,30 @@
+{
+  "name": "vireo",
+  "version": "1.0.0",
+  "description": "Lecteur multimédia libre, gratuit et sans publicité pour Windows, Linux, macOS et Android.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/methodeprog/vireo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/methodeprog/vireo/issues"
+  },
+  "homepage": "https://github.com/methodeprog/vireo#readme",
+  "dependencies": {
+    "markdown-it": "^15.0.3",
+    "markdown-it-mermaid": "^0.2.5",
+    "mermaid": "^12.3.0",
+    "puppeteer": "^25.16.0"
+  }
+}

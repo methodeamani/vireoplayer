@@ -6,7 +6,7 @@ use crate::streaming::{validate_stream_url, StreamInfo, StreamSource};
 
 #[tauri::command]
 pub fn streaming_validate_url(url: String) -> AppResult<StreamInfo> {
-    validate_stream_url(&url)
+    validate_stream_url(&url).map_err(AppError::from)
 }
 
 #[tauri::command]
@@ -20,7 +20,7 @@ pub fn streaming_add_source(
     name: String,
     url: String,
 ) -> AppResult<StreamSource> {
-    let info = validate_stream_url(&url)?;
+    let info = validate_stream_url(&url).map_err(AppError::from)?;
     let name = name.trim();
     if name.is_empty() {
         return Err(AppError::Validation("le nom du flux est vide".to_string()));
