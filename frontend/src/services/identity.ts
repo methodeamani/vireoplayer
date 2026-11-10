@@ -1,3 +1,4 @@
+import type { IdentityLink } from '@/types'
 import { command, isDesktop } from './tauri'
 
 export const identityService = {
@@ -37,6 +38,30 @@ export const identityService = {
       recommendedFriends: string[]
       friendsCount: number
     }>('get_user_identity')
+  },
+
+  async getLink(): Promise<IdentityLink> {
+    if (isDesktop) return command<IdentityLink>('get_identity_link')
+    const key = '0'.repeat(64)
+    const userId = 'demo-user'
+    return {
+      uri: `vireo://identity/${userId}?key=${key}&sig=${'0'.repeat(128)}`,
+      userId,
+      displayName: 'Demo',
+      publicKey: key
+    }
+  },
+
+  async parseLink(uri: string): Promise<IdentityLink> {
+    if (isDesktop) return command<IdentityLink>('parse_identity_link', { uri })
+    const match = uri.trim().match(/^vireo:\/\/identity\/([^?]+)\?key=([0-9a-fA-F]+)/)
+    if (!match) throw new Error('Lien d’identité Vireo invalide')
+    return {
+      uri,
+      userId: decodeURIComponent(match[1]),
+      displayName: '',
+      publicKey: match[2]
+    }
   },
 
   async regenerate(): Promise<void> {

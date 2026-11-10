@@ -374,21 +374,16 @@ pub fn add_page_comment(
         ));
     }
     let settings = state.db.settings_get_all()?;
-    let mut comment = state.db.page_comment_add(
-        &page.id,
-        &settings.user_id,
-        &settings.profile_name,
-        content,
-    )?;
+    let mut comment =
+        state
+            .db
+            .page_comment_add(&page.id, &settings.user_id, &settings.profile_name, content)?;
     comment.is_owner = true;
     Ok(comment)
 }
 
 #[tauri::command]
-pub fn delete_page_comment(
-    state: State<'_, AppState>,
-    comment_id: String,
-) -> AppResult<bool> {
+pub fn delete_page_comment(state: State<'_, AppState>, comment_id: String) -> AppResult<bool> {
     let user_id = current_user_id(&state)?;
     state.db.page_comment_delete(&comment_id, &user_id)
 }
@@ -401,7 +396,9 @@ pub fn set_page_bookmark(
 ) -> AppResult<PageStats> {
     let page = accessible_page(&state, &page_id)?;
     let user_id = current_user_id(&state)?;
-    state.db.page_bookmark(&page.id, &user_id, &page.title, saved)?;
+    state
+        .db
+        .page_bookmark(&page.id, &user_id, &page.title, saved)?;
     build_page_stats(&state, &page)
 }
 
@@ -412,11 +409,7 @@ pub fn list_page_bookmarks(state: State<'_, AppState>) -> AppResult<Vec<PageBook
 }
 
 #[tauri::command]
-pub fn report_page(
-    state: State<'_, AppState>,
-    page_id: String,
-    reason: String,
-) -> AppResult<bool> {
+pub fn report_page(state: State<'_, AppState>, page_id: String, reason: String) -> AppResult<bool> {
     let page = accessible_page(&state, &page_id)?;
     let reason = reason.trim();
     if reason.is_empty() {
@@ -441,12 +434,6 @@ pub fn generate_qr_svg(text: String) -> AppResult<String> {
     }
     let code = QrCode::new(text.as_bytes())
         .map_err(|error| AppError::Validation(format!("QR code invalide : {error}")))?;
-    let svg = code
-        .render::<svg::Color>()
-        .min_dimensions(256, 256)
-        .build();
-    Ok(format!(
-        "data:image/svg+xml;base64,{}",
-        base64::encode(svg)
-    ))
+    let svg = code.render::<svg::Color>().min_dimensions(256, 256).build();
+    Ok(format!("data:image/svg+xml;base64,{}", base64::encode(svg)))
 }

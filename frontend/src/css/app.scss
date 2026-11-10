@@ -228,6 +228,68 @@ a {
   gap: 10px;
 }
 
+.vireo-tabbar {
+  position: sticky;
+  top: 77px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 34px;
+  border-bottom: 1px solid var(--vireo-border);
+  background: rgba(8, 13, 24, 0.72);
+  backdrop-filter: blur(18px);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.vireo-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  max-width: 240px;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--vireo-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.vireo-tab:hover {
+  background: rgba(148, 163, 184, 0.08);
+  color: var(--vireo-text);
+}
+
+.vireo-tab.active {
+  background: linear-gradient(90deg, rgba(45, 212, 191, 0.16), rgba(129, 140, 248, 0.08));
+  border-color: rgba(45, 212, 191, 0.2);
+  color: #d9fff9;
+}
+
+.vireo-tab .q-icon {
+  font-size: 17px;
+}
+
+.vireo-tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vireo-tab-close {
+  color: inherit;
+  opacity: 0.55;
+}
+
+.vireo-tab.active .vireo-tab-close,
+.vireo-tab:hover .vireo-tab-close {
+  opacity: 1;
+}
+
 .page {
   padding: 30px 34px 46px;
   display: flex;
@@ -1148,6 +1210,7 @@ a {
   }
 
   .topbar,
+  .vireo-tabbar,
   .page {
     padding-left: 22px;
     padding-right: 22px;

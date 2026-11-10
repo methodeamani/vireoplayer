@@ -2,8 +2,11 @@ import type {
   AppSettings,
   PageBookmark,
   PageComment,
+  PageShareLink,
   PageStats,
   PageVisibility,
+  ParsedPageShareLink,
+  SharedPage,
   UserPage
 } from '@/types'
 import { command, demo, isDesktop } from './tauri'
@@ -43,6 +46,45 @@ let demoLikes = new Set<string>()
 let demoBookmarks = new Map<string, PageBookmark>()
 let demoComments: PageComment[] = []
 let demoReports = new Set<string>()
+const demoRemotePages = new Map<string, SharedPage>()
+
+function demoRemoteKey(ownerId: string, pageId: string): string {
+  return `${ownerId}:${pageId}`
+}
+
+function base64UrlEncode(value: string): string {
+  const bytes = new TextEncoder().encode(value)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function base64UrlDecode(value: string): string {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (value.length % 4)) % 4)
+  const binary = atob(padded)
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
+  return new TextDecoder().decode(bytes)
+}
+
+function demoSharedPage(page: UserPage): SharedPage {
+  return {
+    schema: 'vireo.page/v1',
+    version: 1,
+    pageId: page.id,
+    ownerId: page.userId,
+    ownerName: 'Utilisateur Vireo',
+    title: page.title,
+    bio: page.bio,
+    avatarUrl: page.avatarUrl,
+    supportUrl: page.supportUrl,
+    links: page.links,
+    showFavorites: page.showFavorites,
+    showPlaylists: page.showPlaylists,
+    showFollowing: page.showFollowing,
+    visibility: page.visibility,
+    createdAt: page.createdAt
+  }
+}
 
 type PageOperationResult =
   | ({ type: 'success' } & UserPage)
@@ -205,6 +247,68 @@ export const userProfileService = {
     if (demoReports.has(id)) return false
     demoReports.add(id)
     return true
+  },
+
+  async createShareLink(pageId: string): Promise<PageShareLink> {
+    if (isDesktop) return command<PageShareLink>('create_page_share_link', { pageId })
+    const page = demoPages.find((entry) => entry.id === pageId) ?? { ...demoPage, id: pageId }
+    const payload = demoSharedPage(page)
+    const json = JSON.stringify(payload)
+    return {
+      referenceUri: `vireo://page/${encodeURIComponent(payload.ownerId)}/${encodeURIComponent(payload.pageId)}?v=1`,
+      offlineUri: `vireo://share?data=${base64UrlEncode(json)}`,
+      payload
+    }
+  },
+
+  async parseShareLink(uri: string): Promise<ParsedPageShareLink> {
+    if (isDesktop) return command<ParsedPageShareLink>('parse_page_share_link', { uri })
+    const url = new URL(uri)
+    if (url.protocol !== 'vireo:') throw new Error('Lien Vireo invalide')
+    if (url.hostname === 'page') {
+      const segments = url.pathname.split('/').filter(Boolean)
+      if (segments.length !== 2) throw new Error('Lien de page Vireo incomplet')
+      return {
+        type: 'reference',
+        ownerId: decodeURIComponent(segments[0]),
+        pageId: decodeURIComponent(segments[1]),
+        version: Number(url.searchParams.get('v') ?? 1)
+      }
+    }
+    if (url.hostname === 'share') {
+      const data = url.searchParams.get('data')
+      if (!data) throw new Error('Lien de partage Vireo sans données')
+      return { type: 'payload', page: JSON.parse(base64UrlDecode(data)) as SharedPage }
+    }
+    throw new Error('Type de lien Vireo inconnu')
+  },
+
+  async cacheShareLink(uri: string): Promise<SharedPage> {
+    if (isDesktop) return command<SharedPage>('cache_page_share_link', { uri })
+    const parsed = await this.parseShareLink(uri)
+    if (parsed.type === 'payload') {
+      demoRemotePages.set(demoRemoteKey(parsed.page.ownerId, parsed.page.pageId), parsed.page)
+      return parsed.page
+    }
+    const local = demoPages.find(
+      (page) => page.id === parsed.pageId && page.userId === parsed.ownerId
+    )
+    if (!local) throw new Error('Page distante indisponible')
+    const payload = demoSharedPage(local)
+    demoRemotePages.set(demoRemoteKey(payload.ownerId, payload.pageId), payload)
+    return payload
+  },
+
+  async getCachedPage(ownerId: string, pageId: string): Promise<SharedPage | null> {
+    if (isDesktop) {
+      return command<SharedPage | null>('get_cached_page', { ownerId, pageId })
+    }
+    return demoRemotePages.get(demoRemoteKey(ownerId, pageId)) ?? null
+  },
+
+  async listCachedPages(): Promise<SharedPage[]> {
+    if (isDesktop) return command<SharedPage[]>('list_cached_pages')
+    return [...demoRemotePages.values()]
   },
 
   async qrCode(text: string): Promise<string> {

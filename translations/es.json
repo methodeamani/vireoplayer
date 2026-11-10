@@ -13,6 +13,11 @@
     "settings": "Configuración",
     "about": "Acerca y donaciones"
   },
+  "tabs": {
+    "label": "Pestañas abiertas",
+    "close": "Cerrar pestaña",
+    "remotePage": "Página remota"
+  },
   "common": {
     "open": "Ouvrir",
     "openFile": "Ouvrir un média",

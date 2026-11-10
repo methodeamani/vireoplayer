@@ -1,7 +1,8 @@
+mod cast;
 mod commands;
 mod db;
-mod error;
 mod equalizer;
+mod error;
 mod favorites;
 mod following;
 mod history;
@@ -11,35 +12,83 @@ mod media;
 mod pages;
 mod peerstream;
 mod playlist;
+mod security;
 mod settings;
+mod sharing;
 mod state;
 mod streaming;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
+use tauri_plugin_deep_link::DeepLinkExt;
 
 use crate::db::Database;
+use crate::identity::IdentityManager;
 use crate::media::EngineManager;
 use crate::state::AppState;
-use uuid::Uuid;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let local_peer_id = Uuid::new_v4().to_string();
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            if let Some(url) = argv.iter().find(|arg| arg.starts_with("vireo://")) {
+                let _ = app.emit("vireo-open-url", url.clone());
+            }
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
+            #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
+            {
+                if let Err(error) = app.deep_link().register_all() {
+                    eprintln!("enregistrement du schéma vireo:// impossible : {error}");
+                }
+            }
+            let handle = app.handle().clone();
+            app.deep_link().on_open_url(move |event| {
+                for url in event.urls() {
+                    let _ = handle.emit("vireo-open-url", url.to_string());
+                }
+            });
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
             let log_dir = data_dir.join("logs");
             std::fs::create_dir_all(&log_dir)?;
-            let database = Database::open(data_dir.join("vireo.sqlite3"))?;
+            let identity_key = security::load_or_create_key(data_dir.join("identity.key"))?;
+            let database = Database::open_with_identity_key(
+                data_dir.join("vireo.sqlite3"),
+                Some(identity_key),
+            )?;
+            let local_peer_id = database.ensure_local_user_id()?;
+            let identity = match database.identity_get() {
+                Ok(Some(identity)) if identity.id == local_peer_id => identity,
+                Ok(_) => {
+                    let identity = IdentityManager::generate_identity(&local_peer_id);
+                    database.identity_replace(&identity)?;
+                    identity
+                }
+                Err(error) => {
+                    eprintln!(
+                        "identité locale illisible ({error}) ; génération d'une nouvelle identité"
+                    );
+                    let identity = IdentityManager::generate_identity(&local_peer_id);
+                    database.identity_replace(&identity)?;
+                    identity
+                }
+            };
             let settings = database.settings_get_all().unwrap_or_default();
             app.manage(AppState::new(
                 database,
                 EngineManager::new(&settings, log_dir.join("libvlc.log")),
                 local_peer_id,
+                IdentityManager::with_identity(identity),
             ));
+            app.state::<AppState>()
+                .peer_manager
+                .start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -89,6 +138,18 @@ pub fn run() {
             commands::library::library_remove_root,
             commands::library::library_items,
             commands::library::library_scan,
+            commands::cast::cast_start,
+            commands::cast::cast_stop,
+            commands::cast::cast_status,
+            commands::cast::cast_add_files,
+            commands::live::live_create_session,
+            commands::live::live_stop_session,
+            commands::live::live_session_status,
+            commands::live::live_viewers,
+            commands::live::live_poll_signals,
+            commands::live::live_list_sessions,
+            commands::live::live_join_session,
+            commands::live::live_send_signal,
             commands::streaming::streaming_validate_url,
             commands::streaming::streaming_sources,
             commands::streaming::streaming_add_source,
@@ -112,9 +173,24 @@ pub fn run() {
             commands::pages::list_page_bookmarks,
             commands::pages::report_page,
             commands::pages::generate_qr_svg,
+            commands::sharing::create_page_share_link,
+            commands::sharing::parse_page_share_link,
+            commands::sharing::cache_page_share_link,
+            commands::sharing::get_cached_page,
+            commands::sharing::list_cached_pages,
+            commands::peerstream::list_peers,
+            commands::peerstream::peer_network_status,
+            commands::peerstream::fetch_remote_page,
+            commands::peerstream::fetch_remote_interactions,
+            commands::peerstream::set_remote_page_like,
+            commands::peerstream::comment_remote_page,
+            commands::peerstream::remote_page_bookmarked,
+            commands::peerstream::set_remote_page_bookmark,
             commands::identity::get_user_identity,
             commands::identity::regenerate_identity,
             commands::identity::get_identity_status,
+            commands::identity::get_identity_link,
+            commands::identity::parse_identity_link,
             commands::following::following_list,
             commands::following::following_add,
             commands::following::following_remove,

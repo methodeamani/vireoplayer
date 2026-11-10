@@ -13,6 +13,7 @@ import type {
   Favorite,
   FollowingUser,
   PageComment,
+  PageShareLink,
   PageStats,
   PlaylistSummary,
   UserPage
@@ -38,6 +39,8 @@ const showShareDialog = ref(false)
 const showReportDialog = ref(false)
 const reportReason = ref('')
 const qrCode = ref('')
+const shareLink = ref<PageShareLink | null>(null)
+const shareLoading = ref(false)
 const reported = ref(false)
 
 const visibilityLabel = computed(() => {
@@ -51,6 +54,8 @@ const isOwner = computed(() => stats.value?.isOwner === true)
 const shareUrl = computed(() =>
   page.value ? `${window.location.origin}/page/${page.value.id}` : ''
 )
+const shareUri = computed(() => shareLink.value?.referenceUri ?? shareUrl.value)
+const offlineShareUri = computed(() => shareLink.value?.offlineUri ?? '')
 
 onMounted(async () => {
   await loadPage()
@@ -179,14 +184,38 @@ async function deleteComment(comment: PageComment): Promise<void> {
   })
 }
 
+async function ensureShareLink(): Promise<void> {
+  if (!page.value || shareLink.value || shareLoading.value) return
+  shareLoading.value = true
+  try {
+    shareLink.value = await userProfileService.createShareLink(page.value.id)
+  } catch (err) {
+    console.error('Failed to create share link:', err)
+  } finally {
+    shareLoading.value = false
+  }
+}
+
 async function openShare(): Promise<void> {
   if (!page.value) return
   try {
-    qrCode.value = await userProfileService.qrCode(shareUrl.value)
+    await ensureShareLink()
+    qrCode.value = await userProfileService.qrCode(shareUri.value)
     showShareDialog.value = true
   } catch (err) {
     Notify.create({ message: String(err), color: 'negative' })
   }
+}
+
+async function copyOfflineLink(): Promise<void> {
+  if (!page.value) return
+  await ensureShareLink()
+  if (!offlineShareUri.value) {
+    Notify.create({ message: t('profile.shareUnavailable'), color: 'warning' })
+    return
+  }
+  await navigator.clipboard.writeText(offlineShareUri.value)
+  Notify.create({ message: t('profile.offlineLinkCopied'), color: 'positive' })
 }
 
 async function submitReport(): Promise<void> {
@@ -233,9 +262,10 @@ function linkHref(link: string): string {
   return /^https?:\/\//i.test(link) ? link : `https://${link}`
 }
 
-function copyLink(): void {
+async function copyLink(): Promise<void> {
   if (!page.value) return
-  navigator.clipboard.writeText(shareUrl.value)
+  await ensureShareLink()
+  await navigator.clipboard.writeText(shareUri.value)
   Notify.create({ message: t('profile.linkCopied'), color: 'positive' })
 }
 
@@ -496,10 +526,17 @@ function goBack(): void {
         </q-card-section>
         <q-card-section class="text-center">
           <img v-if="qrCode" :src="qrCode" :alt="t('profile.qrCode')" style="width: 220px; height: 220px;" />
-          <div class="text-caption text-grey-7 q-mt-sm" style="word-break: break-all;">{{ shareUrl }}</div>
+          <div class="text-caption text-grey-7 q-mt-sm" style="word-break: break-all;">{{ shareUri }}</div>
+        </q-card-section>
+        <q-card-section v-if="offlineShareUri" class="q-pt-none">
+          <div class="text-caption text-grey-6 q-mb-xs">{{ t('profile.offlineShare') }}</div>
+          <div class="text-caption text-grey-7" style="word-break: break-all; max-height: 72px; overflow: auto;">
+            {{ offlineShareUri }}
+          </div>
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="t('common.cancel')" @click="showShareDialog = false" />
+          <q-btn flat icon="link_off" :label="t('profile.copyOfflineLink')" @click="copyOfflineLink" />
           <q-btn color="primary" text-color="dark" icon="content_copy" :label="t('profile.copyLink')" @click="copyLink" />
         </q-card-actions>
       </q-card>

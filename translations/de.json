@@ -13,6 +13,11 @@
     "settings": "Einstellungen",
     "about": "À propos et dons"
   },
+  "tabs": {
+    "label": "Offene Tabs",
+    "close": "Tab schließen",
+    "remotePage": "Remote-Seite"
+  },
   "common": {
     "open": "Ouvrir",
     "openFile": "Ouvrir un média",

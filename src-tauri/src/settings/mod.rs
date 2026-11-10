@@ -16,9 +16,9 @@ pub struct AppSettings {
     // Nouveaux champs pour la Phase 7 - Communauté et partage
     pub user_id: String,
     pub profile_name: String,
-    pub privacy_level: String,    // "public" | "friends" | "private"
+    pub privacy_level: String, // "public" | "friends" | "private"
     pub share_statistics: bool,
-    pub cloud_storage: String,   // "none" | "google_drive" | "dropbox" | "onedrive"
+    pub cloud_storage: String, // "none" | "google_drive" | "dropbox" | "onedrive"
 
     //Nouveaux champs pour la Phase audio - Égaliseur
     pub equalizer_enabled: bool,
@@ -26,8 +26,8 @@ pub struct AppSettings {
     pub equalizer_bands: [f32; 10], // 10 bandes fréquentielles (20Hz-20kHz)
 
     // Nouveaux champs pour les recommandations IA
-    pub recommendations_enabled: bool,    // Activer/désactiver les recommandations IA
-    pub recommendations_type: String,     // "content", "social", "mixed"
+    pub recommendations_enabled: bool, // Activer/désactiver les recommandations IA
+    pub recommendations_type: String,  // "content", "social", "mixed"
 }
 
 impl Default for AppSettings {

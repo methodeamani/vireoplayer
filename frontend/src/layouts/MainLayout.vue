@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePlayerStore } from '@/stores/player'
+import { useTabsStore, type AppTab, type TabDescriptor } from '@/stores/tabs'
 import { fileService } from '@/services/files'
 
 const route = useRoute()
 const router = useRouter()
 const player = usePlayerStore()
+const tabs = useTabsStore()
 const { t } = useI18n()
 
 const navItems = [
@@ -16,25 +18,102 @@ const navItems = [
   { to: '/library', key: 'nav.library', icon: 'video_library' },
   { to: '/playlists', key: 'nav.playlists', icon: 'queue_music' },
   { to: '/streaming', key: 'nav.streaming', icon: 'podcasts' },
+  { to: '/live', key: 'nav.live', icon: 'sensors' },
+  { to: '/cast', key: 'nav.cast', icon: 'radio' },
   { to: '/profile', key: 'nav.profile', icon: 'person' },
   { to: '/settings', key: 'nav.settings', icon: 'settings' }
 ]
 
-const titles: Record<string, string> = {
-  home: 'nav.home',
-  player: 'nav.player',
-  library: 'nav.library',
-  playlists: 'nav.playlists',
-  streaming: 'nav.streaming',
-  profile: 'nav.profile',
-  settings: 'nav.settings',
-  about: 'nav.about'
+const tabMeta: Record<string, { titleKey: string; icon: string; closable: boolean }> = {
+  home: { titleKey: 'nav.home', icon: 'home', closable: false },
+  player: { titleKey: 'nav.player', icon: 'play_circle', closable: true },
+  library: { titleKey: 'nav.library', icon: 'video_library', closable: true },
+  playlists: { titleKey: 'nav.playlists', icon: 'queue_music', closable: true },
+  streaming: { titleKey: 'nav.streaming', icon: 'podcasts', closable: true },
+  live: { titleKey: 'nav.live', icon: 'sensors', closable: true },
+  cast: { titleKey: 'nav.cast', icon: 'radio', closable: true },
+  profile: { titleKey: 'nav.profile', icon: 'person', closable: true },
+  settings: { titleKey: 'nav.settings', icon: 'settings', closable: true },
+  about: { titleKey: 'nav.about', icon: 'info', closable: true }
 }
 
-const currentTitle = computed(() => t(titles[String(route.name)] ?? 'nav.home'))
+tabs.initialize()
+const startupTab = tabs.activeTab
+
+function describeRoute(): TabDescriptor {
+  if (route.name === 'userPageView') {
+    const id = String(route.params.id ?? '')
+    return {
+      key: `page:${id}`,
+      path: route.fullPath,
+      title: String(route.query.title || t('tabs.remotePage')),
+      icon: 'description',
+      closable: true
+    }
+  }
+
+  if (route.name === 'sharedPageView') {
+    const owner = String(route.params.owner ?? '')
+    const page = String(route.params.page ?? '')
+    return {
+      key: `shared:${owner}:${page}`,
+      path: route.fullPath,
+      title: String(route.query.title || t('tabs.remotePage')),
+      icon: 'public',
+      closable: true
+    }
+  }
+
+  const name = String(route.name ?? 'home')
+  const meta = tabMeta[name] ?? {
+    titleKey: 'nav.home',
+    icon: 'home',
+    closable: true
+  }
+
+  return {
+    key: name,
+    path: route.fullPath,
+    title: t(meta.titleKey),
+    icon: meta.icon,
+    closable: meta.closable
+  }
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    tabs.sync(describeRoute())
+  },
+  { immediate: true }
+)
+
+onMounted(() => {
+  if (route.name === 'home' && startupTab && startupTab.path !== route.fullPath) {
+    void router.replace(startupTab.path)
+  }
+})
+
+const currentTitle = computed(
+  () => tabs.activeTab?.title ?? t(tabMeta[String(route.name)]?.titleKey ?? 'nav.home')
+)
 const engineLabel = computed(() =>
   player.engine.available ? t('engine.available') : t('engine.unavailable')
 )
+
+async function activateTab(tab: AppTab): Promise<void> {
+  tabs.activate(tab.id)
+  if (route.fullPath !== tab.path) {
+    await router.push(tab.path)
+  }
+}
+
+async function closeTab(tab: AppTab): Promise<void> {
+  const next = tabs.close(tab.id)
+  if (next) {
+    await router.push(next.path)
+  }
+}
 
 async function openMedia(): Promise<void> {
   const files = await fileService.pickMedia()
@@ -120,8 +199,41 @@ async function handleDrop(event: DragEvent): Promise<void> {
         </div>
       </header>
 
+      <div class="vireo-tabbar" role="tablist" :aria-label="t('tabs.label')">
+        <div
+          v-for="tab in tabs.tabs"
+          :key="tab.id"
+          class="vireo-tab"
+          :class="{ active: tab.id === tabs.activeId }"
+          role="tab"
+          :aria-selected="tab.id === tabs.activeId"
+          tabindex="0"
+          @click="activateTab(tab)"
+          @keydown.enter.prevent="activateTab(tab)"
+          @keydown.space.prevent="activateTab(tab)"
+        >
+          <q-icon :name="tab.icon" />
+          <span class="vireo-tab-title">{{ tab.title }}</span>
+          <q-btn
+            v-if="tab.closable"
+            flat
+            dense
+            round
+            size="xs"
+            icon="close"
+            class="vireo-tab-close"
+            :aria-label="t('tabs.close')"
+            @click.stop="closeTab(tab)"
+          />
+        </div>
+      </div>
+
       <main>
-        <router-view />
+        <router-view v-slot="{ Component }">
+          <keep-alive :max="24">
+            <component :is="Component" :key="tabs.activeId || route.fullPath" />
+          </keep-alive>
+        </router-view>
       </main>
     </div>
   </div>

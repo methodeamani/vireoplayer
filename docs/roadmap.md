@@ -45,6 +45,22 @@
 - [ ] **Support distributeurs vidéo additionnels (Facebook, Twitter, Twitch, TikTok)**.
 - [ ] **Interface de recherche et de découverte multi-plateforme**.
 
+## Phase 4.5 — Diffusion live et radio (VireoLive / VireoCast)
+- [x] Entrées de navigation « VireoLive » et « VireoCast » sous Streaming.
+- [x] **VireoLive** : capture micro, webcam et partage d’écran.
+- [x] **VireoLive** : prévisualisation, session signée et page spectateur.
+- [ ] **VireoLive** : lien/QR de session.
+- [x] **VireoLive** : transport temps réel WebRTC et signalisation signée.
+- [ ] **VireoLive** : validation Tauri/Linux entre deux machines.
+- [ ] **VireoLive** : chat, modération, enregistrement et replay.
+- [x] **VireoCast** : encodage audio et diffusion de fichiers.
+- [ ] **VireoCast** : capture micro et playlists.
+- [x] **VireoCast** : serveur HTTP local, métadonnées et URL/QR d’écoute.
+- [ ] **VireoCast** : page auditeur dédiée et découverte.
+- [ ] **VireoCast** : historique, archivage et rediffusion.
+- [ ] MVP validé sur le réseau local.
+- [ ] Partage Internet via relais, TURN/SFU ou redirection de port.
+
 ## Phase 5 — Qualité et distribution
 - [ ] Matrice de tests complète.
 - [ ] Installateurs Windows signés si possible.
@@ -62,13 +78,13 @@
 - [ ] Version 1.0 stable.
 
 ## Phase 7 — Communauté et partage
-- [ ] Profils utilisateurs et paramètres de confidentialité.
+- [x] Profils utilisateurs et paramètres de confidentialité.
 - [ ] Intégration des ressources cloud (Google Drive, Dropbox, OneDrive).
-- [ ] **Réseau P2R décentralisé (amis virtuels)** : Architecture pair-à-pair pour le partage de bibliothèque sans serveur central
-- [ ] **Identités cryptographiques** : Clés publiques locales, échange via QR code, gestion d'amis virtuels
+- [x] **Réseau P2R local (amis virtuels)** : Architecture pair-à-pair pour le partage de pages sans serveur central (LAN).
+- [x] **Identités cryptographiques** : Clés publiques locales, échange via QR code, gestion d'amis virtuels.
 - [ ] **Système "3 amis"** : Chaque utilisateur connaît 3 amis recommandés qui transmettent automatiquement les partages
 - [ ] **Partage de bibliothèque sélectif** : Chaque utilisateur décide exactement ce qu'il partage (albums, playlists, fichiers spécifiques)
-- [ ] **Fonctions de base de réseau social (suivre, partager, commenter)** : Interactions entre utilisateurs connectés
+- [x] **Fonctions de base de réseau social (suivre, partager, commenter)** : Interactions entre utilisateurs connectés (LAN).
 - [ ] **Mise en œuvre IA pour recommandations et sous-titres automatiques.**
 
 ## Phase 8 — Distribution et souveraineté

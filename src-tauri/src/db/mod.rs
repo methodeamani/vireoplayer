@@ -10,12 +10,15 @@ use crate::error::{AppError, AppResult};
 use crate::favorites::Favorite;
 use crate::following::FollowingUser;
 use crate::history::HistoryEntry;
+use crate::identity::UserIdentity;
 use crate::library::{LibraryItem, LibraryRoot};
 use crate::playlist::{PlaylistItem, PlaylistSummary};
+use crate::security;
 use crate::settings::AppSettings;
+use crate::sharing::SharedPage;
 use crate::streaming::StreamSource;
 
-const SCHEMA_VERSION: i32 = 6;
+const SCHEMA_VERSION: i32 = 7;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS settings (
@@ -152,6 +155,18 @@ CREATE TABLE IF NOT EXISTS page_bookmarks (
     PRIMARY KEY (page_id, user_id)
 );
 
+CREATE TABLE IF NOT EXISTS remote_pages (
+    owner_id TEXT NOT NULL,
+    page_id TEXT NOT NULL,
+    owner_name TEXT NOT NULL DEFAULT '',
+    title TEXT NOT NULL DEFAULT '',
+    payload TEXT NOT NULL,
+    source_uri TEXT NOT NULL DEFAULT '',
+    received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (owner_id, page_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_history_played_at ON history(played_at DESC);
 CREATE INDEX IF NOT EXISTS idx_playlist_items_playlist ON playlist_items(playlist_id, position);
 CREATE INDEX IF NOT EXISTS idx_library_items_root ON library_items(root_id);
@@ -160,19 +175,29 @@ CREATE INDEX IF NOT EXISTS idx_following_followed_at ON following(followed_at DE
 CREATE INDEX IF NOT EXISTS idx_page_comments_page ON page_comments(page_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_page_likes_page ON page_likes(page_id);
 CREATE INDEX IF NOT EXISTS idx_page_bookmarks_user ON page_bookmarks(user_id, saved_at DESC);
+CREATE INDEX IF NOT EXISTS idx_remote_pages_seen ON remote_pages(last_seen_at DESC);
 "#;
 
 pub struct Database {
     connection: Mutex<Connection>,
+    identity_key: Option<[u8; 32]>,
 }
 
 impl Database {
     pub fn open(path: impl AsRef<Path>) -> AppResult<Self> {
+        Self::open_with_identity_key(path, None)
+    }
+
+    pub fn open_with_identity_key(
+        path: impl AsRef<Path>,
+        identity_key: Option<[u8; 32]>,
+    ) -> AppResult<Self> {
         let connection = Connection::open(path)?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
         connection.pragma_update(None, "foreign_keys", "ON")?;
         let database = Self {
             connection: Mutex::new(connection),
+            identity_key,
         };
         database.migrate()?;
         Ok(database)
@@ -272,6 +297,22 @@ impl Database {
                 CREATE INDEX IF NOT EXISTS idx_page_bookmarks_user ON page_bookmarks(user_id, saved_at DESC);",
             )?;
         }
+        if version < 7 {
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS remote_pages (
+                    owner_id TEXT NOT NULL,
+                    page_id TEXT NOT NULL,
+                    owner_name TEXT NOT NULL DEFAULT '',
+                    title TEXT NOT NULL DEFAULT '',
+                    payload TEXT NOT NULL,
+                    source_uri TEXT NOT NULL DEFAULT '',
+                    received_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    last_seen_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (owner_id, page_id)
+                );
+                CREATE INDEX IF NOT EXISTS idx_remote_pages_seen ON remote_pages(last_seen_at DESC);",
+            )?;
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
         Ok(())
@@ -348,7 +389,8 @@ impl Database {
         }
         if let Some(value) = values.get("equalizer_bands") {
             // Parse the bands - expect format like "1.0,0.5,0.25,..."
-            let bands: Result<Vec<f32>, _> = value.split(',').map(|s| s.trim().parse::<f32>()).collect();
+            let bands: Result<Vec<f32>, _> =
+                value.split(',').map(|s| s.trim().parse::<f32>()).collect();
             if let Ok(bands) = bands {
                 if let Ok(bands) = <[f32; 10]>::try_from(bands) {
                     settings.equalizer_bands = bands;
@@ -400,7 +442,10 @@ impl Database {
                 "recommendations_enabled",
                 settings.recommendations_enabled.to_string(),
             ),
-            ("recommendations_type", settings.recommendations_type.clone()),
+            (
+                "recommendations_type",
+                settings.recommendations_type.clone(),
+            ),
         ];
         for (key, value) in entries {
             transaction.execute(
@@ -409,6 +454,131 @@ impl Database {
                 params![key, value],
             )?;
         }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Garantit un identifiant utilisateur stable et unique pour le réseau local.
+    /// Les anciennes installations utilisent `vireo-default-user` ; on le remplace
+    /// et on migre les données locales qui y sont rattachées.
+    pub fn ensure_local_user_id(&self) -> AppResult<String> {
+        let mut connection = self.lock()?;
+        let transaction = connection.transaction()?;
+        let current: Option<String> = transaction
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'user_id'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        let current = current.unwrap_or_default();
+        let normalized = current.trim();
+        if !normalized.is_empty() && normalized != "vireo-default-user" {
+            return Ok(normalized.to_string());
+        }
+
+        let user_id = uuid::Uuid::new_v4().to_string();
+        transaction.execute(
+            "INSERT INTO settings (key, value) VALUES ('user_id', ?1)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP",
+            params![user_id],
+        )?;
+        let mut previous_ids = vec![current.clone()];
+        if current != "vireo-default-user" {
+            previous_ids.push("vireo-default-user".to_string());
+        }
+        for previous_id in previous_ids {
+            if previous_id == user_id {
+                continue;
+            }
+            for (table, column) in [
+                ("user_pages", "user_id"),
+                ("page_likes", "user_id"),
+                ("page_comments", "user_id"),
+                ("page_reports", "reporter_id"),
+                ("page_bookmarks", "user_id"),
+                ("remote_pages", "owner_id"),
+            ] {
+                transaction.execute(
+                    &format!("UPDATE {table} SET {column} = ?1 WHERE {column} = ?2"),
+                    params![user_id, previous_id],
+                )?;
+            }
+        }
+        transaction.commit()?;
+        Ok(user_id)
+    }
+
+    pub fn identity_get(&self) -> AppResult<Option<UserIdentity>> {
+        let connection = self.lock()?;
+        let identity = connection
+            .query_row(
+                "SELECT user_id, public_key, private_key_encrypted, qr_code_base64,
+                        created_at, is_verified, friend_since, recommended_friends, friends_count
+                 FROM user_identity ORDER BY id DESC LIMIT 1",
+                [],
+                |row| {
+                    let recommended: Option<String> = row.get(7)?;
+                    let friends_count: i64 = row.get(8)?;
+                    Ok(UserIdentity {
+                        id: row.get(0)?,
+                        public_key: row.get(1)?,
+                        private_key: row.get(2)?,
+                        qr_code_base64: row.get(3)?,
+                        created_at: row.get(4)?,
+                        is_verified: row.get(5)?,
+                        friend_since: row.get(6)?,
+                        recommended_friends: recommended
+                            .and_then(|value| serde_json::from_str(&value).ok())
+                            .unwrap_or_default(),
+                        friends_count: friends_count.max(0) as usize,
+                    })
+                },
+            )
+            .optional()?;
+        let Some(mut identity) = identity else {
+            return Ok(None);
+        };
+        if let Some(key) = self.identity_key.as_ref() {
+            let was_encrypted = identity.private_key.starts_with("v1:");
+            let plaintext = security::decrypt_secret(key, &identity.private_key)?;
+            if !was_encrypted {
+                let encrypted = security::encrypt_secret(key, &plaintext)?;
+                connection.execute(
+                    "UPDATE user_identity SET private_key_encrypted = ?1 WHERE user_id = ?2",
+                    params![encrypted, identity.id],
+                )?;
+            }
+            identity.private_key = plaintext;
+        }
+        Ok(Some(identity))
+    }
+
+    pub fn identity_replace(&self, identity: &UserIdentity) -> AppResult<()> {
+        let private_key = match self.identity_key.as_ref() {
+            Some(key) => security::encrypt_secret(key, &identity.private_key)?,
+            None => identity.private_key.clone(),
+        };
+        let mut connection = self.lock()?;
+        let transaction = connection.transaction()?;
+        transaction.execute("DELETE FROM user_identity", [])?;
+        transaction.execute(
+            "INSERT INTO user_identity (
+                user_id, public_key, private_key_encrypted, qr_code_base64,
+                created_at, is_verified, friend_since, recommended_friends, friends_count
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![
+                identity.id,
+                identity.public_key,
+                private_key,
+                identity.qr_code_base64,
+                identity.created_at,
+                identity.is_verified as i32,
+                identity.friend_since,
+                serde_json::to_string(&identity.recommended_friends)?,
+                identity.friends_count as i64
+            ],
+        )?;
         transaction.commit()?;
         Ok(())
     }
@@ -976,6 +1146,58 @@ impl Database {
         Ok(())
     }
 
+    pub fn remote_page_upsert(&self, page: &SharedPage, source_uri: &str) -> AppResult<()> {
+        let connection = self.lock()?;
+        let payload = serde_json::to_string(page)?;
+        connection.execute(
+            "INSERT INTO remote_pages (
+                owner_id, page_id, owner_name, title, payload, source_uri, received_at, last_seen_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+             ON CONFLICT(owner_id, page_id) DO UPDATE SET
+                owner_name = excluded.owner_name,
+                title = excluded.title,
+                payload = excluded.payload,
+                source_uri = excluded.source_uri,
+                last_seen_at = CURRENT_TIMESTAMP",
+            params![
+                page.owner_id,
+                page.page_id,
+                page.owner_name,
+                page.title,
+                payload,
+                source_uri
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn remote_page_get(&self, owner_id: &str, page_id: &str) -> AppResult<Option<SharedPage>> {
+        let connection = self.lock()?;
+        let payload = connection
+            .query_row(
+                "SELECT payload FROM remote_pages WHERE owner_id = ?1 AND page_id = ?2",
+                params![owner_id, page_id],
+                |row| row.get::<_, String>(0),
+            )
+            .optional()?;
+        match payload {
+            Some(payload) => Ok(Some(serde_json::from_str(&payload)?)),
+            None => Ok(None),
+        }
+    }
+
+    pub fn remote_pages_list(&self, limit: i64) -> AppResult<Vec<SharedPage>> {
+        let connection = self.lock()?;
+        let mut statement = connection
+            .prepare("SELECT payload FROM remote_pages ORDER BY last_seen_at DESC LIMIT ?1")?;
+        let rows = statement.query_map(params![limit.max(1)], |row| row.get::<_, String>(0))?;
+        let mut pages = Vec::new();
+        for row in rows {
+            pages.push(serde_json::from_str(&row?)?);
+        }
+        Ok(pages)
+    }
+
     pub fn page_like(&self, page_id: &str, user_id: &str, liked: bool) -> AppResult<()> {
         let connection = self.lock()?;
         if liked {
@@ -1045,9 +1267,7 @@ impl Database {
     ) -> AppResult<PageComment> {
         let connection = self.lock()?;
         let id = uuid::Uuid::new_v4().to_string();
-        let created_at = chrono::Utc::now()
-            .format("%Y-%m-%d %H:%M:%S")
-            .to_string();
+        let created_at = chrono::Utc::now().format("%Y-%m-%d %H:%M:%S").to_string();
         let author_name = author_name.trim();
         let author_name = if author_name.is_empty() {
             user_id
@@ -1186,6 +1406,26 @@ impl Database {
         Ok(count > 0)
     }
 
+    pub fn following_get(&self, user_id: &str) -> AppResult<Option<FollowingUser>> {
+        let connection = self.lock()?;
+        let user = connection
+            .query_row(
+                "SELECT user_id, display_name, public_key, followed_at
+                 FROM following WHERE user_id = ?1",
+                params![user_id.trim()],
+                |row| {
+                    Ok(FollowingUser {
+                        user_id: row.get(0)?,
+                        display_name: row.get(1)?,
+                        public_key: row.get(2)?,
+                        followed_at: row.get(3)?,
+                    })
+                },
+            )
+            .optional()?;
+        Ok(user)
+    }
+
     pub fn following_list(&self) -> AppResult<Vec<FollowingUser>> {
         let connection = self.lock()?;
         let mut statement = connection.prepare(
@@ -1231,7 +1471,10 @@ impl Database {
              VALUES (?1, ?2, ?3)
              ON CONFLICT(user_id) DO UPDATE SET
                  display_name = excluded.display_name,
-                 public_key = excluded.public_key",
+                 public_key = CASE
+                     WHEN excluded.public_key = '' THEN following.public_key
+                     ELSE excluded.public_key
+                 END",
             params![user_id, display_name, public_key],
         )?;
         let user = connection.query_row(
@@ -1336,6 +1579,87 @@ mod tests {
     }
 
     #[test]
+    fn stores_and_replaces_identity() {
+        use crate::identity::IdentityManager;
+
+        let database = database();
+        let identity = IdentityManager::generate_identity("user-1");
+        database.identity_replace(&identity).unwrap();
+        let loaded = database.identity_get().unwrap().unwrap();
+        assert_eq!(loaded.id, "user-1");
+        assert_eq!(loaded.public_key, identity.public_key);
+        assert_eq!(loaded.private_key, identity.private_key);
+
+        let regenerated = IdentityManager::generate_identity("user-1");
+        database.identity_replace(&regenerated).unwrap();
+        let loaded = database.identity_get().unwrap().unwrap();
+        assert_eq!(loaded.public_key, regenerated.public_key);
+    }
+
+    #[test]
+    fn encrypts_private_key_at_rest_with_identity_key() {
+        use crate::identity::IdentityManager;
+
+        let database = Database::open_with_identity_key(":memory:", Some([5u8; 32])).unwrap();
+        let identity = IdentityManager::generate_identity("user-secret");
+        database.identity_replace(&identity).unwrap();
+
+        let stored: String = database
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT private_key_encrypted FROM user_identity LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(stored.starts_with("v1:"));
+        assert!(!stored.contains(&identity.private_key));
+
+        let loaded = database.identity_get().unwrap().unwrap();
+        assert_eq!(loaded.private_key, identity.private_key);
+        assert_eq!(loaded.public_key, identity.public_key);
+    }
+
+    #[test]
+    fn migrates_legacy_plaintext_private_key() {
+        use crate::identity::IdentityManager;
+
+        let database = Database::open_with_identity_key(":memory:", Some([6u8; 32])).unwrap();
+        let identity = IdentityManager::generate_identity("user-legacy");
+        database
+            .lock()
+            .unwrap()
+            .execute(
+                "INSERT INTO user_identity (
+                    user_id, public_key, private_key_encrypted, qr_code_base64,
+                    created_at, is_verified, friend_since, recommended_friends, friends_count
+                 ) VALUES (?1, ?2, ?3, ?4, ?5, 0, NULL, '[]', 0)",
+                params![
+                    identity.id,
+                    identity.public_key,
+                    identity.private_key,
+                    identity.qr_code_base64,
+                    identity.created_at
+                ],
+            )
+            .unwrap();
+
+        let loaded = database.identity_get().unwrap().unwrap();
+        assert_eq!(loaded.private_key, identity.private_key);
+        let stored: String = database
+            .lock()
+            .unwrap()
+            .query_row(
+                "SELECT private_key_encrypted FROM user_identity LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(stored.starts_with("v1:"));
+    }
+
+    #[test]
     fn stores_and_reads_settings() {
         let database = database();
         let mut settings = database.settings_get_all().unwrap();
@@ -1345,6 +1669,42 @@ mod tests {
         let loaded = database.settings_get_all().unwrap();
         assert_eq!(loaded.theme, "light");
         assert_eq!(loaded.default_volume, 42);
+    }
+
+    #[test]
+    fn generates_and_migrates_local_user_id() {
+        use crate::commands::pages::UserPage;
+
+        let database = database();
+        let page = UserPage {
+            id: "page-1".to_string(),
+            user_id: "vireo-default-user".to_string(),
+            title: "Page locale".to_string(),
+            html_content: String::new(),
+            bio: String::new(),
+            avatar_url: String::new(),
+            support_url: String::new(),
+            links: Vec::new(),
+            show_favorites: true,
+            show_playlists: true,
+            show_following: true,
+            visibility: "private".to_string(),
+            created_at: "2026-01-01 00:00:00".to_string(),
+            visit_count: 0,
+            is_public: false,
+        };
+        database.pages_create(&page).unwrap();
+
+        let user_id = database.ensure_local_user_id().unwrap();
+        assert_ne!(user_id, "vireo-default-user");
+        assert_eq!(database.settings_get_all().unwrap().user_id, user_id);
+        assert_eq!(
+            database.pages_get("page-1").unwrap().unwrap().user_id,
+            user_id
+        );
+
+        let again = database.ensure_local_user_id().unwrap();
+        assert_eq!(again, user_id);
     }
 
     #[test]
@@ -1465,9 +1825,7 @@ mod tests {
         assert!(database
             .page_report("page-1", "user-2", "contenu inapproprié")
             .unwrap());
-        assert!(!database
-            .page_report("page-1", "user-2", "doublon")
-            .unwrap());
+        assert!(!database.page_report("page-1", "user-2", "doublon").unwrap());
         assert_eq!(database.page_report_count("page-1").unwrap(), 1);
 
         database
@@ -1481,11 +1839,60 @@ mod tests {
             .unwrap();
         assert!(!database.page_bookmarked("page-1", "user-1").unwrap());
 
-        database
-            .following_add("user-1", "Alice", "")
-            .unwrap();
+        database.following_add("user-1", "Alice", "").unwrap();
         assert!(database.following_contains("user-1").unwrap());
         assert!(!database.following_contains("user-2").unwrap());
+    }
+
+    #[test]
+    fn stores_remote_pages() {
+        use crate::sharing::{SharedPage, SHARE_SCHEMA, SHARE_VERSION};
+
+        let database = database();
+        let page = SharedPage {
+            schema: SHARE_SCHEMA.to_string(),
+            version: SHARE_VERSION,
+            page_id: "page-1".to_string(),
+            owner_id: "user-1".to_string(),
+            owner_name: "Alice".to_string(),
+            title: "Page distante".to_string(),
+            bio: "Depuis un pair".to_string(),
+            avatar_url: String::new(),
+            support_url: String::new(),
+            links: vec!["https://example.test".to_string()],
+            show_favorites: true,
+            show_playlists: true,
+            show_following: false,
+            visibility: "public".to_string(),
+            created_at: "2026-01-01 00:00:00".to_string(),
+        };
+
+        database
+            .remote_page_upsert(&page, "vireo://page/user-1/page-1?v=1")
+            .unwrap();
+        let loaded = database
+            .remote_page_get("user-1", "page-1")
+            .unwrap()
+            .unwrap();
+        assert_eq!(loaded.title, "Page distante");
+        assert_eq!(database.remote_pages_list(10).unwrap().len(), 1);
+
+        let updated = SharedPage {
+            title: "Titre mis à jour".to_string(),
+            ..page
+        };
+        database
+            .remote_page_upsert(&updated, "vireo://page/user-1/page-1?v=1")
+            .unwrap();
+        assert_eq!(
+            database
+                .remote_page_get("user-1", "page-1")
+                .unwrap()
+                .unwrap()
+                .title,
+            "Titre mis à jour"
+        );
+        assert_eq!(database.remote_pages_list(10).unwrap().len(), 1);
     }
 
     #[test]
@@ -1495,9 +1902,18 @@ mod tests {
             .following_add("peer-1", "Alice", "public-key")
             .unwrap();
         assert_eq!(user.display_name, "Alice");
+        assert_eq!(
+            database
+                .following_get("peer-1")
+                .unwrap()
+                .unwrap()
+                .public_key,
+            "public-key"
+        );
 
         let updated = database.following_add("peer-1", "", "").unwrap();
         assert_eq!(updated.display_name, "peer-1");
+        assert_eq!(updated.public_key, "public-key");
         assert_eq!(database.following_list().unwrap().len(), 1);
 
         assert!(database.following_remove("peer-1").unwrap());

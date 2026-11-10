@@ -80,6 +80,46 @@ export interface FollowingUser {
   followedAt: string
 }
 
+export interface InteractionComment {
+  id: string
+  userId: string
+  authorName: string
+  content: string
+  createdAt: string
+  mine: boolean
+}
+
+export interface PageInteractions {
+  likes: number
+  liked: boolean
+  comments: InteractionComment[]
+}
+
+export interface IdentityLink {
+  uri: string
+  userId: string
+  displayName: string
+  publicKey: string
+}
+
+export interface PeerInfo {
+  peerId: string
+  displayName: string
+  publicKey: string
+  address: string
+  port: number
+  version: number
+  lastSeenAt: string
+  online: boolean
+  connectionType: string
+}
+
+export interface PeerNetworkStatus {
+  running: boolean
+  port: number
+  peerCount: number
+}
+
 export type PageVisibility = 'public' | 'friends' | 'private'
 
 export interface UserPage {
@@ -127,6 +167,34 @@ export interface PageBookmark {
   title: string
   savedAt: string
 }
+
+export interface SharedPage {
+  schema: string
+  version: number
+  pageId: string
+  ownerId: string
+  ownerName: string
+  title: string
+  bio: string
+  avatarUrl: string
+  supportUrl: string
+  links: string[]
+  showFavorites: boolean
+  showPlaylists: boolean
+  showFollowing: boolean
+  visibility: PageVisibility
+  createdAt: string
+}
+
+export interface PageShareLink {
+  referenceUri: string
+  offlineUri: string
+  payload: SharedPage
+}
+
+export type ParsedPageShareLink =
+  | { type: 'reference'; ownerId: string; pageId: string; version: number }
+  | { type: 'payload'; page: SharedPage }
 
 export interface PlaylistSummary {
   id: number
@@ -188,6 +256,35 @@ export interface StreamInfo {
   url: string
   scheme: string
   host: string | null
+}
+
+export interface CastStatus {
+  running: boolean
+  port: number
+  url: string
+  listeners: number
+  currentTrack: string | null
+  ffmpegAvailable: boolean
+  lastError: string | null
+}
+
+export interface LiveSessionInfo {
+  sessionId: string
+  broadcasterId: string
+  broadcasterName: string
+  title: string
+  createdAt: string
+  viewerCount: number
+}
+
+export type LiveSignalPayload =
+  | { type: 'offer'; sdp: string }
+  | { type: 'answer'; sdp: string }
+  | { type: 'iceCandidate'; candidate: string; sdpMid: string; sdpMlineIndex: number }
+
+export interface LiveSignalEnvelope {
+  fromId: string
+  payload: LiveSignalPayload
 }
 
 export type ThemePreference = 'dark' | 'light' | 'system'

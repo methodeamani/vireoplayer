@@ -31,6 +31,21 @@ export const fileService = {
     return toList(result as string | string[] | null)
   },
 
+  async pickAudio(): Promise<string[]> {
+    if (!isDesktop) return ['/demo/Ambient-session.flac']
+    const result = await open({
+      multiple: true,
+      directory: false,
+      filters: [
+        {
+          name: 'Audio',
+          extensions: ['mp3', 'aac', 'flac', 'wav', 'ogg', 'm4a', 'opus']
+        }
+      ]
+    })
+    return toList(result as string | string[] | null)
+  },
+
   async pickSubtitle(): Promise<string | null> {
     if (!isDesktop) return '/demo/sous-titres.srt'
     const result = await open({

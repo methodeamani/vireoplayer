@@ -13,10 +13,13 @@ const router = createRouter({
         { path: 'library', name: 'library', component: () => import('@/pages/LibraryPage.vue') },
         { path: 'playlists', name: 'playlists', component: () => import('@/pages/PlaylistsPage.vue') },
         { path: 'streaming', name: 'streaming', component: () => import('@/pages/StreamingPage.vue') },
+        { path: 'live', name: 'live', component: () => import('@/pages/LivePage.vue') },
+        { path: 'cast', name: 'cast', component: () => import('@/pages/CastPage.vue') },
         { path: 'settings', name: 'settings', component: () => import('@/pages/SettingsPage.vue') },
         { path: 'about', name: 'about', component: () => import('@/pages/AboutPage.vue') },
         { path: 'profile', name: 'profile', component: () => import('@/pages/ProfilePage.vue') },
-        { path: 'page/:id', name: 'userPageView', component: () => import('@/pages/UserPageView.vue') }
+        { path: 'page/:id', name: 'userPageView', component: () => import('@/pages/UserPageView.vue') },
+        { path: 'shared/:owner/:page', name: 'sharedPageView', component: () => import('@/pages/SharedPageView.vue') }
       ]
     }
   ]

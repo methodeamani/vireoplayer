@@ -17,9 +17,9 @@ pub struct UserPage {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PageVisibility {
-    Private,    // Uniquement pour l'utilisateur
-    Friends,    // Pour les amis et soi-même
-    Public,     // Pour tous les utilisateurs de Vireo
+    Private, // Uniquement pour l'utilisateur
+    Friends, // Pour les amis et soi-même
+    Public,  // Pour tous les utilisateurs de Vireo
 }
 
 /// Nouveau type pour créer/modifier une page

@@ -1,6 +1,6 @@
 {
   "name": "vireo-frontend",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "private": true,
   "type": "module",
   "description": "Interface Vireo — Vue 3, Quasar et TypeScript",
@@ -13,6 +13,7 @@
   "dependencies": {
     "@quasar/extras": "^1.17.0",
     "@tauri-apps/api": "^2.12.4",
+    "@tauri-apps/plugin-deep-link": "^2.6.3",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@tauri-apps/plugin-opener": "^2.7.2",
     "pinia": "^4.1.0",

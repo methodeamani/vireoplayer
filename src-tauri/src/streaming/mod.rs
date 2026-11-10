@@ -94,7 +94,8 @@ pub fn base_youtube_metadata(video_id: &str) -> YoutubeMetadata {
 
 /// Extract metadata for a YouTube video.
 pub fn extract_youtube_metadata(url: &str) -> Result<YoutubeMetadata, String> {
-    let video_id = extract_youtube_id(url).ok_or_else(|| "Could not extract YouTube ID".to_string())?;
+    let video_id =
+        extract_youtube_id(url).ok_or_else(|| "Could not extract YouTube ID".to_string())?;
     Ok(YoutubeMetadata {
         video_id,
         title: None,

@@ -1,3 +1,4 @@
+pub mod cast;
 pub mod diagnostics;
 pub mod equalizer;
 pub mod favorites;
@@ -5,9 +6,12 @@ pub mod following;
 pub mod history;
 pub mod identity;
 pub mod library;
+pub mod live;
 pub mod media;
 pub mod pages;
+pub mod peerstream;
 pub mod playlist;
 pub mod settings;
+pub mod sharing;
 pub mod streaming;
 pub mod user_profile;

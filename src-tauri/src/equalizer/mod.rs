@@ -275,17 +275,11 @@ mod tests {
 
     #[test]
     fn parses_preset_names() {
-        assert_eq!(
-            EqualizerPreset::from_str("ROCK"),
-            EqualizerPreset::Rock
-        );
+        assert_eq!(EqualizerPreset::from_str("ROCK"), EqualizerPreset::Rock);
         assert_eq!(
             EqualizerPreset::from_str("userdefined"),
             EqualizerPreset::Custom
         );
-        assert_eq!(
-            EqualizerPreset::from_str("unknown"),
-            EqualizerPreset::Off
-        );
+        assert_eq!(EqualizerPreset::from_str("unknown"), EqualizerPreset::Off);
     }
 }
