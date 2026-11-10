@@ -64,9 +64,6 @@ const editingPage = ref<{
 
 const following = ref<FollowingUser[]>([])
 const followingLoading = ref(false)
-const newFollowingId = ref('')
-const newFollowingName = ref('')
-const newFollowingKey = ref('')
 
 const peers = ref<PeerInfo[]>([])
 const peerStatus = ref<PeerNetworkStatus | null>(null)
@@ -75,13 +72,12 @@ const peerFollowBusy = ref<string | null>(null)
 let peerTimer: ReturnType<typeof setInterval> | null = null
 
 const tabs = [
-  { name: 'following', label: t('profile.following'), icon: 'group' },
   { name: 'profile', label: t('settings.profile'), icon: 'person' },
   { name: 'identity', label: t('settings.identity'), icon: 'fingerprint' },
   { name: 'pages', label: t('profile.myPages'), icon: 'description' }
 ] as const
 
-const activeTab = ref<'profile' | 'identity' | 'following' | 'pages'>('profile')
+const activeTab = ref<'profile' | 'identity' | 'pages'>('profile')
 
 onMounted(async () => {
   if (!store.loaded) await store.load()
@@ -123,7 +119,7 @@ function handleIdentityQuery(): void {
   const value = route.query.identityLink
   const uri = Array.isArray(value) ? value[0] : value
   if (typeof uri !== 'string' || !uri.startsWith('vireo://identity/')) return
-  activeTab.value = 'following'
+  activeTab.value = 'profile'
   identityImportUri.value = uri
   showIdentityImport.value = true
 }
@@ -250,31 +246,6 @@ async function followPeer(peer: PeerInfo): Promise<void> {
     Notify.create({ message: `${t('common.cancel')} ${err}`, color: 'negative' })
   } finally {
     peerFollowBusy.value = null
-  }
-}
-
-async function addFollowing(): Promise<void> {
-  const userId = newFollowingId.value.trim()
-  if (!userId) return
-  try {
-    await followingService.add(userId, newFollowingName.value, newFollowingKey.value)
-    newFollowingId.value = ''
-    newFollowingName.value = ''
-    newFollowingKey.value = ''
-    Notify.create({ message: t('profile.followingAdded'), color: 'positive' })
-    await loadFollowing()
-  } catch (err) {
-    Notify.create({ message: `${t('common.cancel')} ${err}`, color: 'negative' })
-  }
-}
-
-async function unfollow(userId: string): Promise<void> {
-  try {
-    await followingService.remove(userId)
-    Notify.create({ message: t('profile.followingRemoved'), color: 'positive' })
-    await loadFollowing()
-  } catch (err) {
-    Notify.create({ message: `${t('common.cancel')} ${err}`, color: 'negative' })
   }
 }
 
@@ -601,87 +572,8 @@ async function importShareLink(): Promise<void> {
       </section>
     </div>
 
-    <!-- Abonnements tab -->
-    <div v-if="activeTab === 'following'" class="settings-grid">
-      <section class="panel settings-section">
-        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
-          <h3><q-icon name="group" /> {{ t('profile.following') }}</h3>
-          <q-btn
-            flat
-            no-caps
-            icon="qr_code_scanner"
-            :label="t('profile.importIdentity')"
-            @click="showIdentityImport = true"
-          />
-        </div>
-        <p class="text-grey-7">{{ t('profile.followingHint') }}</p>
-        <div class="q-gutter-md q-mb-md" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;">
-          <q-input
-            v-model="newFollowingId"
-            outlined
-            dense
-            :label="t('profile.followingId')"
-            style="min-width: 260px;"
-          />
-          <q-input
-            v-model="newFollowingName"
-            outlined
-            dense
-            :label="t('profile.followingName')"
-            style="min-width: 220px;"
-          />
-          <q-input
-            v-model="newFollowingKey"
-            outlined
-            dense
-            :label="t('profile.followingKey')"
-            style="min-width: 320px;"
-          />
-          <q-btn
-            color="primary"
-            no-caps
-            icon="person_add"
-            :label="t('profile.follow')"
-            :disable="!newFollowingId.trim()"
-            @click="addFollowing"
-          />
-        </div>
-        <div v-if="followingLoading" class="settings-row">
-          <q-spinner-dots color="primary" />
-          <span>{{ t('common.loading') }}</span>
-        </div>
-        <div v-else-if="following.length === 0" class="notice info">
-          <q-icon name="group" />
-          <span>{{ t('profile.noFollowing') }}</span>
-        </div>
-        <div v-else class="q-gutter-md" style="display: grid; gap: 12px;">
-          <q-card v-for="user in following" :key="user.userId" flat class="q-pa-md">
-            <div style="display: flex; align-items: center; gap: 12px;">
-              <q-icon name="account_circle" size="32px" color="primary" />
-              <div style="flex: 1; min-width: 0;">
-                <div class="text-subtitle1">{{ user.displayName || user.userId }}</div>
-                <div class="text-caption text-grey-7"><code>{{ user.userId }}</code></div>
-                <div v-if="user.publicKey" class="text-caption text-grey-6" style="word-break: break-all;">
-                  {{ user.publicKey }}
-                </div>
-              </div>
-              <q-btn
-                flat
-                dense
-                round
-                icon="person_remove"
-                color="negative"
-                :aria-label="t('profile.unfollow')"
-                @click="unfollow(user.userId)"
-              >
-                <q-tooltip>{{ t('profile.unfollow') }}</q-tooltip>
-              </q-btn>
-            </div>
-          </q-card>
-        </div>
-      </section>
-
-      <section class="panel settings-section q-mt-md">
+    <!-- Pairs à proximité -->
+    <section class="panel settings-section q-mt-md">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
           <h3><q-icon name="lan" /> {{ t('profile.nearbyPeers') }}</h3>
           <q-btn
