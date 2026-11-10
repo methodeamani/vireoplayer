@@ -511,6 +511,20 @@ impl Database {
 
     pub fn identity_get(&self) -> AppResult<Option<UserIdentity>> {
         let connection = self.lock()?;
+        connection.execute_batch(
+            "CREATE TABLE IF NOT EXISTS user_identity (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL UNIQUE,
+                public_key TEXT NOT NULL,
+                private_key_encrypted TEXT NOT NULL,
+                qr_code_base64 TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                is_verified INTEGER NOT NULL DEFAULT 0,
+                friend_since TEXT,
+                recommended_friends TEXT,
+                friends_count INTEGER NOT NULL DEFAULT 0
+            )",
+        )?;
         let identity = connection
             .query_row(
                 "SELECT user_id, public_key, private_key_encrypted, qr_code_base64,
@@ -560,6 +574,20 @@ impl Database {
             None => identity.private_key.clone(),
         };
         let mut connection = self.lock()?;
+        connection.execute_batch(
+            "CREATE TABLE IF NOT EXISTS user_identity (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id TEXT NOT NULL UNIQUE,
+                public_key TEXT NOT NULL,
+                private_key_encrypted TEXT NOT NULL,
+                qr_code_base64 TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                is_verified INTEGER NOT NULL DEFAULT 0,
+                friend_since TEXT,
+                recommended_friends TEXT,
+                friends_count INTEGER NOT NULL DEFAULT 0
+            )",
+        )?;
         let transaction = connection.transaction()?;
         transaction.execute("DELETE FROM user_identity", [])?;
         transaction.execute(
