@@ -14,7 +14,8 @@
     "cast": "VireoCast",
     "profile": "Profile",
     "settings": "Settings",
-    "about": "About & donations"
+    "about": "About & donations",
+    "following": "Following"
   },
   "tabs": {
     "label": "Open tabs",
@@ -418,7 +419,14 @@
     "saveBookmark": "Save",
     "savedBookmark": "Saved",
     "addComment": "Post",
-    "you": "You"
+    "you": "You",
+    "followingNamePlaceholder": "Display name",
+    "followingAdd": "Add follow",
+    "followingRemove": "Remove",
+    "followingLoadError": "Unable to load following list.",
+    "followingAddError": "Unable to add follow.",
+    "followingRemoveError": "Unable to remove follow.",
+    "followingEmpty": "You are not following anyone yet."
   },
   "sharedPageNote": "This page was received through a Vireo link and displayed from the local cache. Interactions are synchronized with the author while they are online on the local network."
 }

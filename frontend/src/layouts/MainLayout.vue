@@ -20,6 +20,7 @@ const navItems = [
   { to: '/streaming', key: 'nav.streaming', icon: 'podcasts' },
   { to: '/live', key: 'nav.live', icon: 'sensors' },
   { to: '/cast', key: 'nav.cast', icon: 'radio' },
+  { to: '/following', key: 'nav.following', icon: 'group' },
   { to: '/profile', key: 'nav.profile', icon: 'person' },
   { to: '/settings', key: 'nav.settings', icon: 'settings' }
 ]
@@ -32,6 +33,7 @@ const tabMeta: Record<string, { titleKey: string; icon: string; closable: boolea
   streaming: { titleKey: 'nav.streaming', icon: 'podcasts', closable: true },
   live: { titleKey: 'nav.live', icon: 'sensors', closable: true },
   cast: { titleKey: 'nav.cast', icon: 'radio', closable: true },
+  following: { titleKey: 'nav.following', icon: 'group', closable: true },
   profile: { titleKey: 'nav.profile', icon: 'person', closable: true },
   settings: { titleKey: 'nav.settings', icon: 'settings', closable: true },
   about: { titleKey: 'nav.about', icon: 'info', closable: true }

@@ -14,7 +14,8 @@
     "cast": "VireoCast",
     "profile": "Profil",
     "settings": "Paramètres",
-    "about": "À propos et dons"
+    "about": "À propos et dons",
+    "following": "Abonnements"
   },
   "tabs": {
     "label": "Onglets ouverts",
@@ -418,7 +419,14 @@
     "saveBookmark": "Enregistrer",
     "savedBookmark": "Enregistré",
     "addComment": "Publier",
-    "you": "Vous"
+    "you": "Vous",
+    "followingNamePlaceholder": "Nom à afficher",
+    "followingAdd": "Ajouter l’abonnement",
+    "followingRemove": "Retirer",
+    "followingLoadError": "Impossible de charger les abonnements.",
+    "followingAddError": "Impossible d’ajouter l’abonnement.",
+    "followingRemoveError": "Impossible de retirer l’abonnement.",
+    "followingEmpty": "Vous ne suivez encore personne."
   },
   "sharedPageNote": "Cette page a été reçue via un lien Vireo et affichée depuis le cache local. Les interactions sont synchronisées avec l’auteur lorsqu’il est en ligne sur le réseau local."
 }

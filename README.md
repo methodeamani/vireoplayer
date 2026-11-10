@@ -6,7 +6,7 @@ Vireo est un projet **donationware** : toutes les fonctions essentielles restent
 
 ## État du projet
 
-Version de développement : **0.1.10**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519 et le réseau P2R local sont opérationnels. La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
+Version de développement : **0.1.11**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519 et le réseau P2R local sont opérationnels. La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
 
 La cible Android est initialisée (`src-tauri/gen/android`) et l'application peut y être lancée. La lecture audio/vidéo Android reste toutefois expérimentale : elle nécessite encore l'intégration du SDK libVLC Android (bibliothèques natives, plugins et surface `AWindow`). La sortie vidéo native Android est donc signalée comme non prise en charge pour l'instant.
 
