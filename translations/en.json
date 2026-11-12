@@ -215,6 +215,9 @@
     "broadcaster": "Broadcaster",
     "disconnected": "Stream connection interrupted.",
     "lanNote": "VireoLive works on the local network. The connection is encrypted by WebRTC and viewers must be on the same network.",
+    "copyLink": "Copy link",
+    "linkCopied": "Session link copied",
+    "copyFailed": "Copy failed",
     "demo": "The VireoLive studio requires the desktop application."
   },
   "cast": {
@@ -414,6 +417,7 @@
     "refreshFromPeer": "Refresh from peer",
     "deleteConfirm": "Do you really want to delete this page?",
     "identityDesc": "Your Vireo identity is an Ed25519 key pair. The private key is encrypted locally and the QR code shares it without a central account.",
+    "identityRegenerated": "Identiey pair. The private key is encrypted locally and the QR code shares it without a central account.",
     "identityRegenerated": "Identity regenerated",
     "noIdentity": "No identity available.",
     "pageNotFound": "This page cannot be found.",

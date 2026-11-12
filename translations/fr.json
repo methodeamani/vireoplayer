@@ -215,6 +215,9 @@
     "broadcaster": "Diffuseur",
     "disconnected": "Connexion au direct interrompue.",
     "lanNote": "VireoLive fonctionne sur le réseau local. La connexion est chiffrée par WebRTC et les spectateurs doivent être sur le même réseau.",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien de session copié",
+    "copyFailed": "Échec de la copie",
     "demo": "Le studio VireoLive nécessite l’application de bureau."
   },
   "cast": {
@@ -290,7 +293,9 @@
     "publicKeyCopied": "Clé publique copiée",
     "identityLink": "Lien d’identité",
     "copyIdentityLink": "Copier le lien d’identité",
-    "identityLinkCopied": "Lien d’identité copié"
+    "identityLinkCopied": "Lien d’identité copié",
+    "hardwareAcceleration": "Accélération matérielle",
+    "hardwareAccelerationHint": "Utiliser le GPU pour le décodage vidéo (nécessite un redémarrage)."
   },
   "about": {
     "title": "À propos",

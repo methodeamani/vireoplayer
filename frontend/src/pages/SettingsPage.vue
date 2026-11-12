@@ -86,13 +86,14 @@ function onEqualizerPreset(value: EqualizerPreset | null): void {
         <div class="settings-row">
           <div class="label">
             <strong>{{ t('settings.language') }}</strong>
-            <span>Français / English</span>
           </div>
           <q-select
             v-model="appSettings.language"
             :options="[
               { label: 'Français', value: 'fr' },
-              { label: 'English', value: 'en' }
+              { label: 'English', value: 'en' },
+              { label: 'Español', value: 'es' },
+              { label: 'Deutsch', value: 'de' }
             ]"
             emit-value
             map-options

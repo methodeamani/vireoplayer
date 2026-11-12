@@ -34,8 +34,14 @@ const viewerCandidates: RTCIceCandidateInit[] = []
 let viewerTimer: number | undefined
 let viewerPolling = false
 
+let sessionsTimer: number | undefined
+
 const desktop = isDesktop
 const rtcAvailable = typeof RTCPeerConnection !== 'undefined'
+const iceServers = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' }
+]
 const isLive = computed(() => session.value !== null)
 const isWatching = computed(() => watching.value !== null)
 const canActivateSource = computed(() => !isLive.value && !busy.value)
@@ -141,7 +147,7 @@ async function flushBroadcastCandidates(viewerId: string, pc: RTCPeerConnection)
 async function handleViewerOffer(viewerId: string, sdp: string): Promise<void> {
   let pc = broadcastPeers.get(viewerId)
   if (!pc) {
-    pc = new RTCPeerConnection({ iceServers: [] })
+    pc = new RTCPeerConnection({ iceServers })
     broadcastPeers.set(viewerId, pc)
     const stream = localStream.value
     if (stream) {
@@ -281,7 +287,7 @@ async function watchSession(target: LiveSessionInfo): Promise<void> {
     watching.value = joined
     statusMessage.value = t('live.connecting')
     await nextTick()
-    const pc = new RTCPeerConnection({ iceServers: [] })
+    const pc = new RTCPeerConnection({ iceServers })
     viewerPc = pc
     viewerCandidates.length = 0
     pc.addTransceiver('video', { direction: 'recvonly' })
@@ -382,7 +388,6 @@ function stopViewerPolling(): void {
 }
 
 async function leaveSession(notify = true): Promise<void> {
-  const current = watching.value
   stopViewerPolling()
   viewerPc?.close()
   viewerPc = null
@@ -391,18 +396,43 @@ async function leaveSession(notify = true): Promise<void> {
   if (remoteVideo.value) remoteVideo.value.srcObject = null
   watching.value = null
   statusMessage.value = notify ? t('live.left') : ''
-  if (current) {
-    try {
-      await liveService.stopSession(current.sessionId)
-    } catch {
-      statusMessage.value = ''
-    }
+  // Un spectateur qui quitte NE DOIT PAS arrêter la diffusion (stopSession)
+}
+
+async function copySessionLink(): Promise<void> {
+  if (!session.value) return
+  const link = `vireo://live?session=${session.value.sessionId}&broadcaster=${session.value.broadcasterId}&title=${encodeURIComponent(session.value.title)}`
+  try {
+    await navigator.clipboard.writeText(link)
+    statusMessage.value = t('live.linkCopied')
+  } catch {
+    errorMessage.value = t('live.copyFailed')
+  }
+}
+
+function startSessionsAutoRefresh(): void {
+  if (sessionsTimer) return
+  sessionsTimer = window.setInterval(() => {
+    if (mode.value === 'watch' && !busy.value) void refreshSessions()
+  }, 15000)
+}
+
+function stopSessionsAutoRefresh(): void {
+  if (sessionsTimer) {
+    window.clearInterval(sessionsTimer)
+    sessionsTimer = undefined
   }
 }
 
 function switchMode(next: Mode): void {
   mode.value = next
   errorMessage.value = ''
+  if (next === 'watch') {
+    void refreshSessions()
+    startSessionsAutoRefresh()
+  } else {
+    stopSessionsAutoRefresh()
+  }
 }
 
 watch(source, () => {
@@ -426,9 +456,7 @@ onUnmounted(() => {
   broadcastPeers.clear()
   viewerPc?.close()
   viewerPc = null
-  if (watching.value) {
-    void liveService.stopSession(watching.value.sessionId).catch(() => undefined)
-  }
+  // Ne PAS appeler stopSession pour un spectateur (ça arrêterait le direct)
   stopTracks(localStream.value)
   localStream.value = null
   remoteStream.value = null
@@ -580,6 +608,17 @@ onUnmounted(() => {
               <strong>{{ t('live.session') }}</strong>
               <span class="text-caption">{{ session.sessionId }}</span>
             </div>
+            <q-btn
+              flat
+              round
+              dense
+              icon="content_copy"
+              color="primary"
+              :aria-label="t('live.copyLink')"
+              @click="copySessionLink"
+            >
+              <q-tooltip>{{ t('live.copyLink') }}</q-tooltip>
+            </q-btn>
           </div>
         </div>
         <div class="notice info q-mt-md">
