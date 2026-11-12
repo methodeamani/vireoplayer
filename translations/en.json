@@ -160,7 +160,8 @@
     "rename": "Rename",
     "renameTitle": "Rename playlist",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "addFolder": "Add folder"
   },
   "streaming": {
     "title": "Streaming",

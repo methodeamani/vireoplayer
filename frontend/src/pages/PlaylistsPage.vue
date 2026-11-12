@@ -78,6 +78,16 @@ async function addCurrent(): Promise<void> {
   await playlists.addItem(media.path, media.title, media.kind)
 }
 
+async function addFolder(): Promise<void> {
+  if (!playlists.selected) {
+    Notify.create({ message: t('playlists.select'), color: 'warning' })
+    return
+  }
+  const path = await fileService.pickDirectory()
+  if (!path) return
+  await playlists.addFolder(path)
+}
+
 async function openItem(path: string): Promise<void> {
   await player.openPath(path)
   await router.push({ name: 'player' })
@@ -98,6 +108,13 @@ async function openItem(path: string): Promise<void> {
           icon="file_upload"
           :label="t('playlists.import')"
           @click="importPlaylist"
+        />
+        <q-btn
+          flat
+          no-caps
+          icon="folder_open"
+          :label="t('playlists.addFolder')"
+          @click="addFolder"
         />
         <q-btn
           unelevated

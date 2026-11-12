@@ -1,5 +1,5 @@
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { LibraryItem, LibraryRoot, ScanError, ScanFinished, ScanProgress } from '@/types'
+import type { LibraryItem, LibraryRoot, MediaFileInfo, ScanError, ScanFinished, ScanProgress } from '@/types'
 import { command, demo, isDesktop } from './tauri'
 
 const demoRoots: LibraryRoot[] = [
@@ -52,6 +52,18 @@ export const libraryService = {
 
   async scan(rootId: number): Promise<void> {
     if (isDesktop) await command<void>('library_scan', { rootId })
+  },
+
+  async scanDirectoryForMedia(path: string): Promise<MediaFileInfo[]> {
+    return isDesktop
+      ? command<MediaFileInfo[]>('scan_directory_for_media', { path })
+      : demo(
+          demoItems.map((item) => ({
+            path: item.path,
+            title: item.title,
+            kind: item.kind
+          }))
+        )
   },
 
   async onScanProgress(handler: (payload: ScanProgress) => void): Promise<UnlistenFn> {

@@ -165,7 +165,7 @@ pub struct TwitterMetadata {
 }
 
 /// Extract metadata for a Twitter/X video.
-pub fn extract_twitter_metadata(url: &str) -> Result<TwitterMetadata, String> {
+pub fn extract_twitter_metadata(_url: &str) -> Result<TwitterMetadata, String> {
     // Stub implementation
     Ok(TwitterMetadata {
         text: None,
@@ -187,7 +187,7 @@ pub struct FacebookMetadata {
 }
 
 /// Extract metadata for a Facebook video.
-pub fn extract_facebook_metadata(url: &str) -> Result<FacebookMetadata, String> {
+pub fn extract_facebook_metadata(_url: &str) -> Result<FacebookMetadata, String> {
     // Stub implementation
     Ok(FacebookMetadata {
         title: None,
@@ -210,7 +210,7 @@ pub struct TikTokMetadata {
 }
 
 /// Extract metadata for a TikTok video.
-pub fn extract_tiktok_metadata(url: &str) -> Result<TikTokMetadata, String> {
+pub fn extract_tiktok_metadata(_url: &str) -> Result<TikTokMetadata, String> {
     // Stub implementation
     Ok(TikTokMetadata {
         title: None,
@@ -233,7 +233,7 @@ pub struct TwitchMetadata {
 }
 
 /// Extract metadata for a Twitch video.
-pub fn extract_twitch_metadata(url: &str) -> Result<TwitchMetadata, String> {
+pub fn extract_twitch_metadata(_url: &str) -> Result<TwitchMetadata, String> {
     // Stub implementation
     Ok(TwitchMetadata {
         title: None,

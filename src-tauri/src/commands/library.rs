@@ -1,8 +1,10 @@
+use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::{AppError, AppResult};
 use crate::library::{
-    normalize_root, LibraryItem, LibraryRoot, ScanError, ScanFinished, ScanProgress,
+    normalize_root, LibraryItem, LibraryRoot, ScanError, ScanFinished, ScanProgress, is_media_file,
+    media_kind,
 };
 use crate::state::AppState;
 
@@ -70,5 +72,50 @@ pub async fn library_scan(app: AppHandle, root_id: i64) -> AppResult<()> {
         }
     });
 
+    Ok(())
+}
+
+#[derive(Debug, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MediaFileInfo {
+    pub path: String,
+    pub title: String,
+    pub kind: String,
+}
+
+#[tauri::command]
+pub fn scan_directory_for_media(path: String) -> AppResult<Vec<MediaFileInfo>> {
+    let root = PathBuf::from(&path);
+    if !root.exists() || !root.is_dir() {
+        return Err(AppError::Validation("le chemin n'est pas un dossier valide".to_string()));
+    }
+    let mut results = Vec::new();
+    scan_dir_recursive(&root, &mut results)?;
+    Ok(results)
+}
+
+fn scan_dir_recursive(dir: &PathBuf, results: &mut Vec<MediaFileInfo>) -> AppResult<()> {
+    let entries = std::fs::read_dir(dir)
+        .map_err(|e| AppError::Engine(format!("impossible de lire le dossier : {e}")))?;
+    for entry in entries {
+        let entry = entry.map_err(|e| AppError::Engine(format!("erreur d'entrée : {e}")))?;
+        let path = entry.path();
+        if path.is_dir() {
+            scan_dir_recursive(&path, results)?;
+        } else if path.is_file() {
+            if is_media_file(&path) {
+                let title = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("Sans titre")
+                    .to_string();
+                results.push(MediaFileInfo {
+                    path: path.to_string_lossy().to_string(),
+                    title,
+                    kind: media_kind(&path).to_string(),
+                });
+            }
+        }
+    }
     Ok(())
 }

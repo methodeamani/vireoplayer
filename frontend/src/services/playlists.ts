@@ -74,6 +74,25 @@ export const playlistService = {
     return command<PlaylistItem>('playlist_add_item', { playlistId, path, title, kind })
   },
 
+  async addItems(
+    playlistId: number,
+    items: { path: string; title: string; kind: MediaKind }[]
+  ): Promise<PlaylistItem[]> {
+    if (!isDesktop) {
+      return demo(
+        items.map((item, index) => ({
+          id: Date.now() + index,
+          playlistId,
+          path: item.path,
+          title: item.title,
+          kind: item.kind,
+          position: index
+        }))
+      )
+    }
+    return command<PlaylistItem[]>('playlist_add_items', { playlistId, items })
+  },
+
   async removeItem(itemId: number): Promise<void> {
     if (isDesktop) await command<void>('playlist_remove_item', { itemId })
   },

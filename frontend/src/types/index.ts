@@ -286,6 +286,12 @@ export interface QueueItem {
   durationMs?: number
 }
 
+export interface MediaFileInfo {
+  path: string
+  title: string
+  kind: string
+}
+
 export interface CastStatus {
   running: boolean
   port: number

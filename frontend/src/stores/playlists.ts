@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { playlistService } from '@/services/playlists'
+import { libraryService } from '@/services/library'
 import type { PlaylistItem, PlaylistSummary } from '@/types'
 
 export const usePlaylistStore = defineStore('playlists', () => {
@@ -135,6 +136,37 @@ export const usePlaylistStore = defineStore('playlists', () => {
     }
   }
 
+  async function addFolder(path: string): Promise<void> {
+    if (selectedId.value === null) return
+    loading.value = true
+    notice.value = null
+    try {
+      const files = await libraryService.scanDirectoryForMedia(path)
+      if (files.length === 0) {
+        notice.value = 'Aucun fichier média trouvé dans ce dossier'
+        return
+      }
+      const added = await playlistService.addItems(
+        selectedId.value!,
+        files.map((file) => ({
+          path: file.path,
+          title: file.title,
+          kind: file.kind as PlaylistItem['kind']
+        }))
+      )
+      items.value = await playlistService.items(selectedId.value!)
+      playlists.value = playlists.value.map((playlist) =>
+        playlist.id === selectedId.value
+          ? { ...playlist, itemCount: playlist.itemCount + added.length }
+          : playlist
+      )
+    } catch (error) {
+      notice.value = error instanceof Error ? error.message : String(error)
+    } finally {
+      loading.value = false
+    }
+  }
+
   async function exportM3u(path: string): Promise<void> {
     if (selectedId.value === null) return
     try {
@@ -159,6 +191,7 @@ export const usePlaylistStore = defineStore('playlists', () => {
     moveItem,
     addItem,
     removeItem,
+    addFolder,
     importM3u,
     exportM3u
   }

@@ -72,3 +72,30 @@ pub fn media_kind(path: &Path) -> &'static str {
         _ => "video",
     }
 }
+
+pub fn is_media_file(path: &Path) -> bool {
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    matches!(
+        extension.as_str(),
+        "mp4"
+            | "mkv"
+            | "avi"
+            | "mov"
+            | "webm"
+            | "m4v"
+            | "wmv"
+            | "flv"
+            | "mp3"
+            | "aac"
+            | "flac"
+            | "wav"
+            | "ogg"
+            | "m4a"
+            | "opus"
+            | "wma"
+    )
+}

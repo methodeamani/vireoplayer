@@ -68,6 +68,40 @@ pub fn playlist_remove_item(state: State<'_, AppState>, item_id: i64) -> AppResu
     state.db.playlist_remove_item(item_id)
 }
 
+#[derive(Debug, serde::Deserialize)]
+pub struct NewPlaylistItem {
+    pub path: String,
+    pub title: String,
+    pub kind: String,
+}
+
+#[tauri::command]
+pub fn playlist_add_items(
+    state: State<'_, AppState>,
+    playlist_id: i64,
+    items: Vec<NewPlaylistItem>,
+) -> AppResult<Vec<PlaylistItem>> {
+    let mut added = Vec::with_capacity(items.len());
+    for item in items {
+        if item.path.trim().is_empty() {
+            continue;
+        }
+        let title = item.title.trim();
+        let title = if title.is_empty() {
+            Path::new(&item.path)
+                .file_stem()
+                .map(|value| value.to_string_lossy().into_owned())
+                .unwrap_or_else(|| item.path.clone())
+        } else {
+            title.to_string()
+        };
+        added.push(state
+            .db
+            .playlist_add_item(playlist_id, &item.path, &title, &item.kind)?);
+    }
+    Ok(added)
+}
+
 #[tauri::command]
 pub fn playlist_reorder(
     state: State<'_, AppState>,
