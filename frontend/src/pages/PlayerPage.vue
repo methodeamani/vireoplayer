@@ -9,10 +9,11 @@ import { formatTime } from '@/composables/useFormatters'
 import PlayerSurface from '@/components/player/PlayerSurface.vue'
 import PlayerControls from '@/components/player/PlayerControls.vue'
 import EqualizerPanel from '@/components/player/EqualizerPanel.vue'
+import { type RepeatMode } from '@/types'
 
 const player = usePlayerStore()
 const { t } = useI18n()
-const activeTab = ref<'tracks' | 'subtitles' | 'equalizer' | 'info'>('tracks')
+const activeTab = ref<'tracks' | 'subtitles' | 'equalizer' | 'info' | 'queue'>('tracks')
 
 useKeyboardShortcuts()
 
@@ -24,19 +25,12 @@ onMounted(async () => {
   }
 })
 
-const kindLabel = computed(() => {
-  const kind = player.current?.kind
-  if (kind === 'audio') return t('library.audio')
-  if (kind === 'stream') return t('nav.streaming')
-  return t('library.videos')
-})
-
-const delayLabel = computed(() => `${(player.subtitleDelayMs / 1000).toFixed(1)} s`)
-
 function trackLabel(id: number, name: string): string {
   if (id < 0) return t('player.disabled')
   return name.trim() || `${t('player.track')} ${id}`
 }
+
+const delayLabel = computed(() => `${(player.subtitleDelayMs / 1000).toFixed(1)} s`)
 
 const audioOptions = computed(() =>
   player.tracks.audio.map((track) => ({
@@ -54,7 +48,20 @@ const subtitleOptions = computed(() =>
 
 async function openMedia(): Promise<void> {
   const files = await fileService.pickMedia()
-  if (files[0]) await player.openPath(files[0])
+  if (files.length > 0) {
+    if (files.length === 1) {
+      await player.openPath(files[0])
+    } else {
+      // Ajouter plusieurs fichiers à la file
+      const items = files.map((path) => ({
+        path,
+        title: path.split('/').pop() || path,
+        kind: 'video' as const,
+        durationMs: 0
+      }))
+      player.addMultipleToQueue(items as any, { playNow: true, clearFirst: !player.hasQueue })
+    }
+  }
 }
 
 async function loadSubtitle(): Promise<void> {
@@ -74,9 +81,36 @@ async function onSubtitleTrack(value: number | null): Promise<void> {
   if (typeof value === 'number') await player.setSubtitleTrack(value)
 }
 
-function selectTab(tab: 'tracks' | 'subtitles' | 'equalizer' | 'info'): void {
+function selectTab(tab: 'tracks' | 'subtitles' | 'equalizer' | 'info' | 'queue'): void {
   activeTab.value = tab
   if (tab === 'tracks') void player.refreshTracks()
+}
+
+function removeQueueItem(index: number): void {
+  player.removeFromQueue(index)
+}
+
+function playQueueItem(index: number): void {
+  player.playQueueItem(index)
+}
+
+function cycleRepeat(): void {
+  const modes: RepeatMode[] = ['off', 'all', 'one']
+  const current = modes.indexOf(player.repeatMode)
+  const next = (current + 1) % modes.length
+  player.setRepeatMode(modes[next])
+}
+
+function getRepeatIcon(): string {
+  if (player.repeatMode === 'one') return 'repeat_one'
+  if (player.repeatMode === 'all') return 'repeat'
+  return 'repeat'
+}
+
+function getRepeatTooltip(): string {
+  if (player.repeatMode === 'one') return t('player.repeatOne')
+  if (player.repeatMode === 'all') return t('player.repeatAll')
+  return t('player.repeatOff')
 }
 </script>
 
@@ -104,6 +138,30 @@ function selectTab(tab: 'tracks' | 'subtitles' | 'equalizer' | 'info'): void {
           :label="t('player.stop')"
           @click="player.stop"
         />
+        <div v-if="player.hasQueue" class="queue-controls" style="display: flex; gap: 4px; align-items: center; margin-left: 8px;">
+          <q-btn
+            flat
+            round
+            dense
+            :icon="player.shuffle ? 'shuffle_on' : 'shuffle'"
+            :color="player.shuffle ? 'primary' : undefined"
+            :aria-label="t('player.shuffle')"
+            @click="player.toggleShuffle"
+          >
+            <q-tooltip>{{ t('player.shuffle') }}</q-tooltip>
+          </q-btn>
+          <q-btn
+            flat
+            round
+            dense
+            :icon="getRepeatIcon()"
+            :color="player.repeatMode !== 'off' ? 'primary' : undefined"
+            :aria-label="getRepeatTooltip()"
+            @click="cycleRepeat"
+          >
+            <q-tooltip>{{ getRepeatTooltip() }}</q-tooltip>
+          </q-btn>
+        </div>
       </div>
     </div>
 
@@ -158,6 +216,13 @@ function selectTab(tab: 'tracks' | 'subtitles' | 'equalizer' | 'info'): void {
             @click="selectTab('equalizer')"
           >
             {{ t('player.equalizer') }}
+          </button>
+          <button
+            class="side-tab"
+            :class="{ active: activeTab === 'queue' }"
+            @click="selectTab('queue')"
+          >
+            {{ t('player.queue') }}
           </button>
           <button
             class="side-tab"
@@ -230,28 +295,60 @@ function selectTab(tab: 'tracks' | 'subtitles' | 'equalizer' | 'info'): void {
 
         <EqualizerPanel v-else-if="activeTab === 'equalizer'" />
 
-        <div v-else class="panel panel-pad">
-          <div class="field-row">
-            <label>{{ t('player.info') }}</label>
-            <div class="list-row" v-if="player.current">
-              <div class="body">
-                <strong>{{ player.current.title }}</strong>
-                <span>{{ player.current.path }}</span>
+        <div v-else-if="activeTab === 'queue'" class="panel panel-pad">
+          <div v-if="player.hasQueue" class="queue-panel">
+            <div class="queue-header">
+              <h4>{{ t('player.queueTitle', { count: player.queueLength }) }}</h4>
+              <q-btn
+                flat
+                dense
+                icon="clear_all"
+                :label="t('player.clearQueue')"
+                color="negative"
+                @click="player.clearQueue"
+              />
+            </div>
+            <div class="queue-list" style="max-height: 300px; overflow-y: auto;">
+              <div
+                v-for="(item, index) in player.queue"
+                :key="index"
+                class="queue-item"
+                :class="{ active: index === player.currentQueueIndex, playing: index === player.currentQueueIndex && player.isPlaying }"
+                @click="playQueueItem(index)"
+              >
+                <div class="queue-index">{{ index + 1 }}</div>
+                <q-icon :name="item.kind === 'audio' ? 'graphic_eq' : 'movie'" color="primary" />
+                <div class="queue-info" style="flex: 1; min-width: 0;">
+                  <div class="queue-title">{{ item.title }}</div>
+                  <div class="queue-duration" v-if="item.durationMs">
+                    {{ formatTime(item.durationMs) }}
+                  </div>
+                </div>
+                <q-btn
+                  flat
+                  round
+                  dense
+                  icon="play_arrow"
+                  color="primary"
+                  size="sm"
+                  @click.stop="playQueueItem(index)"
+                />
+                <q-btn
+                  flat
+                  round
+                  dense
+                  icon="delete_outline"
+                  color="grey-6"
+                  size="sm"
+                  @click.stop="removeQueueItem(index)"
+                />
               </div>
             </div>
-            <p v-else class="legal">{{ t('player.noMedia') }}</p>
           </div>
-          <div class="field-row">
-            <label>{{ t('player.type') }}</label>
-            <span>{{ kindLabel }}</span>
-          </div>
-          <div class="field-row">
-            <label>{{ t('player.duration') }}</label>
-            <span>{{ formatTime(player.snapshot.durationMs) }}</span>
-          </div>
-          <div class="field-row">
-            <label>{{ t('player.engine') }}</label>
-            <span>{{ player.engine.backend }} {{ player.engine.version ?? '' }}</span>
+          <div v-else class="empty-state">
+            <q-icon name="queue_music" />
+            <strong>{{ t('player.queueEmpty') }}</strong>
+            <span>{{ t('player.queueEmptyHint') }}</span>
           </div>
         </div>
 

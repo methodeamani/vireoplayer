@@ -277,6 +277,15 @@ export interface StreamMetadata {
   webpageUrl: string | null
 }
 
+export type RepeatMode = 'off' | 'all' | 'one'
+
+export interface QueueItem {
+  path: string
+  title: string
+  kind: MediaKind
+  durationMs?: number
+}
+
 export interface CastStatus {
   running: boolean
   port: number

@@ -37,6 +37,9 @@ const emptyEqualizer: EqualizerStatus = {
   channelCount: 2
 }
 
+export type RepeatMode = 'off' | 'all' | 'one'
+export type QueueItem = MediaDescriptor
+
 export const usePlayerStore = defineStore('player', () => {
   const engine = ref<EngineStatus>({
     available: false,
@@ -55,6 +58,11 @@ export const usePlayerStore = defineStore('player', () => {
   const lastError = ref<string | null>(null)
   const subtitleDelayMs = ref(0)
 
+  const queue = ref<QueueItem[]>([])
+  const queueIndex = ref<number>(-1)
+  const repeatMode = ref<RepeatMode>('off')
+  const shuffle = ref(false)
+
   let pollTimer: number | undefined
   let pollCount = 0
 
@@ -63,6 +71,21 @@ export const usePlayerStore = defineStore('player', () => {
   const progress = computed(() =>
     snapshot.durationMs > 0 ? snapshot.positionMs / snapshot.durationMs : 0
   )
+  const hasQueue = computed(() => queue.value.length > 0)
+  const queueLength = computed(() => queue.value.length)
+  const currentQueueIndex = computed(() => queueIndex.value)
+  const canPlayNext = computed(() => {
+    if (!hasQueue.value) return false
+    if (repeatMode.value === 'one') return true
+    if (shuffle.value) return true
+    return queueIndex.value < queue.value.length - 1
+  })
+  const canPlayPrevious = computed(() => {
+    if (!hasQueue.value) return false
+    if (repeatMode.value === 'one') return true
+    if (shuffle.value) return true
+    return queueIndex.value > 0
+  })
 
   async function refreshEngine(): Promise<void> {
     try {
@@ -164,6 +187,144 @@ export const usePlayerStore = defineStore('player', () => {
     } finally {
       busy.value = false
     }
+  }
+
+  function addToQueue(media: QueueItem, options: { playNow?: boolean; clearFirst?: boolean } = {}): void {
+    if (options.clearFirst) {
+      queue.value = []
+      queueIndex.value = -1
+    }
+    queue.value.push(media)
+    if (queueIndex.value === -1) queueIndex.value = 0
+    if (options.playNow || (!current.value && queue.value.length === 1)) {
+      void playQueueItem(queue.value.length - 1)
+    }
+  }
+
+  function addMultipleToQueue(items: QueueItem[], options: { playNow?: boolean; clearFirst?: boolean } = {}): void {
+    if (options.clearFirst) {
+      queue.value = []
+      queueIndex.value = -1
+    }
+    const startIndex = queue.value.length
+    queue.value.push(...items)
+    if (queueIndex.value === -1) queueIndex.value = startIndex
+    if (options.playNow || (!current.value && queue.value.length > 0)) {
+      void playQueueItem(queueIndex.value)
+    }
+  }
+
+  function removeFromQueue(index: number): void {
+    if (index < 0 || index >= queue.value.length) return
+    queue.value.splice(index, 1)
+    if (queue.value.length === 0) {
+      queueIndex.value = -1
+    } else if (index < queueIndex.value) {
+      queueIndex.value--
+    } else if (index === queueIndex.value && queueIndex.value >= queue.value.length) {
+      queueIndex.value = queue.value.length - 1
+    }
+  }
+
+  function clearQueue(): void {
+    queue.value = []
+    queueIndex.value = -1
+  }
+
+  function moveQueueItem(fromIndex: number, toIndex: number): void {
+    if (fromIndex < 0 || fromIndex >= queue.value.length) return
+    if (toIndex < 0 || toIndex >= queue.value.length) return
+    const [item] = queue.value.splice(fromIndex, 1)
+    queue.value.splice(toIndex, 0, item)
+    if (queueIndex.value === fromIndex) {
+      queueIndex.value = toIndex
+    } else if (fromIndex < queueIndex.value && toIndex >= queueIndex.value) {
+      queueIndex.value--
+    } else if (fromIndex > queueIndex.value && toIndex <= queueIndex.value) {
+      queueIndex.value++
+    }
+  }
+
+  async function playQueueItem(index: number): Promise<void> {
+    if (index < 0 || index >= queue.value.length) return
+    queueIndex.value = index
+    const media = queue.value[index]
+    busy.value = true
+    lastError.value = null
+    try {
+      await mediaService.openMedia(media.path)
+      current.value = media
+      snapshot.durationMs = media.durationMs ?? 0
+      snapshot.positionMs = 0
+      await mediaService.attachVideoSurface().catch(() => undefined)
+      await mediaService.play()
+      snapshot.state = 'playing'
+      startPolling()
+      void refreshTracks()
+      void refreshEqualizer()
+      const positionMs = await restoreProgress(media)
+      void historyService
+        .record(media.path, media.title, media.kind, positionMs, snapshot.durationMs)
+        .catch(() => undefined)
+    } catch (error) {
+      snapshot.state = 'error'
+      lastError.value = error instanceof Error ? error.message : String(error)
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function playNext(): Promise<void> {
+    if (!hasQueue.value) return
+    let nextIndex: number
+    if (repeatMode.value === 'one') {
+      nextIndex = queueIndex.value
+    } else if (shuffle.value) {
+      nextIndex = Math.floor(Math.random() * queue.value.length)
+    } else {
+      nextIndex = queueIndex.value + 1
+      if (nextIndex >= queue.value.length) {
+        if (repeatMode.value === 'all') {
+          nextIndex = 0
+        } else {
+          return
+        }
+      }
+    }
+    await playQueueItem(nextIndex)
+  }
+
+  async function playPrevious(): Promise<void> {
+    if (!hasQueue.value) return
+    let prevIndex: number
+    if (repeatMode.value === 'one') {
+      prevIndex = queueIndex.value
+    } else if (shuffle.value) {
+      prevIndex = Math.floor(Math.random() * queue.value.length)
+    } else {
+      prevIndex = queueIndex.value - 1
+      if (prevIndex < 0) {
+        if (repeatMode.value === 'all') {
+          prevIndex = queue.value.length - 1
+        } else {
+          return
+        }
+      }
+    }
+    await playQueueItem(prevIndex)
+  }
+
+  async function replayCurrent(): Promise<void> {
+    if (!current.value) return
+    await playQueueItem(queueIndex.value)
+  }
+
+  function setRepeatMode(mode: RepeatMode): void {
+    repeatMode.value = mode
+  }
+
+  function toggleShuffle(): void {
+    shuffle.value = !shuffle.value
   }
 
   async function play(): Promise<void> {
@@ -319,8 +480,23 @@ export const usePlayerStore = defineStore('player', () => {
     try {
       const next = await mediaService.getPlaybackState()
       Object.assign(snapshot, next)
+      if (next.state === 'stopped' && next.positionMs >= next.durationMs && next.durationMs > 0) {
+        await handleMediaEnded()
+      }
     } catch {
       // The engine may be temporarily unavailable while changing media.
+    }
+  }
+
+  async function handleMediaEnded(): Promise<void> {
+    if (repeatMode.value === 'one') {
+      await replayCurrent()
+    } else if (canPlayNext.value) {
+      await playNext()
+    } else {
+      stopPolling()
+      snapshot.state = 'stopped'
+      snapshot.positionMs = 0
     }
   }
 
@@ -379,9 +555,18 @@ export const usePlayerStore = defineStore('player', () => {
     busy,
     lastError,
     subtitleDelayMs,
+    queue,
+    queueIndex,
+    repeatMode,
+    shuffle,
     isPlaying,
     hasMedia,
     progress,
+    hasQueue,
+    queueLength,
+    currentQueueIndex,
+    canPlayNext,
+    canPlayPrevious,
     refreshEngine,
     refreshTracks,
     refreshEqualizer,
@@ -390,6 +575,17 @@ export const usePlayerStore = defineStore('player', () => {
     setEqualizerBands,
     openPath,
     openStream,
+    addToQueue,
+    addMultipleToQueue,
+    removeFromQueue,
+    clearQueue,
+    moveQueueItem,
+    playQueueItem,
+    playNext,
+    playPrevious,
+    replayCurrent,
+    setRepeatMode,
+    toggleShuffle,
     play,
     pause,
     toggle,

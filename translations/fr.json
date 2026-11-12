@@ -109,7 +109,17 @@
     "presetBass": "Basses",
     "presetTreble": "Aigus",
     "presetVocal": "Voix",
-    "presetCustom": "Personnalisé"
+    "presetCustom": "Personnalisé",
+    "shuffle": "Aléatoire",
+    "repeat": "Répétition",
+    "repeatOff": "Répétition désactivée",
+    "repeatAll": "Répéter la file",
+    "repeatOne": "Répéter le morceau",
+    "queue": "File d'attente",
+    "queueTitle": "File d'attente ({count})",
+    "queueEmpty": "File vide",
+    "queueEmptyHint": "Ouvrez plusieurs fichiers pour créer une file",
+    "clearQueue": "Vider la file"
   },
   "library": {
     "title": "Bibliothèque",

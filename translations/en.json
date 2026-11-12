@@ -109,7 +109,17 @@
     "presetBass": "Bass",
     "presetTreble": "Treble",
     "presetVocal": "Vocal",
-    "presetCustom": "Custom"
+    "presetCustom": "Custom",
+    "shuffle": "Shuffle",
+    "repeat": "Repeat",
+    "repeatOff": "Repeat off",
+    "repeatAll": "Repeat all",
+    "repeatOne": "Repeat one",
+    "queue": "Queue",
+    "queueTitle": "Queue ({count})",
+    "queueEmpty": "Queue empty",
+    "queueEmptyHint": "Open multiple files to create a queue",
+    "clearQueue": "Clear queue"
   },
   "library": {
     "title": "Library",
