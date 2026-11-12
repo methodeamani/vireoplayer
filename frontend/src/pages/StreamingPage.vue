@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Notify } from 'quasar'
 import { usePlayerStore } from '@/stores/player'
 import { streamingService } from '@/services/streaming'
-import type { StreamSource } from '@/types'
+import type { StreamMetadata, StreamPlatformInfo, StreamSource, YtdlpStatus } from '@/types'
 
 const router = useRouter()
 const player = usePlayerStore()
@@ -15,6 +15,12 @@ const url = ref('')
 const sourceName = ref('')
 const sources = ref<StreamSource[]>([])
 const busy = ref(false)
+const analyzing = ref(false)
+const platformInfo = ref<StreamPlatformInfo | null>(null)
+const metadata = ref<StreamMetadata | null>(null)
+const ytdlp = ref<YtdlpStatus>({ available: false, version: null })
+
+let analyzeTimer: number | undefined
 
 onMounted(async () => {
   try {
@@ -22,15 +28,70 @@ onMounted(async () => {
   } catch {
     sources.value = []
   }
+  try {
+    ytdlp.value = await streamingService.ytdlpStatus()
+  } catch {
+    ytdlp.value = { available: false, version: null }
+  }
 })
+
+onBeforeUnmount(() => {
+  if (analyzeTimer) window.clearTimeout(analyzeTimer)
+})
+
+async function analyze(): Promise<void> {
+  const value = url.value.trim()
+  metadata.value = null
+  if (!value) {
+    platformInfo.value = null
+    return
+  }
+  analyzing.value = true
+  try {
+    platformInfo.value = await streamingService.platform(value)
+    if (platformInfo.value.supported && ytdlp.value.available) {
+      metadata.value = await streamingService.metadata(value).catch(() => null)
+    }
+  } catch {
+    platformInfo.value = null
+  } finally {
+    analyzing.value = false
+  }
+}
+
+watch(url, () => {
+  if (analyzeTimer) window.clearTimeout(analyzeTimer)
+  analyzeTimer = window.setTimeout(() => {
+    void analyze()
+  }, 450)
+})
+
+function formatDuration(seconds: number | null): string {
+  if (!seconds || seconds <= 0) return '—'
+  const total = Math.round(seconds)
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const secs = total % 60
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(secs)}` : `${minutes}:${pad(secs)}`
+}
 
 async function openStream(): Promise<void> {
   const value = url.value.trim()
   if (!value) return
   busy.value = true
   try {
-    const info = await streamingService.validateUrl(value)
-    await player.openStream(info.url)
+    const info = await streamingService.platform(value)
+    let target = value
+    if (info.supported) {
+      if (!ytdlp.value.available) {
+        throw new Error(t('streaming.ytdlpMissing'))
+      }
+      target = await streamingService.resolve(value)
+    } else {
+      await streamingService.validateUrl(value)
+    }
+    await player.openStream(target)
     await router.push({ name: 'player' })
   } catch (error) {
     Notify.create({
@@ -136,6 +197,39 @@ async function playSource(source: StreamSource): Promise<void> {
           @click="saveSource"
         />
       </div>
+
+      <div v-if="platformInfo" class="q-mt-md">
+        <div class="controls-row" style="align-items: center; gap: 8px; flex-wrap: wrap">
+          <q-badge :color="platformInfo.supported ? 'primary' : 'grey-6'">
+            {{ t('streaming.platform') }} : {{ platformInfo.platform }}
+          </q-badge>
+          <q-badge
+            v-if="platformInfo.supported"
+            :color="ytdlp.available ? 'positive' : 'warning'"
+          >
+            {{ ytdlp.available ? t('streaming.ytdlpAvailable') : t('streaming.ytdlpUnavailable') }}
+            <span v-if="ytdlp.version"> · {{ ytdlp.version }}</span>
+          </q-badge>
+          <q-spinner v-if="analyzing" size="18px" color="primary" />
+        </div>
+        <div v-if="platformInfo.supported && !ytdlp.available" class="notice warning q-mt-sm">
+          <q-icon name="warning" />
+          <span>{{ t('streaming.ytdlpMissing') }}</span>
+        </div>
+        <div v-if="metadata" class="stream-metadata q-mt-sm">
+          <img v-if="metadata.thumbnail" :src="metadata.thumbnail" alt="" class="stream-thumb" />
+          <div>
+            <strong>{{ metadata.title || url }}</strong>
+            <span v-if="metadata.uploader">{{ metadata.uploader }}</span>
+            <span>
+              {{ t('streaming.duration') }} : {{ formatDuration(metadata.durationSeconds) }}
+              <template v-if="metadata.viewCount">
+                · {{ metadata.viewCount }} {{ t('streaming.views') }}
+              </template>
+            </span>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="panel">
@@ -178,3 +272,18 @@ async function playSource(source: StreamSource): Promise<void> {
     </section>
   </div>
 </template>
+
+<style scoped>
+.stream-metadata {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.stream-thumb {
+  width: 160px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+</style>

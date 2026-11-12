@@ -365,3 +365,128 @@ pub fn get_ytdlp_version() -> Option<String> {
                 .map(|s| s.trim().to_string())
         })
 }
+
+/// Platform detection result exposed to the frontend.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamPlatformInfo {
+    pub platform: String,
+    pub supported: bool,
+}
+
+/// Detect the platform of a URL.
+pub fn platform_info(url: &str) -> StreamPlatformInfo {
+    let (platform, supported) = match analyze_url(url) {
+        UrlAnalysis::Youtube(_) => ("youtube", true),
+        UrlAnalysis::Vimeo(_) => ("vimeo", true),
+        UrlAnalysis::Dailymotion(_) => ("dailymotion", true),
+        UrlAnalysis::Twitter => ("twitter", true),
+        UrlAnalysis::Facebook => ("facebook", true),
+        UrlAnalysis::TikTok => ("tiktok", true),
+        UrlAnalysis::Twitch => ("twitch", true),
+        UrlAnalysis::Unknown => ("unknown", false),
+    };
+    StreamPlatformInfo {
+        platform: platform.to_string(),
+        supported,
+    }
+}
+
+/// Availability status of the `yt-dlp` binary.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct YtdlpStatus {
+    pub available: bool,
+    pub version: Option<String>,
+}
+
+/// Report whether `yt-dlp` is installed and its version.
+pub fn ytdlp_status() -> YtdlpStatus {
+    YtdlpStatus {
+        available: is_ytdlp_available(),
+        version: get_ytdlp_version(),
+    }
+}
+
+/// Metadata extracted from an online video page.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamMetadata {
+    pub title: Option<String>,
+    pub uploader: Option<String>,
+    pub duration_seconds: Option<u64>,
+    pub view_count: Option<u64>,
+    pub thumbnail: Option<String>,
+    pub webpage_url: Option<String>,
+}
+
+fn ytdlp_error(stderr: &[u8]) -> String {
+    let message = String::from_utf8_lossy(stderr).trim().to_string();
+    if message.is_empty() {
+        "yt-dlp a échoué".to_string()
+    } else {
+        message
+    }
+}
+
+/// Resolve a direct, playable media URL for an online video using `yt-dlp`.
+pub fn resolve_stream_url(url: &str) -> Result<String, String> {
+    if !is_ytdlp_available() {
+        return Err("yt-dlp n'est pas installé sur ce système".to_string());
+    }
+    let output = Command::new("yt-dlp")
+        .args([
+            "-g",
+            "-f",
+            "best[acodec!=none][vcodec!=none]/best",
+            "--no-playlist",
+            "--no-warnings",
+            url,
+        ])
+        .output()
+        .map_err(|error| format!("impossible d'exécuter yt-dlp : {error}"))?;
+    if !output.status.success() {
+        return Err(ytdlp_error(&output.stderr));
+    }
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .map(|line| line.to_string())
+        .ok_or_else(|| "yt-dlp n'a renvoyé aucune URL lisible".to_string())
+}
+
+/// Fetch title, author and duration for an online video using `yt-dlp`.
+pub fn fetch_stream_metadata(url: &str) -> Result<StreamMetadata, String> {
+    if !is_ytdlp_available() {
+        return Err("yt-dlp n'est pas installé sur ce système".to_string());
+    }
+    let output = Command::new("yt-dlp")
+        .args([
+            "--dump-single-json",
+            "--no-playlist",
+            "--no-warnings",
+            url,
+        ])
+        .output()
+        .map_err(|error| format!("impossible d'exécuter yt-dlp : {error}"))?;
+    if !output.status.success() {
+        return Err(ytdlp_error(&output.stderr));
+    }
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout)
+        .map_err(|error| format!("réponse yt-dlp invalide : {error}"))?;
+    let get_str = |key: &str| {
+        value
+            .get(key)
+            .and_then(|item| item.as_str())
+            .map(|item| item.to_string())
+    };
+    Ok(StreamMetadata {
+        title: get_str("title"),
+        uploader: get_str("uploader").or_else(|| get_str("channel")),
+        duration_seconds: value.get("duration").and_then(|item| item.as_u64()),
+        view_count: value.get("view_count").and_then(|item| item.as_u64()),
+        thumbnail: get_str("thumbnail"),
+        webpage_url: get_str("webpage_url"),
+    })
+}

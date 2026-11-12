@@ -258,6 +258,25 @@ export interface StreamInfo {
   host: string | null
 }
 
+export interface StreamPlatformInfo {
+  platform: string
+  supported: boolean
+}
+
+export interface YtdlpStatus {
+  available: boolean
+  version: string | null
+}
+
+export interface StreamMetadata {
+  title: string | null
+  uploader: string | null
+  durationSeconds: number | null
+  viewCount: number | null
+  thumbnail: string | null
+  webpageUrl: string | null
+}
+
 export interface CastStatus {
   running: boolean
   port: number

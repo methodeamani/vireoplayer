@@ -1,4 +1,10 @@
-import type { StreamInfo, StreamSource } from '@/types'
+import type {
+  StreamInfo,
+  StreamMetadata,
+  StreamPlatformInfo,
+  StreamSource,
+  YtdlpStatus
+} from '@/types'
 import { command, demo, isDesktop } from './tauri'
 
 const demoSources: StreamSource[] = [
@@ -37,5 +43,34 @@ export const streamingService = {
 
   async removeSource(id: number): Promise<void> {
     if (isDesktop) await command<void>('streaming_remove_source', { id })
+  },
+
+  async platform(url: string): Promise<StreamPlatformInfo> {
+    return isDesktop
+      ? command<StreamPlatformInfo>('streaming_platform', { url })
+      : demo({ platform: 'unknown', supported: false })
+  },
+
+  async ytdlpStatus(): Promise<YtdlpStatus> {
+    return isDesktop
+      ? command<YtdlpStatus>('streaming_ytdlp_status')
+      : demo({ available: false, version: null })
+  },
+
+  async resolve(url: string): Promise<string> {
+    return isDesktop ? command<string>('streaming_resolve', { url }) : demo(url)
+  },
+
+  async metadata(url: string): Promise<StreamMetadata> {
+    return isDesktop
+      ? command<StreamMetadata>('streaming_metadata', { url })
+      : demo({
+          title: null,
+          uploader: null,
+          durationSeconds: null,
+          viewCount: null,
+          thumbnail: null,
+          webpageUrl: url
+        })
   }
 }

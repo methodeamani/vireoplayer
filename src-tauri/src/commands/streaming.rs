@@ -2,7 +2,10 @@ use tauri::State;
 
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
-use crate::streaming::{validate_stream_url, StreamInfo, StreamSource};
+use crate::streaming::{
+    fetch_stream_metadata, platform_info, resolve_stream_url, validate_stream_url, ytdlp_status,
+    StreamInfo, StreamMetadata, StreamPlatformInfo, StreamSource, YtdlpStatus,
+};
 
 #[tauri::command]
 pub fn streaming_validate_url(url: String) -> AppResult<StreamInfo> {
@@ -32,6 +35,26 @@ pub fn streaming_add_source(
 #[tauri::command]
 pub fn streaming_remove_source(state: State<'_, AppState>, id: i64) -> AppResult<()> {
     state.db.streaming_remove_source(id)
+}
+
+#[tauri::command]
+pub fn streaming_platform(url: String) -> StreamPlatformInfo {
+    platform_info(&url)
+}
+
+#[tauri::command]
+pub fn streaming_ytdlp_status() -> YtdlpStatus {
+    ytdlp_status()
+}
+
+#[tauri::command]
+pub fn streaming_resolve(url: String) -> AppResult<String> {
+    resolve_stream_url(&url).map_err(AppError::from)
+}
+
+#[tauri::command]
+pub fn streaming_metadata(url: String) -> AppResult<StreamMetadata> {
+    fetch_stream_metadata(&url).map_err(AppError::from)
 }
 
 fn stream_kind(url: &str, scheme: &str) -> &'static str {

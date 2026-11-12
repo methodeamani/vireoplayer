@@ -163,7 +163,13 @@
     "sourceName": "Source name",
     "noSources": "No source saved.",
     "legal": "Vireo provides no channel, list or unauthorized access. You must hold the necessary rights for the streams you open.",
-    "invalid": "Invalid URL. Accepted schemes: http, https, rtsp, rtmp."
+    "invalid": "Invalid URL. Accepted schemes: http, https, rtsp, rtmp.",
+    "ytdlpMissing": "yt-dlp is required to play this platform. Install it to enable playback.",
+    "ytdlpAvailable": "yt-dlp available",
+    "ytdlpUnavailable": "yt-dlp not installed",
+    "platform": "Platform",
+    "duration": "Duration",
+    "views": "views"
   },
   "live": {
     "title": "VireoLive",
