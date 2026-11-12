@@ -573,7 +573,8 @@ async function importShareLink(): Promise<void> {
     </div>
 
     <!-- Pairs à proximité -->
-    <section class="panel settings-section q-mt-md">
+    <div v-if="activeTab === 'profile'" class="settings-grid">
+      <section class="panel settings-section q-mt-md">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
           <h3><q-icon name="lan" /> {{ t('profile.nearbyPeers') }}</h3>
           <q-btn

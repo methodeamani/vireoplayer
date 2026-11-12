@@ -47,8 +47,42 @@ export const usePlaylistStore = defineStore('playlists', () => {
     }
   }
 
-  async function remove(id: number): Promise<void> {
+  async function rename(id: number, name: string): Promise<void> {
+    const trimmed = name.trim()
+    if (!trimmed) return
     try {
+      await playlistService.rename(id, trimmed)
+      playlists.value = playlists.value.map((playlist) =>
+        playlist.id === id
+          ? { ...playlist, name: trimmed, updatedAt: new Date().toISOString() }
+          : playlist
+      )
+    } catch (error) {
+      notice.value = error instanceof Error ? error.message : String(error)
+    }
+  }
+
+  async function moveItem(itemId: number, direction: -1 | 1): Promise<void> {
+    if (selectedId.value === null) return
+    const index = items.value.findIndex((item) => item.id === itemId)
+    const target = index + direction
+    if (index < 0 || target < 0 || target >= items.value.length) return
+    const next = [...items.value]
+    const [moved] = next.splice(index, 1)
+    next.splice(target, 0, moved)
+    items.value = next.map((item, position) => ({ ...item, position }))
+    try {
+      await playlistService.reorder(
+        selectedId.value,
+        next.map((item) => item.id)
+      )
+    } catch (error) {
+      notice.value = error instanceof Error ? error.message : String(error)
+      items.value = await playlistService.items(selectedId.value)
+    }
+  }
+
+  async function remove(id: number): Promise<void> {    try {
       await playlistService.remove(id)
       playlists.value = playlists.value.filter((playlist) => playlist.id !== id)
       if (selectedId.value === id) {
@@ -121,6 +155,8 @@ export const usePlaylistStore = defineStore('playlists', () => {
     select,
     create,
     remove,
+    rename,
+    moveItem,
     addItem,
     removeItem,
     importM3u,

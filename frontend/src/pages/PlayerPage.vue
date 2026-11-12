@@ -242,15 +242,15 @@ function selectTab(tab: 'tracks' | 'subtitles' | 'equalizer' | 'info'): void {
             <p v-else class="legal">{{ t('player.noMedia') }}</p>
           </div>
           <div class="field-row">
-            <label>Type</label>
+            <label>{{ t('player.type') }}</label>
             <span>{{ kindLabel }}</span>
           </div>
           <div class="field-row">
-            <label>Durée</label>
+            <label>{{ t('player.duration') }}</label>
             <span>{{ formatTime(player.snapshot.durationMs) }}</span>
           </div>
           <div class="field-row">
-            <label>Moteur</label>
+            <label>{{ t('player.engine') }}</label>
             <span>{{ player.engine.backend }} {{ player.engine.version ?? '' }}</span>
           </div>
         </div>

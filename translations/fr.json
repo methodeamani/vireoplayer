@@ -61,7 +61,7 @@
   },
   "player": {
     "surface": "Surface vidéo native",
-    "surfaceHint": "L'image est rendue par libVLC dans une surface native. Le prototype Phase 0 doit valider cette intégration.",
+    "surfaceHint": "L'image est rendue par libVLC dans une surface native (X11 ou Windows).",
     "noMedia": "Aucun média ouvert",
     "openHint": "Ouvrez un fichier ou glissez-le dans la fenêtre.",
     "play": "Lire",
@@ -73,6 +73,9 @@
     "tracks": "Pistes",
     "subtitles": "Sous-titres",
     "info": "Informations",
+    "type": "Type",
+    "duration": "Durée",
+    "engine": "Moteur",
     "loadSubtitle": "Charger un sous-titre",
     "subtitleDelay": "Décalage des sous-titres",
     "audioTrack": "Piste audio",
@@ -143,7 +146,11 @@
     "export": "Exporter M3U",
     "addCurrent": "Ajouter le média courant",
     "emptyItems": "Cette playlist est vide.",
-    "deleteConfirm": "Supprimer cette playlist ?"
+    "deleteConfirm": "Supprimer cette playlist ?",
+    "rename": "Renommer",
+    "renameTitle": "Renommer la playlist",
+    "moveUp": "Monter",
+    "moveDown": "Descendre"
   },
   "streaming": {
     "title": "Streaming",

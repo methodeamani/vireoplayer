@@ -61,7 +61,7 @@
   },
   "player": {
     "surface": "Native video surface",
-    "surfaceHint": "Video is rendered by libVLC into a native surface. The Phase 0 prototype must validate this integration.",
+    "surfaceHint": "Video is rendered by libVLC into a native surface (X11 or Windows).",
     "noMedia": "No media open",
     "openHint": "Open a file or drag it into the window.",
     "play": "Play",
@@ -73,6 +73,9 @@
     "tracks": "Tracks",
     "subtitles": "Subtitles",
     "info": "Information",
+    "type": "Type",
+    "duration": "Duration",
+    "engine": "Engine",
     "loadSubtitle": "Load subtitle",
     "subtitleDelay": "Subtitle delay",
     "audioTrack": "Audio track",
@@ -143,7 +146,11 @@
     "export": "Export M3U",
     "addCurrent": "Add current media",
     "emptyItems": "This playlist is empty.",
-    "deleteConfirm": "Delete this playlist?"
+    "deleteConfirm": "Delete this playlist?",
+    "rename": "Rename",
+    "renameTitle": "Rename playlist",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   },
   "streaming": {
     "title": "Streaming",

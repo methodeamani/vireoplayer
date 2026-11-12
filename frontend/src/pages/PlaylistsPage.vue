@@ -15,6 +15,8 @@ const { t } = useI18n()
 
 const showCreate = ref(false)
 const newName = ref('')
+const showRename = ref(false)
+const renameName = ref('')
 
 onMounted(() => {
   void playlists.load()
@@ -37,6 +39,20 @@ function confirmRemove(): void {
   }).onOk(() => {
     if (playlists.selectedId !== null) void playlists.remove(playlists.selectedId)
   })
+}
+
+function openRename(): void {
+  if (!playlists.selected) return
+  renameName.value = playlists.selected.name
+  showRename.value = true
+}
+
+async function renamePlaylist(): Promise<void> {
+  if (playlists.selectedId === null) return
+  const name = renameName.value.trim()
+  if (!name) return
+  await playlists.rename(playlists.selectedId, name)
+  showRename.value = false
 }
 
 async function importPlaylist(): Promise<void> {
@@ -145,6 +161,16 @@ async function openItem(path: string): Promise<void> {
               flat
               round
               dense
+              icon="edit"
+              color="primary"
+              :disable="!playlists.selected"
+              :aria-label="t('playlists.rename')"
+              @click="openRename"
+            />
+            <q-btn
+              flat
+              round
+              dense
               icon="file_download"
               color="primary"
               :disable="!playlists.selected"
@@ -176,6 +202,26 @@ async function openItem(path: string): Promise<void> {
               <strong>{{ item.title }}</strong>
               <span>{{ item.path }}</span>
             </div>
+            <q-btn
+              flat
+              round
+              dense
+              icon="arrow_upward"
+              color="grey-6"
+              :disable="index === 0"
+              :aria-label="t('playlists.moveUp')"
+              @click="playlists.moveItem(item.id, -1)"
+            />
+            <q-btn
+              flat
+              round
+              dense
+              icon="arrow_downward"
+              color="grey-6"
+              :disable="index === playlists.items.length - 1"
+              :aria-label="t('playlists.moveDown')"
+              @click="playlists.moveItem(item.id, 1)"
+            />
             <q-btn
               flat
               round
@@ -230,6 +276,34 @@ async function openItem(path: string): Promise<void> {
             text-color="dark"
             :label="t('common.confirm')"
             @click="createPlaylist"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="showRename">
+      <q-card style="width: 420px; max-width: 90vw">
+        <q-card-section>
+          <div class="text-h6">{{ t('playlists.renameTitle') }}</div>
+        </q-card-section>
+        <q-card-section>
+          <q-input
+            v-model="renameName"
+            outlined
+            autofocus
+            :label="t('playlists.name')"
+            @keyup.enter="renamePlaylist"
+          />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps :label="t('common.cancel')" v-close-popup />
+          <q-btn
+            unelevated
+            no-caps
+            color="primary"
+            text-color="dark"
+            :label="t('common.confirm')"
+            @click="renamePlaylist"
           />
         </q-card-actions>
       </q-card>

@@ -5,6 +5,9 @@ import { useI18n } from 'vue-i18n'
 import { usePlayerStore } from '@/stores/player'
 import { useTabsStore, type AppTab, type TabDescriptor } from '@/stores/tabs'
 import { fileService } from '@/services/files'
+import pkg from '../../package.json'
+
+const appVersion = pkg.version
 
 const route = useRoute()
 const router = useRouter()
@@ -163,7 +166,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
 
       <div class="sidebar-footer">
         <div class="sidebar-note">
-          <strong>{{ t('app.name') }} · 0.1.0</strong>
+          <strong>{{ t('app.name') }} · {{ appVersion }}</strong>
           {{ t('app.description') }}
         </div>
         <q-btn
@@ -181,7 +184,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
     <div class="vireo-main">
       <header class="topbar">
         <div class="topbar-title">
-          <span class="topbar-eyebrow">{{ t('app.name') }} · {{ t('common.version') }} 0.1.0</span>
+          <span class="topbar-eyebrow">{{ t('app.name') }} · {{ t('common.version') }} {{ appVersion }}</span>
           <h1>{{ currentTitle }}</h1>
         </div>
         <div class="topbar-actions">

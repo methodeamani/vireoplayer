@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onActivated, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { Notify } from 'quasar'
 import { usePlayerStore } from '@/stores/player'
 import { useLibraryStore } from '@/stores/library'
 import { historyService } from '@/services/history'
@@ -17,7 +18,7 @@ const { t } = useI18n()
 
 const history = ref<HistoryEntry[]>([])
 
-onMounted(async () => {
+async function refresh(): Promise<void> {
   await Promise.all([
     player.refreshEngine(),
     library.load(),
@@ -28,18 +29,39 @@ onMounted(async () => {
       })
       .catch(() => undefined)
   ])
+}
+
+let isFirstActivation = true
+onMounted(() => {
+  void refresh()
+})
+onActivated(() => {
+  if (isFirstActivation) {
+    isFirstActivation = false
+    return
+  }
+  void refresh()
 })
 
 async function openMedia(): Promise<void> {
   const files = await fileService.pickMedia()
-  if (files.length > 0) {
-    await player.openPath(files[0])
-    await router.push({ name: 'player' })
+  if (files.length === 0) return
+  player.lastError = null
+  await player.openPath(files[0])
+  if (player.lastError) {
+    Notify.create({ message: player.lastError, color: 'negative' })
+    return
   }
+  await router.push({ name: 'player' })
 }
 
 async function resume(entry: HistoryEntry): Promise<void> {
+  player.lastError = null
   await player.openPath(entry.path)
+  if (player.lastError) {
+    Notify.create({ message: player.lastError, color: 'negative' })
+    return
+  }
   await router.push({ name: 'player' })
 }
 
