@@ -74,6 +74,9 @@ pub fn media_kind(path: &Path) -> &'static str {
 }
 
 pub fn is_media_file(path: &Path) -> bool {
+    if is_hidden_or_resource_fork(path) {
+        return false;
+    }
     let extension = path
         .extension()
         .and_then(|value| value.to_str())
@@ -98,4 +101,25 @@ pub fn is_media_file(path: &Path) -> bool {
             | "opus"
             | "wma"
     )
+}
+
+pub fn is_hidden_or_resource_fork(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|value| value.to_str())
+        .map(|name| name.starts_with('.'))
+        .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_hidden_and_resource_fork_files() {
+        assert!(!is_media_file(Path::new("/music/._song.mp3")));
+        assert!(!is_media_file(Path::new("/music/.hidden.flac")));
+        assert!(is_media_file(Path::new("/music/song.mp3")));
+        assert!(is_media_file(Path::new("/music/movie.mkv")));
+        assert!(!is_media_file(Path::new("/music/cover.jpg")));
+    }
 }

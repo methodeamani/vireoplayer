@@ -3,8 +3,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::{AppError, AppResult};
 use crate::library::{
-    normalize_root, LibraryItem, LibraryRoot, ScanError, ScanFinished, ScanProgress, is_media_file,
-    media_kind,
+    is_hidden_or_resource_fork, is_media_file, media_kind, normalize_root, LibraryItem, LibraryRoot,
+    ScanError, ScanFinished, ScanProgress,
 };
 use crate::state::AppState;
 
@@ -101,7 +101,9 @@ fn scan_dir_recursive(dir: &PathBuf, results: &mut Vec<MediaFileInfo>) -> AppRes
         let entry = entry.map_err(|e| AppError::Engine(format!("erreur d'entrée : {e}")))?;
         let path = entry.path();
         if path.is_dir() {
-            scan_dir_recursive(&path, results)?;
+            if !is_hidden_or_resource_fork(&path) {
+                scan_dir_recursive(&path, results)?;
+            }
         } else if path.is_file() {
             if is_media_file(&path) {
                 let title = path

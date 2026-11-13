@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { Notify } from 'quasar'
 import { useLibraryStore } from '@/stores/library'
 import { usePlayerStore } from '@/stores/player'
 import { fileService } from '@/services/files'
@@ -30,7 +31,12 @@ async function addFolder(): Promise<void> {
 }
 
 async function openItem(path: string): Promise<void> {
+  player.lastError = null
   await player.openPath(path)
+  if (player.lastError) {
+    Notify.create({ message: player.lastError, color: 'negative' })
+    return
+  }
   await router.push({ name: 'player' })
 }
 </script>

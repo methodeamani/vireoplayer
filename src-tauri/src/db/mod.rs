@@ -914,7 +914,13 @@ impl Database {
                 indexed_at: row.get(6)?,
             })
         })?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(AppError::from)
+        let items = rows
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(AppError::from)?;
+        Ok(items
+            .into_iter()
+            .filter(|item| !crate::library::is_hidden_or_resource_fork(Path::new(&item.path)))
+            .collect())
     }
 
     pub fn library_scan<F>(
@@ -2035,28 +2041,5 @@ where
 }
 
 fn is_media_file(path: &Path) -> bool {
-    let extension = path
-        .extension()
-        .and_then(|value| value.to_str())
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    matches!(
-        extension.as_str(),
-        "mp4"
-            | "mkv"
-            | "avi"
-            | "mov"
-            | "webm"
-            | "m4v"
-            | "wmv"
-            | "flv"
-            | "mp3"
-            | "aac"
-            | "flac"
-            | "wav"
-            | "ogg"
-            | "m4a"
-            | "opus"
-            | "wma"
-    )
+    crate::library::is_media_file(path)
 }
