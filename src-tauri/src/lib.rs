@@ -17,6 +17,8 @@ mod settings;
 mod sharing;
 mod state;
 mod streaming;
+#[cfg(target_os = "linux")]
+mod video_surface;
 
 use tauri::{Emitter, Manager};
 use tauri_plugin_deep_link::DeepLinkExt;
@@ -54,6 +56,7 @@ fn configure_webkit_media(app: &tauri::App) {
                 false
             }
         });
+        crate::video_surface::install(&webview);
     });
 }
 
@@ -140,6 +143,7 @@ pub fn run() {
             commands::media::get_playback_state,
             commands::media::media_tracks,
             commands::media::attach_video_surface,
+            commands::media::set_video_surface,
             commands::media::load_subtitle,
             commands::media::set_subtitle_delay,
             commands::media::set_audio_track,

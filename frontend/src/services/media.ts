@@ -105,6 +105,16 @@ export const mediaService = {
     if (isDesktop) await command<void>('attach_video_surface')
   },
 
+  async setVideoSurface(rect: {
+    x: number
+    y: number
+    width: number
+    height: number
+    visible: boolean
+  }): Promise<void> {
+    if (isDesktop) await command<void>('set_video_surface', rect)
+  },
+
   async loadSubtitle(path: string): Promise<void> {
     if (isDesktop) await command<void>('load_subtitle', { path })
   },

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { mediaService } from '@/services/media'
 import type { MediaDescriptor } from '@/types'
 
 const props = defineProps<{
@@ -12,9 +13,27 @@ const props = defineProps<{
 const emit = defineEmits<{ fullscreen: [] }>()
 const { t } = useI18n()
 const dragging = ref(false)
+const surface = ref<HTMLElement | null>(null)
 
 const isAudio = computed(() => props.media?.kind === 'audio')
 const isStream = computed(() => props.media?.kind === 'stream')
+
+let observer: ResizeObserver | null = null
+
+function syncSurface(): void {
+  const element = surface.value
+  if (!element) return
+  const rect = element.getBoundingClientRect()
+  void mediaService
+    .setVideoSurface({
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      height: rect.height,
+      visible: props.media?.kind === 'video' && props.engineAvailable
+    })
+    .catch(() => undefined)
+}
 
 function onDragOver(): void {
   dragging.value = true
@@ -27,10 +46,34 @@ function onDragLeave(): void {
 function onDrop(): void {
   dragging.value = false
 }
+
+onMounted(() => {
+  observer = new ResizeObserver(() => syncSurface())
+  if (surface.value) observer.observe(surface.value)
+  window.addEventListener('resize', syncSurface)
+  window.addEventListener('scroll', syncSurface, true)
+  syncSurface()
+})
+
+onUnmounted(() => {
+  observer?.disconnect()
+  observer = null
+  window.removeEventListener('resize', syncSurface)
+  window.removeEventListener('scroll', syncSurface, true)
+  void mediaService
+    .setVideoSurface({ x: 0, y: 0, width: 0, height: 0, visible: false })
+    .catch(() => undefined)
+})
+
+watch(
+  () => [props.media?.kind, props.engineAvailable, props.isPlaying],
+  () => syncSurface()
+)
 </script>
 
 <template>
   <section
+    ref="surface"
     class="player-surface"
     :class="{ 'is-dragging': dragging }"
     @dragover.prevent="onDragOver"

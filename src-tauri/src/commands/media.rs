@@ -1,5 +1,5 @@
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use tauri::{State, WebviewWindow};
+use tauri::{AppHandle, State, WebviewWindow};
 
 use crate::error::{AppError, AppResult};
 use crate::media::{EngineStatus, MediaDescriptor, NativeSurface, PlaybackSnapshot, TrackListing};
@@ -68,7 +68,23 @@ pub fn get_playback_state(state: State<'_, AppState>) -> AppResult<PlaybackSnaps
 }
 
 #[tauri::command]
-pub fn attach_video_surface(window: WebviewWindow, state: State<'_, AppState>) -> AppResult<()> {
+pub fn attach_video_surface(
+    app: AppHandle,
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> AppResult<()> {
+    #[cfg(target_os = "linux")]
+    {
+        let _ = &window;
+        if let Some(xid) = crate::video_surface::attach(&app)? {
+            return state.media.attach_surface(NativeSurface::X11(xid));
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = &app;
+    }
+
     let handle = window
         .window_handle()
         .map_err(|error| AppError::Engine(format!("surface indisponible : {error}")))?;
@@ -96,6 +112,29 @@ pub fn attach_video_surface(window: WebviewWindow, state: State<'_, AppState>) -
     };
 
     state.media.attach_surface(surface)
+}
+
+#[tauri::command]
+pub fn set_video_surface(
+    app: AppHandle,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    visible: bool,
+) -> AppResult<()> {
+    #[cfg(target_os = "linux")]
+    {
+        app.run_on_main_thread(move || {
+            crate::video_surface::set_geometry(x, y, width, height, visible);
+        })
+        .map_err(|error| AppError::Engine(format!("surface vidéo : {error}")))?;
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (app, x, y, width, height, visible);
+    }
+    Ok(())
 }
 
 #[tauri::command]
