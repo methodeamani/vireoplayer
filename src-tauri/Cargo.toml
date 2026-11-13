@@ -1,6 +1,6 @@
 [package]
 name = "vireo"
-version = "0.1.13"
+version = "0.1.14"
 description = "Lecteur multimédia de bureau Vireo"
 authors = ["Vireo contributors"]
 edition = "2021"

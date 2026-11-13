@@ -1,6 +1,6 @@
 {
   "name": "vireo-frontend",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "type": "module",
   "description": "Interface Vireo — Vue 3, Quasar et TypeScript",
