@@ -32,7 +32,21 @@ async function addFolder(): Promise<void> {
 
 async function openItem(path: string): Promise<void> {
   player.lastError = null
-  await player.openPath(path)
+  const items = library.filtered
+  const index = items.findIndex((item) => item.path === path)
+  if (index >= 0) {
+    await player.playItems(
+      items.map((item) => ({
+        path: item.path,
+        title: item.title,
+        kind: item.kind,
+        durationMs: null
+      })),
+      index
+    )
+  } else {
+    await player.openPath(path)
+  }
   if (player.lastError) {
     Notify.create({ message: player.lastError, color: 'negative' })
     return

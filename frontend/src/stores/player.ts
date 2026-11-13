@@ -245,6 +245,12 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
+  async function playItems(items: QueueItem[], index: number): Promise<void> {
+    if (index < 0 || index >= items.length) return
+    queue.value = [...items]
+    await playQueueItem(index)
+  }
+
   async function playQueueItem(index: number): Promise<void> {
     if (index < 0 || index >= queue.value.length) return
     queueIndex.value = index
@@ -580,6 +586,7 @@ export const usePlayerStore = defineStore('player', () => {
     removeFromQueue,
     clearQueue,
     moveQueueItem,
+    playItems,
     playQueueItem,
     playNext,
     playPrevious,
