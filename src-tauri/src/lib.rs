@@ -26,6 +26,37 @@ use crate::identity::IdentityManager;
 use crate::media::EngineManager;
 use crate::state::AppState;
 
+#[cfg(target_os = "linux")]
+fn configure_webkit_media(app: &tauri::App) {
+    use webkit2gtk::glib::prelude::*;
+    use webkit2gtk::{
+        DeviceInfoPermissionRequest, PermissionRequestExt, SettingsExt,
+        UserMediaPermissionRequest, WebViewExt,
+    };
+
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let _ = window.with_webview(|webview| {
+        let webview = webview.inner();
+        if let Some(settings) = webview.settings() {
+            settings.set_enable_media_stream(true);
+            settings.set_enable_webrtc(true);
+            settings.set_enable_mediasource(true);
+        }
+        webview.connect_permission_request(|_, request| {
+            if request.is::<UserMediaPermissionRequest>()
+                || request.is::<DeviceInfoPermissionRequest>()
+            {
+                request.allow();
+                true
+            } else {
+                false
+            }
+        });
+    });
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -41,6 +72,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .setup(move |app| {
+            #[cfg(target_os = "linux")]
+            configure_webkit_media(app);
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
             {
                 if let Err(error) = app.deep_link().register_all() {

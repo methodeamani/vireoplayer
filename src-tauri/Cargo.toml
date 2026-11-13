@@ -40,6 +40,9 @@ hex = "0.4"
 svg = "0.11"
 uuid = { version = "1", features = ["serde", "v4"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "=2.0.2", features = ["v2_40"] }
+
 [profile.release]
 panic = "abort"
 codegen-units = 1
