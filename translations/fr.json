@@ -161,7 +161,8 @@
     "renameTitle": "Renommer la playlist",
     "moveUp": "Monter",
     "moveDown": "Descendre",
-    "addFolder": "Ajouter un dossier"
+    "addFolder": "Ajouter un dossier",
+    "share": "Partager"
   },
   "streaming": {
     "title": "Streaming",
@@ -284,6 +285,9 @@
     "subtitleStyleHint": "La taille et la couleur sont appliquées au prochain lancement de Vireo (limitation de libVLC).",
     "privacy": "Confidentialité",
     "privacyText": "Aucune télémétrie, aucun compte, aucune donnée envoyée automatiquement.",
+    "sharing": "Partage",
+    "sharePlaylists": "Partager mes playlists",
+    "sharePlaylistsHint": "Autorise la création de liens de partage pour vos playlists. Désactivez cette option pour bloquer le partage.",
     "save": "Enregistrer les paramètres",
     "saved": "Paramètres enregistrés",
     "reset": "Réinitialiser",
@@ -378,6 +382,8 @@
     "saved": "Enregistré",
     "share": "Partager",
     "sharePage": "Partager la page",
+    "shareBlock": "Partager cette page",
+    "shareBlockHint": "Envoyez cette page sur vos réseaux sociaux.",
     "qrCode": "QR code",
     "linkCopied": "Lien copié",
     "offlineShare": "Lien de partage hors ligne",
@@ -456,6 +462,28 @@
     "followingAddError": "Impossible d’ajouter l’abonnement.",
     "followingRemoveError": "Impossible de retirer l’abonnement.",
     "followingEmpty": "Vous ne suivez encore personne."
+  },
+  "share": {
+    "title": "Partager",
+    "shareOn": "Partager sur",
+    "system": "Partage système",
+    "x": "X (Twitter)",
+    "facebook": "Facebook",
+    "threads": "Threads",
+    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
+    "linkedin": "LinkedIn",
+    "reddit": "Reddit",
+    "pinterest": "Pinterest",
+    "email": "E-mail",
+    "copy": "Copier le message",
+    "copied": "Message copié",
+    "unavailable": "Partage indisponible sur ce réseau.",
+    "disabled": "Le partage de playlists est désactivé dans les paramètres.",
+    "openSettings": "Ouvrir les paramètres",
+    "pageText": "Découvrez ma page « {title} » sur Vireo.",
+    "playlistTitle": "Partager la playlist « {name} »",
+    "playlistText": "Découvrez ma playlist « {name} » sur Vireo :"
   },
   "sharedPageNote": "Cette page a été reçue via un lien Vireo et affichée depuis le cache local. Les interactions sont synchronisées avec l’auteur lorsqu’il est en ligne sur le réseau local."
 }

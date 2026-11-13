@@ -1,4 +1,10 @@
-import type { MediaKind, PlaylistItem, PlaylistSummary } from '@/types'
+import type {
+  MediaKind,
+  PlaylistItem,
+  PlaylistShareLink,
+  PlaylistSummary,
+  SharedPlaylist
+} from '@/types'
 import { command, demo, isDesktop } from './tauri'
 
 const demoPlaylists: PlaylistSummary[] = [
@@ -108,5 +114,29 @@ export const playlistService = {
 
   async exportM3u(playlistId: number, path: string): Promise<void> {
     if (isDesktop) await command<void>('playlist_export_m3u', { playlistId, path })
+  },
+
+  async shareLink(playlistId: number): Promise<PlaylistShareLink> {
+    if (isDesktop) {
+      return command<PlaylistShareLink>('create_playlist_share_link', { playlistId })
+    }
+    const playlist = demoPlaylists.find((entry) => entry.id === playlistId) ?? demoPlaylists[0]
+    const items = demoItems.filter((item) => item.playlistId === playlistId)
+    const payload: SharedPlaylist = {
+      schema: 'vireo.playlist/v1',
+      version: 1,
+      playlistId: String(playlist.id),
+      ownerId: 'demo-user',
+      ownerName: 'Utilisateur Vireo',
+      name: playlist.name,
+      items: items.map((item) => ({ title: item.title, kind: item.kind })),
+      createdAt: playlist.createdAt,
+      updatedAt: playlist.updatedAt
+    }
+    return {
+      referenceUri: `vireo://playlist/demo-user/${playlist.id}?v=1`,
+      offlineUri: '',
+      payload
+    }
   }
 }

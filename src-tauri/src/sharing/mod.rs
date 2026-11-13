@@ -6,11 +6,16 @@ use url::Url;
 
 use crate::commands::pages::UserPage;
 use crate::error::{AppError, AppResult};
+use crate::playlist::{PlaylistItem, PlaylistSummary};
 
 pub const SHARE_SCHEMA: &str = "vireo.page/v1";
 pub const SHARE_VERSION: u32 = 1;
+pub const PLAYLIST_SHARE_SCHEMA: &str = "vireo.playlist/v1";
+pub const PLAYLIST_SHARE_VERSION: u32 = 1;
 const MAX_PAYLOAD_BYTES: usize = 32 * 1024;
 const MAX_ID_CHARS: usize = 128;
+const MAX_PLAYLIST_ITEMS: usize = 100;
+const MAX_PLAYLIST_TITLE_CHARS: usize = 200;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -205,6 +210,153 @@ pub fn build_share_link(page: &SharedPage) -> AppResult<PageShareLink> {
     })
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedPlaylistItem {
+    pub title: String,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedPlaylist {
+    pub schema: String,
+    pub version: u32,
+    pub playlist_id: String,
+    pub owner_id: String,
+    pub owner_name: String,
+    pub name: String,
+    pub items: Vec<SharedPlaylistItem>,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+impl SharedPlaylist {
+    pub fn from_playlist(
+        playlist: &PlaylistSummary,
+        items: &[PlaylistItem],
+        owner_id: &str,
+        owner_name: &str,
+    ) -> Self {
+        Self {
+            schema: PLAYLIST_SHARE_SCHEMA.to_string(),
+            version: PLAYLIST_SHARE_VERSION,
+            playlist_id: playlist.id.to_string(),
+            owner_id: owner_id.trim().to_string(),
+            owner_name: owner_name.trim().to_string(),
+            name: playlist.name.clone(),
+            items: items
+                .iter()
+                .take(MAX_PLAYLIST_ITEMS)
+                .map(|item| SharedPlaylistItem {
+                    title: item.title.clone(),
+                    kind: item.kind.clone(),
+                })
+                .collect(),
+            created_at: playlist.created_at.clone(),
+            updated_at: playlist.updated_at.clone(),
+        }
+    }
+
+    pub fn validate(&self) -> AppResult<()> {
+        if self.schema != PLAYLIST_SHARE_SCHEMA {
+            return Err(AppError::Validation(format!(
+                "schéma de playlist inconnu : {}",
+                self.schema
+            )));
+        }
+        if self.version != PLAYLIST_SHARE_VERSION {
+            return Err(AppError::Unsupported(format!(
+                "version de partage non prise en charge : {}",
+                self.version
+            )));
+        }
+        validate_id("playlist", &self.playlist_id)?;
+        validate_id("propriétaire", &self.owner_id)?;
+        if self.owner_name.chars().count() > 120 {
+            return Err(AppError::Validation(
+                "le nom du propriétaire est trop long".to_string(),
+            ));
+        }
+        if self.name.trim().is_empty() || self.name.chars().count() > 120 {
+            return Err(AppError::Validation(
+                "nom de playlist invalide".to_string(),
+            ));
+        }
+        if self.items.len() > MAX_PLAYLIST_ITEMS {
+            return Err(AppError::Validation(format!(
+                "{MAX_PLAYLIST_ITEMS} titres maximum par playlist partagée"
+            )));
+        }
+        for item in &self.items {
+            if item.title.chars().count() > MAX_PLAYLIST_TITLE_CHARS {
+                return Err(AppError::Validation(
+                    "un titre de playlist est trop long".to_string(),
+                ));
+            }
+            if item.kind.chars().count() > 32 {
+                return Err(AppError::Validation(
+                    "type de média invalide".to_string(),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaylistShareLink {
+    pub reference_uri: String,
+    pub offline_uri: String,
+    pub payload: SharedPlaylist,
+}
+
+pub fn encode_playlist_payload(playlist: &SharedPlaylist) -> AppResult<String> {
+    playlist.validate()?;
+    let bytes = serde_json::to_vec(playlist)?;
+    if bytes.len() > MAX_PAYLOAD_BYTES {
+        return Err(AppError::Validation(
+            "la playlist partagée est trop volumineuse".to_string(),
+        ));
+    }
+    Ok(URL_SAFE_NO_PAD.encode(bytes))
+}
+
+pub fn playlist_reference_uri(playlist: &SharedPlaylist) -> AppResult<String> {
+    let mut url = Url::parse("vireo://playlist/")
+        .map_err(|error| AppError::Validation(format!("lien Vireo invalide : {error}")))?;
+    {
+        let mut segments = url
+            .path_segments_mut()
+            .map_err(|_| AppError::Validation("lien Vireo invalide".to_string()))?;
+        segments
+            .clear()
+            .push(&playlist.owner_id)
+            .push(&playlist.playlist_id);
+    }
+    url.query_pairs_mut()
+        .append_pair("v", &playlist.version.to_string());
+    Ok(url.to_string())
+}
+
+pub fn playlist_offline_uri(playlist: &SharedPlaylist) -> AppResult<String> {
+    let data = encode_playlist_payload(playlist)?;
+    let mut url = Url::parse("vireo://playlist-share")
+        .map_err(|error| AppError::Validation(format!("lien Vireo invalide : {error}")))?;
+    url.query_pairs_mut().append_pair("data", &data);
+    Ok(url.to_string())
+}
+
+pub fn build_playlist_share_link(playlist: &SharedPlaylist) -> AppResult<PlaylistShareLink> {
+    playlist.validate()?;
+    Ok(PlaylistShareLink {
+        reference_uri: playlist_reference_uri(playlist)?,
+        offline_uri: playlist_offline_uri(playlist).unwrap_or_default(),
+        payload: playlist.clone(),
+    })
+}
+
 pub fn parse_share_uri(uri: &str) -> AppResult<ParsedShareLink> {
     let url = Url::parse(uri.trim())
         .map_err(|error| AppError::Validation(format!("lien Vireo invalide : {error}")))?;
@@ -333,5 +485,52 @@ mod tests {
         let mut page = sample_page();
         page.schema = "vireo.page/v2".to_string();
         assert!(encode_payload(&page).is_err());
+    }
+
+    fn sample_playlist() -> SharedPlaylist {
+        SharedPlaylist {
+            schema: PLAYLIST_SHARE_SCHEMA.to_string(),
+            version: PLAYLIST_SHARE_VERSION,
+            playlist_id: "12".to_string(),
+            owner_id: "user-1".to_string(),
+            owner_name: "Alice".to_string(),
+            name: "Soirée découverte".to_string(),
+            items: vec![
+                SharedPlaylistItem {
+                    title: "Ambient session".to_string(),
+                    kind: "audio".to_string(),
+                },
+                SharedPlaylistItem {
+                    title: "Documentaire".to_string(),
+                    kind: "video".to_string(),
+                },
+            ],
+            created_at: "2026-01-01 00:00:00".to_string(),
+            updated_at: "2026-01-02 00:00:00".to_string(),
+        }
+    }
+
+    #[test]
+    fn builds_playlist_share_link() {
+        let playlist = sample_playlist();
+        let link = build_playlist_share_link(&playlist).unwrap();
+        assert_eq!(link.reference_uri, "vireo://playlist/user-1/12?v=1");
+        assert!(link.offline_uri.starts_with("vireo://playlist-share?data="));
+        assert_eq!(link.payload, playlist);
+    }
+
+    #[test]
+    fn roundtrips_playlist_offline_payload() {
+        let playlist = sample_playlist();
+        let encoded = encode_playlist_payload(&playlist).unwrap();
+        let decoded: SharedPlaylist = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(encoded).unwrap()).unwrap();
+        assert_eq!(decoded, playlist);
+    }
+
+    #[test]
+    fn rejects_invalid_playlist_schema() {
+        let mut playlist = sample_playlist();
+        playlist.schema = "vireo.playlist/v2".to_string();
+        assert!(build_playlist_share_link(&playlist).is_err());
     }
 }

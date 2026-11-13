@@ -2,7 +2,8 @@ use tauri::State;
 
 use crate::error::{AppError, AppResult};
 use crate::sharing::{
-    build_share_link, parse_share_uri, PageShareLink, ParsedShareLink, SharedPage,
+    build_playlist_share_link, build_share_link, parse_share_uri, PageShareLink, ParsedShareLink,
+    PlaylistShareLink, SharedPage, SharedPlaylist,
 };
 use crate::state::AppState;
 
@@ -26,6 +27,33 @@ pub fn create_page_share_link(
     let settings = state.db.settings_get_all()?;
     let shared = SharedPage::from_user_page(&page, &settings.profile_name);
     build_share_link(&shared)
+}
+
+#[tauri::command]
+pub fn create_playlist_share_link(
+    state: State<'_, AppState>,
+    playlist_id: i64,
+) -> AppResult<PlaylistShareLink> {
+    let settings = state.db.settings_get_all()?;
+    if !settings.share_playlists {
+        return Err(AppError::Unsupported(
+            "le partage de playlists est désactivé dans les paramètres".to_string(),
+        ));
+    }
+    let playlist = state
+        .db
+        .playlists_list()?
+        .into_iter()
+        .find(|playlist| playlist.id == playlist_id)
+        .ok_or_else(|| AppError::NotFound(format!("playlist {playlist_id}")))?;
+    let items = state.db.playlist_items(playlist_id)?;
+    let shared = SharedPlaylist::from_playlist(
+        &playlist,
+        &items,
+        &settings.user_id,
+        &settings.profile_name,
+    );
+    build_playlist_share_link(&shared)
 }
 
 #[tauri::command]

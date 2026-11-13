@@ -213,6 +213,29 @@ export interface PlaylistItem {
   position: number
 }
 
+export interface SharedPlaylistItem {
+  title: string
+  kind: MediaKind
+}
+
+export interface SharedPlaylist {
+  schema: string
+  version: number
+  playlistId: string
+  ownerId: string
+  ownerName: string
+  name: string
+  items: SharedPlaylistItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PlaylistShareLink {
+  referenceUri: string
+  offlineUri: string
+  payload: SharedPlaylist
+}
+
 export interface LibraryRoot {
   id: number
   path: string
@@ -338,4 +361,5 @@ export interface AppSettings {
   equalizerBands: number[]
   userId: string
   profileName: string
+  sharePlaylists: boolean
 }

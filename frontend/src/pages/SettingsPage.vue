@@ -189,6 +189,17 @@ function onEqualizerPreset(value: EqualizerPreset | null): void {
           <span>{{ t('about.localFirst') }} · {{ t('about.noTracking') }}</span>
         </div>
       </section>
+
+      <section class="panel settings-section">
+        <h3><q-icon name="share" /> {{ t('settings.sharing') }}</h3>
+        <div class="setting-row">
+          <div>
+            <strong>{{ t('settings.sharePlaylists') }}</strong>
+            <span>{{ t('settings.sharePlaylistsHint') }}</span>
+          </div>
+          <q-toggle v-model="appSettings.sharePlaylists" color="primary" />
+        </div>
+      </section>
     </div>
   </div>
 </template>

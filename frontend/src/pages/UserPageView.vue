@@ -9,6 +9,7 @@ import { playlistService } from '@/services/playlists'
 import { followingService } from '@/services/following'
 import { identityService } from '@/services/identity'
 import { usePlayerStore } from '@/stores/player'
+import ShareButtons from '@/components/common/ShareButtons.vue'
 import type {
   Favorite,
   FollowingUser,
@@ -56,6 +57,9 @@ const shareUrl = computed(() =>
 )
 const shareUri = computed(() => shareLink.value?.referenceUri ?? shareUrl.value)
 const offlineShareUri = computed(() => shareLink.value?.offlineUri ?? '')
+const shareText = computed(() =>
+  page.value ? t('share.pageText', { title: page.value.title }) : ''
+)
 
 onMounted(async () => {
   await loadPage()
@@ -200,6 +204,10 @@ async function openShare(): Promise<void> {
   if (!page.value) return
   try {
     await ensureShareLink()
+    if (!shareLink.value) {
+      Notify.create({ message: t('profile.shareUnavailable'), color: 'warning' })
+      return
+    }
     qrCode.value = await userProfileService.qrCode(shareUri.value)
     showShareDialog.value = true
   } catch (err) {
@@ -533,6 +541,15 @@ function goBack(): void {
           <div class="text-caption text-grey-7" style="word-break: break-all; max-height: 72px; overflow: auto;">
             {{ offlineShareUri }}
           </div>
+        </q-card-section>
+        <q-card-section class="q-pt-none">
+          <div class="text-caption text-grey-6 q-mb-sm">{{ t('share.shareOn') }}</div>
+          <ShareButtons
+            :title="t('profile.sharePage')"
+            :text="shareText"
+            :url="shareUri"
+            dense
+          />
         </q-card-section>
         <q-card-actions align="right">
           <q-btn flat :label="t('common.cancel')" @click="showShareDialog = false" />

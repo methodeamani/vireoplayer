@@ -217,6 +217,7 @@ pub fn run() {
             commands::pages::report_page,
             commands::pages::generate_qr_svg,
             commands::sharing::create_page_share_link,
+            commands::sharing::create_playlist_share_link,
             commands::sharing::parse_page_share_link,
             commands::sharing::cache_page_share_link,
             commands::sharing::get_cached_page,

@@ -114,7 +114,8 @@ export const userProfileService = {
         equalizerPreset: 'off',
         equalizerBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         userId: '',
-        profileName: ''
+        profileName: '',
+        sharePlaylists: true
       }
     })
   },

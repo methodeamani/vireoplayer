@@ -18,6 +18,7 @@ pub struct AppSettings {
     pub profile_name: String,
     pub privacy_level: String, // "public" | "friends" | "private"
     pub share_statistics: bool,
+    pub share_playlists: bool,
     pub cloud_storage: String, // "none" | "google_drive" | "dropbox" | "onedrive"
 
     //Nouveaux champs pour la Phase audio - Égaliseur
@@ -48,6 +49,7 @@ impl Default for AppSettings {
             profile_name: "Utilisateur Vireo".to_string(),
             privacy_level: "private".to_string(),
             share_statistics: false,
+            share_playlists: true,
             cloud_storage: "none".to_string(),
 
             // Valeurs par défaut pour l'égalisateur

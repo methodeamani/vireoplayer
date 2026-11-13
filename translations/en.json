@@ -161,7 +161,8 @@
     "renameTitle": "Rename playlist",
     "moveUp": "Move up",
     "moveDown": "Move down",
-    "addFolder": "Add folder"
+    "addFolder": "Add folder",
+    "share": "Share"
   },
   "streaming": {
     "title": "Streaming",
@@ -284,6 +285,9 @@
     "subtitleStyleHint": "Size and color are applied on the next Vireo launch (libVLC limitation).",
     "privacy": "Privacy",
     "privacyText": "No telemetry, no account, no data sent automatically.",
+    "sharing": "Sharing",
+    "sharePlaylists": "Share my playlists",
+    "sharePlaylistsHint": "Allows creating share links for your playlists. Turn this off to block sharing.",
     "save": "Save settings",
     "saved": "Settings saved",
     "reset": "Reset",
@@ -376,6 +380,8 @@
     "saved": "Saved",
     "share": "Share",
     "sharePage": "Share page",
+    "shareBlock": "Share this page",
+    "shareBlockHint": "Send this page to your social networks.",
     "qrCode": "QR code",
     "linkCopied": "Link copied",
     "offlineShare": "Offline share link",
@@ -428,7 +434,6 @@
     "refreshFromPeer": "Refresh from peer",
     "deleteConfirm": "Do you really want to delete this page?",
     "identityDesc": "Your Vireo identity is an Ed25519 key pair. The private key is encrypted locally and the QR code shares it without a central account.",
-    "identityRegenerated": "Identiey pair. The private key is encrypted locally and the QR code shares it without a central account.",
     "identityRegenerated": "Identity regenerated",
     "noIdentity": "No identity available.",
     "pageNotFound": "This page cannot be found.",
@@ -455,6 +460,28 @@
     "followingAddError": "Unable to add follow.",
     "followingRemoveError": "Unable to remove follow.",
     "followingEmpty": "You are not following anyone yet."
+  },
+  "share": {
+    "title": "Share",
+    "shareOn": "Share on",
+    "system": "System share",
+    "x": "X (Twitter)",
+    "facebook": "Facebook",
+    "threads": "Threads",
+    "whatsapp": "WhatsApp",
+    "telegram": "Telegram",
+    "linkedin": "LinkedIn",
+    "reddit": "Reddit",
+    "pinterest": "Pinterest",
+    "email": "Email",
+    "copy": "Copy message",
+    "copied": "Message copied",
+    "unavailable": "Sharing is unavailable on this network.",
+    "disabled": "Playlist sharing is disabled in settings.",
+    "openSettings": "Open settings",
+    "pageText": "Check out my page “{title}” on Vireo.",
+    "playlistTitle": "Share playlist “{name}”",
+    "playlistText": "Check out my playlist “{name}” on Vireo:"
   },
   "sharedPageNote": "This page was received through a Vireo link and displayed from the local cache. Interactions are synchronized with the author while they are online on the local network."
 }

@@ -1,24 +1,42 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Dialog, Notify } from 'quasar'
 import { usePlaylistStore } from '@/stores/playlists'
 import { usePlayerStore } from '@/stores/player'
+import { useSettingsStore } from '@/stores/settings'
 import { fileService } from '@/services/files'
+import { playlistService } from '@/services/playlists'
+import type { PlaylistShareLink } from '@/types'
 import EmptyState from '@/components/common/EmptyState.vue'
+import ShareButtons from '@/components/common/ShareButtons.vue'
 
 const router = useRouter()
 const playlists = usePlaylistStore()
 const player = usePlayerStore()
+const settings = useSettingsStore()
 const { t } = useI18n()
 
 const showCreate = ref(false)
 const newName = ref('')
 const showRename = ref(false)
 const renameName = ref('')
+const showShare = ref(false)
+const shareLoading = ref(false)
+const shareLink = ref<PlaylistShareLink | null>(null)
+
+const shareText = computed(() => {
+  const name = playlists.selected?.name ?? ''
+  const tracks = playlists.items
+    .slice(0, 100)
+    .map((item) => `• ${item.title}`)
+    .join('\n')
+  return [t('share.playlistText', { name }), tracks].filter(Boolean).join('\n')
+})
 
 onMounted(() => {
+  if (!settings.loaded) void settings.load()
   void playlists.load()
 })
 
@@ -67,6 +85,45 @@ async function exportPlaylist(): Promise<void> {
     await playlists.exportM3u(path)
     Notify.create({ message: t('common.save'), color: 'positive' })
   }
+}
+
+async function openShare(): Promise<void> {
+  if (!playlists.selected) {
+    Notify.create({ message: t('playlists.select'), color: 'warning' })
+    return
+  }
+  if (!settings.settings.sharePlaylists) {
+    Notify.create({
+      message: t('share.disabled'),
+      color: 'warning',
+      actions: [
+        {
+          label: t('share.openSettings'),
+          color: 'white',
+          handler: () => {
+            void router.push({ name: 'settings' })
+          }
+        }
+      ]
+    })
+    return
+  }
+  shareLoading.value = true
+  shareLink.value = null
+  try {
+    shareLink.value = await playlistService.shareLink(playlists.selected.id)
+    showShare.value = true
+  } catch (error) {
+    Notify.create({ message: String(error), color: 'negative' })
+  } finally {
+    shareLoading.value = false
+  }
+}
+
+async function copyShareLink(): Promise<void> {
+  if (!shareLink.value) return
+  await navigator.clipboard.writeText(shareLink.value.referenceUri)
+  Notify.create({ message: t('profile.linkCopied'), color: 'positive' })
 }
 
 async function addCurrent(): Promise<void> {
@@ -198,6 +255,17 @@ async function openItem(path: string): Promise<void> {
               flat
               round
               dense
+              icon="share"
+              color="primary"
+              :disable="!playlists.selected"
+              :loading="shareLoading"
+              :aria-label="t('playlists.share')"
+              @click="openShare"
+            />
+            <q-btn
+              flat
+              round
+              dense
               icon="delete_outline"
               color="grey-6"
               :disable="!playlists.selected"
@@ -321,6 +389,37 @@ async function openItem(path: string): Promise<void> {
             text-color="dark"
             :label="t('common.confirm')"
             @click="renamePlaylist"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
+
+    <q-dialog v-model="showShare">
+      <q-card style="width: 560px; max-width: 92vw">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">{{ t('share.playlistTitle', { name: playlists.selected?.name ?? '' }) }}</div>
+          <q-space />
+          <q-btn flat dense round icon="close" @click="showShare = false" />
+        </q-card-section>
+        <q-card-section v-if="shareLink">
+          <div class="text-caption text-grey-7 q-mb-xs" style="word-break: break-all;">
+            {{ shareLink.referenceUri }}
+          </div>
+          <ShareButtons
+            :title="t('share.playlistTitle', { name: playlists.selected?.name ?? '' })"
+            :text="shareText"
+            :url="shareLink.referenceUri"
+          />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps :label="t('common.cancel')" @click="showShare = false" />
+          <q-btn
+            color="primary"
+            text-color="dark"
+            icon="content_copy"
+            no-caps
+            :label="t('profile.copyLink')"
+            @click="copyShareLink"
           />
         </q-card-actions>
       </q-card>

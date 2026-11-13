@@ -378,6 +378,9 @@ impl Database {
         if let Some(value) = values.get("share_statistics") {
             settings.share_statistics = value == "true";
         }
+        if let Some(value) = values.get("share_playlists") {
+            settings.share_playlists = value == "true";
+        }
         if let Some(value) = values.get("cloud_storage") {
             settings.cloud_storage = value.clone();
         }
@@ -426,6 +429,7 @@ impl Database {
             ("profile_name", settings.profile_name.clone()),
             ("privacy_level", settings.privacy_level.clone()),
             ("share_statistics", settings.share_statistics.to_string()),
+            ("share_playlists", settings.share_playlists.to_string()),
             ("cloud_storage", settings.cloud_storage.clone()),
             ("equalizer_enabled", settings.equalizer_enabled.to_string()),
             ("equalizer_preset", settings.equalizer_preset.clone()),

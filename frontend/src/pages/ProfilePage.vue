@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Notify, Dialog } from 'quasar'
 import { useSettingsStore } from '@/stores/settings'
@@ -12,12 +12,14 @@ import type {
   FollowingUser,
   IdentityLink,
   PageBookmark,
+  PageShareLink,
   PageVisibility,
   PeerInfo,
   PeerNetworkStatus,
   SharedPage,
   UserPage
 } from '@/types'
+import ShareButtons from '@/components/common/ShareButtons.vue'
 import { useRoute, useRouter } from 'vue-router'
 
 const store = useSettingsStore()
@@ -61,6 +63,14 @@ const editingPage = ref<{
   showFollowing: boolean
   visibility: PageVisibility
 } | null>(null)
+
+const showPageShare = ref(false)
+const pageShare = ref<UserPage | null>(null)
+const pageShareLink = ref<PageShareLink | null>(null)
+const pageShareLoading = ref(false)
+const pageShareText = computed(() =>
+  pageShare.value ? t('share.pageText', { title: pageShare.value.title }) : ''
+)
 
 const following = ref<FollowingUser[]>([])
 const followingLoading = ref(false)
@@ -392,7 +402,23 @@ function openSavedPage(saved: PageBookmark): void {
   }
 }
 
-async function copyPageLink(page: UserPage): Promise<void> {
+async function openPageShare(page: UserPage): Promise<void> {
+  pageShare.value = page
+  pageShareLink.value = null
+  pageShareLoading.value = true
+  showPageShare.value = true
+  try {
+    pageShareLink.value = await userProfileService.createShareLink(page.id)
+  } catch (err) {
+    Notify.create({ message: String(err), color: 'negative' })
+    showPageShare.value = false
+  } finally {
+    pageShareLoading.value = false
+  }
+}
+
+async function copyPageLink(page: UserPage | null): Promise<void> {
+  if (!page) return
   try {
     const link = await userProfileService.createShareLink(page.id)
     await navigator.clipboard.writeText(link.referenceUri)
@@ -667,6 +693,7 @@ async function importShareLink(): Promise<void> {
               <div class="col-3 q-pr-none">
                 <q-btn flat dense round icon="visibility" @click="viewPage(page)" aria-label="Voir" />
                 <q-btn flat dense round icon="edit" @click="openPageEditor(page)" aria-label="Modifier" />
+                <q-btn flat dense round icon="share" color="primary" @click="openPageShare(page)" :aria-label="t('profile.shareBlock')" />
                 <q-btn flat dense round icon="content_copy" @click="copyPageLink(page)" aria-label="Copier le lien" />
                 <q-btn flat dense round icon="delete" color="negative" @click="deletePage(page.id)" aria-label="Supprimer" />
               </div>
@@ -675,6 +702,18 @@ async function importShareLink(): Promise<void> {
             <div v-else class="q-mt-md text-caption text-grey-6">{{ t('profile.noBio') }}</div>
             <div v-if="page.links.length" class="q-mt-sm text-caption text-grey-7">
               {{ page.links.length }} {{ t('profile.linksCount') }}
+            </div>
+            <div class="page-share-block q-mt-md">
+              <div class="text-caption text-grey-7">{{ t('profile.shareBlockHint') }}</div>
+              <q-btn
+                flat
+                dense
+                no-caps
+                icon="share"
+                color="primary"
+                :label="t('profile.shareBlock')"
+                @click="openPageShare(page)"
+              />
             </div>
           </q-card>
         </div>
@@ -739,6 +778,43 @@ async function importShareLink(): Promise<void> {
         </div>
       </section>
     </div>
+
+    <q-dialog v-model="showPageShare">
+      <q-card style="width: 560px; max-width: 92vw">
+        <q-card-section class="row items-center q-pb-none">
+          <div class="text-h6">{{ t('profile.sharePage') }}</div>
+          <q-space />
+          <q-btn flat dense round icon="close" @click="showPageShare = false" />
+        </q-card-section>
+        <q-card-section v-if="pageShare">
+          <div class="text-subtitle1 q-mb-xs">{{ pageShare.title }}</div>
+          <div v-if="pageShareLink" class="text-caption text-grey-7 q-mb-sm" style="word-break: break-all;">
+            {{ pageShareLink.referenceUri }}
+          </div>
+          <div v-if="pageShareLoading" class="text-center q-py-md">
+            <q-spinner-dots color="primary" />
+          </div>
+          <ShareButtons
+            v-else-if="pageShareLink"
+            :title="t('profile.sharePage')"
+            :text="pageShareText"
+            :url="pageShareLink.referenceUri"
+          />
+        </q-card-section>
+        <q-card-actions align="right">
+          <q-btn flat no-caps :label="t('common.cancel')" @click="showPageShare = false" />
+          <q-btn
+            color="primary"
+            text-color="dark"
+            icon="content_copy"
+            no-caps
+            :label="t('profile.copyLink')"
+            :disable="!pageShareLink"
+            @click="copyPageLink(pageShare)"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
 
     <!-- Modal éditeur de page -->
     <q-dialog v-model="showPageEditor" persistent style="max-width: 800px;">
