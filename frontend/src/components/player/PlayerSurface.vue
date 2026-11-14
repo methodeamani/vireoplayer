@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { mediaService } from '@/services/media'
 import type { MediaDescriptor } from '@/types'
@@ -19,6 +19,7 @@ const isAudio = computed(() => props.media?.kind === 'audio')
 const isStream = computed(() => props.media?.kind === 'stream')
 
 let observer: ResizeObserver | null = null
+let active = true
 
 function syncSurface(): void {
   const element = surface.value
@@ -30,7 +31,7 @@ function syncSurface(): void {
       y: rect.top,
       width: rect.width,
       height: rect.height,
-      visible: props.media?.kind === 'video' && props.engineAvailable
+      visible: active && props.media?.kind === 'video' && props.engineAvailable
     })
     .catch(() => undefined)
 }
@@ -55,7 +56,18 @@ onMounted(() => {
   syncSurface()
 })
 
+onActivated(() => {
+  active = true
+  syncSurface()
+})
+
+onDeactivated(() => {
+  active = false
+  syncSurface()
+})
+
 onUnmounted(() => {
+  active = false
   observer?.disconnect()
   observer = null
   window.removeEventListener('resize', syncSurface)

@@ -1,4 +1,5 @@
 mod cast;
+mod camera;
 mod commands;
 mod db;
 mod equalizer;
@@ -45,6 +46,8 @@ fn configure_webkit_media(app: &tauri::App) {
             settings.set_enable_media_stream(true);
             settings.set_enable_webrtc(true);
             settings.set_enable_mediasource(true);
+            #[cfg(debug_assertions)]
+            settings.set_enable_developer_extras(true);
         }
         webview.connect_permission_request(|_, request| {
             if request.is::<UserMediaPermissionRequest>()
@@ -181,6 +184,8 @@ pub fn run() {
             commands::cast::cast_stop,
             commands::cast::cast_status,
             commands::cast::cast_add_files,
+            commands::camera::camera_start,
+            commands::camera::camera_stop,
             commands::live::live_create_session,
             commands::live::live_stop_session,
             commands::live::live_session_status,
@@ -239,6 +244,11 @@ pub fn run() {
             commands::following::following_add,
             commands::following::following_remove,
         ])
-        .run(tauri::generate_context!())
-        .expect("erreur au lancement de Vireo");
+        .build(tauri::generate_context!())
+        .expect("erreur au lancement de Vireo")
+        .run(|app_handle, event| {
+            if let tauri::RunEvent::Exit = event {
+                let _ = app_handle.state::<AppState>().camera.stop();
+            }
+        });
 }

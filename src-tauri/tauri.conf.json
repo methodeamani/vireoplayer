@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Vireo",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "identifier": "org.vireo.player",
   "build": {
     "beforeDevCommand": "npm --prefix frontend run dev",
@@ -52,6 +52,7 @@
           "vlc-plugin-video-output"
         ],
         "recommends": [
+          "ffmpeg",
           "vlc-plugin-access-extra",
           "gstreamer1.0-nice",
           "gstreamer1.0-plugins-bad",

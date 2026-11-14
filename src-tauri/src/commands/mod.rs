@@ -1,3 +1,4 @@
+pub mod camera;
 pub mod cast;
 pub mod diagnostics;
 pub mod equalizer;

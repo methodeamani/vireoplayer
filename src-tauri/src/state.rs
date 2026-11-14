@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 use std::sync::Mutex;
 
+use crate::camera::CameraManager;
 use crate::cast::CastManager;
 use crate::db::Database;
 use crate::identity::IdentityManager;
@@ -14,6 +15,7 @@ pub struct AppState {
     pub peer_manager: PeerStreamManager,
     pub live_sessions: LiveSessionManager,
     pub cast: CastManager,
+    pub camera: CameraManager,
     scans: Mutex<HashSet<i64>>,
 }
 
@@ -31,6 +33,7 @@ impl AppState {
             peer_manager: PeerStreamManager::new(local_peer_id),
             live_sessions: LiveSessionManager::new(),
             cast: CastManager::new(),
+            camera: CameraManager::new(),
             scans: Mutex::new(HashSet::new()),
         }
     }

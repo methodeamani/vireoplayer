@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { UnlistenFn } from '@tauri-apps/api/event'
 import { liveService } from '@/services/live'
 import { isDesktop } from '@/services/tauri'
+import {
+  onCameraFrame,
+  startCamera,
+  stopCamera,
+  type CameraPreviewInfo
+} from '@/services/camera'
 import type { LiveSessionInfo, LiveSignalEnvelope, LiveSignalPayload } from '@/types'
 
 type Mode = 'studio' | 'watch'
@@ -15,6 +22,7 @@ const title = ref('')
 const source = ref<Source>('camera')
 const localStream = ref<MediaStream | null>(null)
 const preview = ref<HTMLVideoElement | null>(null)
+const cameraCanvas = ref<HTMLCanvasElement | null>(null)
 const session = ref<LiveSessionInfo | null>(null)
 const viewerCount = ref(0)
 const sessions = ref<LiveSessionInfo[]>([])
@@ -36,7 +44,13 @@ let viewerPolling = false
 
 let sessionsTimer: number | undefined
 
+let nativeCameraUnlisten: UnlistenFn | null = null
+let nativeCameraImage: HTMLImageElement | null = null
+let nativeCameraDrawing = false
+let nativeCameraActive = false
+
 const desktop = isDesktop
+const nativeCamera = desktop && navigator.userAgent.includes('Linux')
 const rtcAvailable = typeof RTCPeerConnection !== 'undefined'
 const iceServers = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -77,31 +91,129 @@ function attachRemoteStream(): void {
   }
 }
 
+async function stopNativeCamera(): Promise<void> {
+  if (nativeCameraUnlisten) {
+    nativeCameraUnlisten()
+    nativeCameraUnlisten = null
+  }
+  nativeCameraImage = null
+  nativeCameraDrawing = false
+  if (nativeCameraActive) {
+    nativeCameraActive = false
+    await stopCamera().catch(() => undefined)
+  }
+}
+
+async function startNativeCamera(): Promise<MediaStream> {
+  const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true })
+  let info: CameraPreviewInfo
+  try {
+    info = await startCamera()
+  } catch (error) {
+    stopTracks(audioStream)
+    throw error
+  }
+  const canvas = cameraCanvas.value
+  if (!canvas) {
+    stopTracks(audioStream)
+    await stopCamera().catch(() => undefined)
+    throw new Error('canvas indisponible')
+  }
+  canvas.width = info.width
+  canvas.height = info.height
+  const context = canvas.getContext('2d')
+  if (!context) {
+    stopTracks(audioStream)
+    await stopCamera().catch(() => undefined)
+    throw new Error('canvas indisponible')
+  }
+  nativeCameraActive = true
+  const image = new Image()
+  nativeCameraImage = image
+  let resolveFirstFrame: (() => void) | null = null
+  const firstFrame = new Promise<void>((resolve) => {
+    resolveFirstFrame = resolve
+  })
+  try {
+    nativeCameraUnlisten = await onCameraFrame((frame) => {
+      if (nativeCameraImage !== image || nativeCameraDrawing) return
+      nativeCameraDrawing = true
+      image.onload = () => {
+        if (nativeCameraImage === image) {
+          context.drawImage(image, 0, 0, canvas.width, canvas.height)
+          resolveFirstFrame?.()
+          resolveFirstFrame = null
+        }
+        nativeCameraDrawing = false
+      }
+      image.onerror = () => {
+        nativeCameraDrawing = false
+      }
+      image.src = `data:image/jpeg;base64,${frame.data}`
+    })
+    await Promise.race([
+      firstFrame,
+      new Promise<never>((_, reject) =>
+        window.setTimeout(() => reject(new Error('délai caméra dépassé')), 5000)
+      )
+    ])
+    const canvasStream = canvas.captureStream(info.fps)
+    return new MediaStream([
+      ...canvasStream.getVideoTracks(),
+      ...audioStream.getAudioTracks()
+    ])
+  } catch (error) {
+    await stopNativeCamera()
+    stopTracks(audioStream)
+    throw error
+  }
+}
+
 async function activateSource(): Promise<void> {
   errorMessage.value = ''
   if (!navigator.mediaDevices) {
     errorMessage.value = t('live.webrtcUnavailable')
     return
   }
+  await stopSource()
+  if (source.value === 'screen') {
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+      localStream.value = stream
+      await nextTick()
+      attachPreview()
+    } catch {
+      errorMessage.value = t('live.screenError')
+    }
+    return
+  }
+  if (nativeCamera) {
+    try {
+      const stream = await startNativeCamera()
+      localStream.value = stream
+      await nextTick()
+      attachPreview()
+      return
+    } catch (error) {
+      console.warn('capture caméra native indisponible, repli sur getUserMedia', error)
+      await stopNativeCamera()
+    }
+  }
   try {
-    const stream =
-      source.value === 'screen'
-        ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
-        : await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-            audio: true
-          })
-    stopTracks(localStream.value)
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: true
+    })
     localStream.value = stream
     await nextTick()
     attachPreview()
   } catch {
-    errorMessage.value =
-      source.value === 'screen' ? t('live.screenError') : t('live.cameraError')
+    errorMessage.value = t('live.cameraError')
   }
 }
 
-function stopSource(): void {
+async function stopSource(): Promise<void> {
+  await stopNativeCamera()
   stopTracks(localStream.value)
   localStream.value = null
   if (preview.value) preview.value.srcObject = null
@@ -457,8 +569,7 @@ onUnmounted(() => {
   viewerPc?.close()
   viewerPc = null
   // Ne PAS appeler stopSession pour un spectateur (ça arrêterait le direct)
-  stopTracks(localStream.value)
-  localStream.value = null
+  void stopSource()
   remoteStream.value = null
 })
 </script>
@@ -540,6 +651,13 @@ onUnmounted(() => {
 
         <div class="live-stage q-mt-md">
           <video ref="preview" autoplay muted playsinline class="live-video"></video>
+          <canvas
+            ref="cameraCanvas"
+            class="camera-canvas"
+            width="640"
+            height="480"
+            aria-hidden="true"
+          ></canvas>
           <div v-if="!localStream" class="live-placeholder">
             <q-icon name="videocam_off" size="42px" />
             <span>{{ t('live.preview') }}</span>
@@ -735,6 +853,10 @@ onUnmounted(() => {
   width: 100%;
   max-height: 520px;
   background: #000;
+}
+
+.camera-canvas {
+  display: none;
 }
 
 .live-placeholder {
