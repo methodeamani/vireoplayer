@@ -73,6 +73,19 @@ export interface Favorite {
   addedAt: string
 }
 
+export interface VocalSession {
+  id: string
+  date: string
+  exercise: string
+  lowestMidi: number | null
+  highestMidi: number | null
+  averageCents: number
+  inTuneRatio: number | null
+  targetMidi: number | null
+  durationMs: number
+  samples: number
+}
+
 export interface FollowingUser {
   userId: string
   displayName: string

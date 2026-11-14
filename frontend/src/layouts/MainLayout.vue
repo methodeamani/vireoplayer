@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePlayerStore } from '@/stores/player'
@@ -15,11 +15,37 @@ const player = usePlayerStore()
 const tabs = useTabsStore()
 const { t } = useI18n()
 
-const navItems = [
+const playerItems = [
   { to: '/', key: 'nav.home', icon: 'home' },
   { to: '/player', key: 'nav.player', icon: 'play_circle' },
   { to: '/library', key: 'nav.library', icon: 'video_library' },
   { to: '/playlists', key: 'nav.playlists', icon: 'queue_music' },
+  { to: '/favorites', key: 'nav.favorites', icon: 'favorite' },
+  { to: '/recent', key: 'nav.recent', icon: 'history' }
+]
+
+const aiPrimaryItems = [
+  { to: '/ai/voice', key: 'nav.aiVoice', icon: 'mic' },
+  { to: '/ai/music', key: 'nav.aiMusic', icon: 'music_note' },
+  { to: '/ai/enhancement', key: 'nav.aiEnhancement', icon: 'auto_fix_high' },
+  { to: '/ai/recommendations', key: 'nav.aiRecommendations', icon: 'psychology' }
+]
+
+const aiSingingItems = [
+  { to: '/ai/singing/learn', key: 'nav.aiSingingLearn', icon: 'school' },
+  { to: '/ai/singing/practice', key: 'nav.aiSingingPractice', icon: 'music_video' },
+  { to: '/ai/singing/analyze', key: 'nav.aiSingingAnalyze', icon: 'analytics' }
+]
+
+const aiExtraItems = [
+  { to: '/ai/voice-changer', key: 'nav.aiVoiceChanger', icon: 'transform' },
+  { to: '/ai/singing-generator', key: 'nav.aiSingingGenerator', icon: 'smart_toy' },
+  { to: '/ai/karaoke', key: 'nav.aiKaraoke', icon: 'karaoke' },
+  { to: '/ai/vocal-remover', key: 'nav.aiVocalRemover', icon: 'layers' },
+  { to: '/ai/duet', key: 'nav.aiDuet', icon: 'duo' }
+]
+
+const serviceItems = [
   { to: '/streaming', key: 'nav.streaming', icon: 'podcasts' },
   { to: '/live', key: 'nav.live', icon: 'sensors' },
   { to: '/cast', key: 'nav.cast', icon: 'radio' },
@@ -28,18 +54,34 @@ const navItems = [
   { to: '/settings', key: 'nav.settings', icon: 'settings' }
 ]
 
+const aiExpanded = ref(true)
+
 const tabMeta: Record<string, { titleKey: string; icon: string; closable: boolean }> = {
   home: { titleKey: 'nav.home', icon: 'home', closable: false },
   player: { titleKey: 'nav.player', icon: 'play_circle', closable: true },
   library: { titleKey: 'nav.library', icon: 'video_library', closable: true },
   playlists: { titleKey: 'nav.playlists', icon: 'queue_music', closable: true },
+  favorites: { titleKey: 'nav.favorites', icon: 'favorite', closable: true },
+  recent: { titleKey: 'nav.recent', icon: 'history', closable: true },
   streaming: { titleKey: 'nav.streaming', icon: 'podcasts', closable: true },
   live: { titleKey: 'nav.live', icon: 'sensors', closable: true },
   cast: { titleKey: 'nav.cast', icon: 'radio', closable: true },
   following: { titleKey: 'nav.following', icon: 'group', closable: true },
   profile: { titleKey: 'nav.profile', icon: 'person', closable: true },
   settings: { titleKey: 'nav.settings', icon: 'settings', closable: true },
-  about: { titleKey: 'nav.about', icon: 'info', closable: true }
+  about: { titleKey: 'nav.about', icon: 'info', closable: true },
+  aiVoice: { titleKey: 'nav.aiVoice', icon: 'mic', closable: true },
+  aiMusic: { titleKey: 'nav.aiMusic', icon: 'music_note', closable: true },
+  aiEnhancement: { titleKey: 'nav.aiEnhancement', icon: 'auto_fix_high', closable: true },
+  aiRecommendations: { titleKey: 'nav.aiRecommendations', icon: 'psychology', closable: true },
+  aiSingingLearn: { titleKey: 'nav.aiSingingLearn', icon: 'school', closable: true },
+  aiSingingPractice: { titleKey: 'nav.aiSingingPractice', icon: 'music_video', closable: true },
+  aiSingingAnalyze: { titleKey: 'nav.aiSingingAnalyze', icon: 'analytics', closable: true },
+  aiVoiceChanger: { titleKey: 'nav.aiVoiceChanger', icon: 'transform', closable: true },
+  aiSingingGenerator: { titleKey: 'nav.aiSingingGenerator', icon: 'smart_toy', closable: true },
+  aiKaraoke: { titleKey: 'nav.aiKaraoke', icon: 'karaoke', closable: true },
+  aiVocalRemover: { titleKey: 'nav.aiVocalRemover', icon: 'layers', closable: true },
+  aiDuet: { titleKey: 'nav.aiDuet', icon: 'duo', closable: true }
 }
 
 tabs.initialize()
@@ -152,9 +194,68 @@ async function handleDrop(event: DragEvent): Promise<void> {
       </RouterLink>
 
       <nav class="nav-group">
-        <span class="nav-label">Navigation</span>
+        <span class="nav-label">{{ t('nav.playerSection') }}</span>
         <RouterLink
-          v-for="item in navItems"
+          v-for="item in playerItems"
+          :key="item.to"
+          :to="item.to"
+          class="nav-link"
+        >
+          <q-icon :name="item.icon" />
+          <span>{{ t(item.key) }}</span>
+        </RouterLink>
+      </nav>
+
+      <nav class="nav-group">
+        <button
+          type="button"
+          class="nav-link nav-toggle"
+          :class="{ open: aiExpanded }"
+          @click="aiExpanded = !aiExpanded"
+        >
+          <q-icon name="psychology" />
+          <span>{{ t('nav.aiFeatures') }}</span>
+          <q-icon name="expand_more" class="nav-toggle-chevron" />
+        </button>
+
+        <div v-show="aiExpanded" class="nav-sublist">
+          <RouterLink
+            v-for="item in aiPrimaryItems"
+            :key="item.to"
+            :to="item.to"
+            class="nav-link nav-link-indented"
+          >
+            <q-icon :name="item.icon" size="sm" />
+            <span>{{ t(item.key) }}</span>
+          </RouterLink>
+
+          <span class="nav-sublabel">{{ t('nav.aiSingingCoach') }}</span>
+          <RouterLink
+            v-for="item in aiSingingItems"
+            :key="item.to"
+            :to="item.to"
+            class="nav-link nav-link-deep"
+          >
+            <q-icon :name="item.icon" size="sm" />
+            <span>{{ t(item.key) }}</span>
+          </RouterLink>
+
+          <RouterLink
+            v-for="item in aiExtraItems"
+            :key="item.to"
+            :to="item.to"
+            class="nav-link nav-link-indented"
+          >
+            <q-icon :name="item.icon" size="sm" />
+            <span>{{ t(item.key) }}</span>
+          </RouterLink>
+        </div>
+      </nav>
+
+      <nav class="nav-group">
+        <span class="nav-label">{{ t('nav.services') }}</span>
+        <RouterLink
+          v-for="item in serviceItems"
           :key="item.to"
           :to="item.to"
           class="nav-link"

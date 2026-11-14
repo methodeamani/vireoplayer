@@ -9,6 +9,7 @@ const props = defineProps<{
   kind: MediaKind
   progress?: number
   favorite?: boolean
+  subtitle?: string
 }>()
 
 const emit = defineEmits<{ open: []; toggleFavorite: [] }>()
@@ -45,7 +46,7 @@ const kindLabel = computed(() => {
     </div>
     <div>
       <div class="media-title">{{ title }}</div>
-      <div class="media-path">{{ path }}</div>
+      <div class="media-path">{{ subtitle ?? path }}</div>
     </div>
     <div v-if="progress !== undefined && progress > 0" class="progress-line">
       <span :style="{ width: `${Math.min(100, progress * 100)}%` }" />

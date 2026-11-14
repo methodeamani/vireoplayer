@@ -32,6 +32,8 @@
 - [x] Scan non bloquant (thread d’arrière-plan + événements de progression).
 - [x] Recherche, filtres, tri (titre, modification, taille, date d’ajout).
 - [x] Reprise automatique et favoris.
+- [x] Page « Favoris » avec lecture en file et retrait.
+- [x] Historique de lecture, page « Récemment joués » et effacement.
 - [x] Migration de base (versionnement du schéma SQLite).
 
 ## Phase 4 — Streaming et IPTV
@@ -46,8 +48,9 @@
 - [ ] **Interface de recherche et de découverte multi-plateforme**.
 
 ## Phase 4.5 — Diffusion live et radio (VireoLive / VireoCast)
-- [x] Entrées de navigation « VireoLive » et « VireoCast » sous Streaming.
+- [x] Entrées de navigation « VireoLive » et « VireoCast » dans la section « Services ».
 - [x] **VireoLive** : capture micro, webcam et partage d’écran.
+- [x] **VireoLive** : repli de capture webcam native Linux via `ffmpeg` (v4l2 → JPEG → canvas).
 - [x] **VireoLive** : prévisualisation, session signée et page spectateur.
 - [ ] **VireoLive** : lien/QR de session.
 - [x] **VireoLive** : transport temps réel WebRTC et signalisation signée.
@@ -93,3 +96,16 @@
 - [ ] **Héritage du réseau P2R** : Le réseau pair-à-pair créé en Phase 7 prolifie la distribution décentralisée, permettant aux utilisateurs de partager leur bibliothèque directement sans intermédiaire
 - [x] Conformité RGPD et politiques de confidentialité.
 - [x] Packaging multi-plateforme (Windows, macOS, Linux).
+
+## Phase 9 — Studio IA (voix, musique et chant)
+- [x] Menu « Studio IA » avec sections Lecteur, Studio IA et Services.
+- [x] Pages et onglets des dix modules : AI Voice, AI Music, Amélioration audio IA, Recommandations IA, Coach de chant IA, Changeur de voix IA, Générateur de chant IA, Karaoké IA, Séparateur vocal IA et Duo IA.
+- [x] **Coach de chant IA** : trois espaces (Apprendre à chanter, S'entraîner sur une chanson, Analyser ma voix) et dix exercices.
+- [x] Détection de hauteur en temps réel et retour vocal via microphone (Web Audio API).
+- [x] Métronome et exercices rythmiques interactifs.
+- [ ] Suivi des progrès et historique des sessions d'entraînement.
+- [ ] Synthèse vocale et transformation de voix.
+- [ ] Génération musicale et génération de voix chantées.
+- [ ] Séparation voix/instrumental et karaoké avec paroles synchronisées.
+- [ ] Recommandations IA et sous-titres automatiques.
+- [ ] Duo IA avec une voix de synthèse.
