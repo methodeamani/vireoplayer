@@ -1,5 +1,7 @@
+pub mod backup;
 pub mod camera;
 pub mod cast;
+pub mod cloud;
 pub mod diagnostics;
 pub mod equalizer;
 pub mod favorites;

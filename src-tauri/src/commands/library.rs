@@ -3,8 +3,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::{AppError, AppResult};
 use crate::library::{
-    is_hidden_or_resource_fork, is_media_file, media_kind, normalize_root, LibraryItem, LibraryRoot,
-    ScanError, ScanFinished, ScanProgress,
+    is_hidden_or_resource_fork, is_media_file, media_kind, normalize_root, LibraryItem,
+    LibraryRoot, ScanError, ScanFinished, ScanProgress,
 };
 use crate::state::AppState;
 
@@ -87,7 +87,9 @@ pub struct MediaFileInfo {
 pub fn scan_directory_for_media(path: String) -> AppResult<Vec<MediaFileInfo>> {
     let root = PathBuf::from(&path);
     if !root.exists() || !root.is_dir() {
-        return Err(AppError::Validation("le chemin n'est pas un dossier valide".to_string()));
+        return Err(AppError::Validation(
+            "le chemin n'est pas un dossier valide".to_string(),
+        ));
     }
     let mut results = Vec::new();
     scan_dir_recursive(&root, &mut results)?;

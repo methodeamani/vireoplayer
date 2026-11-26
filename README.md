@@ -6,7 +6,7 @@ Vireo est un projet **donationware** : toutes les fonctions essentielles restent
 
 ## État du projet
 
-Version de développement : **0.1.17**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519, le réseau P2R local, les favoris et l'historique de lecture sont opérationnels. Le menu est organisé en trois sections : **Lecteur**, **Studio IA** et **Services**. Le Studio IA (chant, voix, génération musicale) est structuré en pages et onglets ; le Coach de chant IA dispose d'un accordeur de hauteur en temps réel et d'un métronome, les autres traitements audio/IA restent à implémenter. La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
+Version de développement : **0.1.17**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519, le réseau P2R local, les favoris, l'historique de lecture et la sauvegarde chiffrée (locale, réseau local et cloud) sont opérationnels. Le menu est organisé en trois sections : **Lecteur**, **Studio IA** et **Services**. Le Studio IA (chant, voix, génération musicale) est structuré en pages et onglets ; le Coach de chant IA dispose d'un accordeur de hauteur en temps réel et d'un métronome, les autres traitements audio/IA restent à implémenter. La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
 
 La cible Android est initialisée (`src-tauri/gen/android`) et l'application peut y être lancée. La lecture audio/vidéo Android reste toutefois expérimentale : elle nécessite encore l'intégration du SDK libVLC Android (bibliothèques natives, plugins et surface `AWindow`). La sortie vidéo native Android est donc signalée comme non prise en charge pour l'instant.
 
@@ -95,6 +95,7 @@ Le Coach de chant IA inclut un accordeur de hauteur en temps réel : détection 
 - **Abonnements** : suivi des profils et pages partagées via le P2R.
 - **Profil** : identité Ed25519 et préférences.
 - **Paramètres** : langue, apparence, audio et confidentialité.
+- **Sauvegarde** (dans Paramètres) : export/import local chiffré, transfert sur le réseau local et connecteurs cloud (WebDAV, S3, dossier local).
 
 ## Plan de développement
 
@@ -226,11 +227,14 @@ cd native/libvlc_bridge && cargo test
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Sauvegarde et restauration](docs/backup.md)
 - [Développement](docs/development.md)
 - [Roadmap](docs/roadmap.md)
 - [Licences](docs/licensing.md)
 - [Décisions techniques](docs/decisions/)
+- [Contribuer](CONTRIBUTING.md)
+- [Contribuer à la documentation](docs/contributing-docs.md)
 
 ## Licence
 
-La licence du logiciel n'est pas encore arrêtée. Voir [docs/licensing.md](docs/licensing.md). Les dépendances tierces conservent leurs licences respectives.
+Vireo est distribué sous **GNU General Public License v3.0 or later** (GPL-3.0-or-later). Voir [LICENSE](LICENSE). Les dépendances tierces conservent leurs licences respectives (voir [docs/licensing.md](docs/licensing.md)).

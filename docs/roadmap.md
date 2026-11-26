@@ -109,3 +109,16 @@
 - [ ] Séparation voix/instrumental et karaoké avec paroles synchronisées.
 - [ ] Recommandations IA et sous-titres automatiques.
 - [ ] Duo IA avec une voix de synthèse.
+
+## Phase 10 — Sauvegarde et restauration
+- [x] Export/import local chiffré (`.vireo-backup`, ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256).
+- [x] Identité Ed25519 et clé privée incluses dans la sauvegarde.
+- [x] Transfert du backup chiffré sur le réseau local (P2R signé, blocs de 32 Kio, max 256 Mio).
+- [x] Connecteur cloud WebDAV.
+- [x] Connecteur cloud S3 (signature AWS SigV4, adressage path-style, clé fixe).
+- [x] Connecteur dossier local.
+- [x] Identifiants cloud chiffrés au repos (schéma SQLite v8).
+- [x] Documentation du format et des trois phases ([backup.md](backup.md), ADR 0002).
+- [ ] Transfert LAN entre deux appareils déjà restaurés sur le même compte (séparer `peer_id` de `user_id`).
+- [ ] Sauvegardes versionnées / multiples par destination.
+- [ ] Validation réseau du transfert LAN entre deux machines.

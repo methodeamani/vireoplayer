@@ -54,7 +54,7 @@ impl PageVisibility {
     }
 }
 
-#[derive(serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UserPage {
     pub id: String,
@@ -74,7 +74,7 @@ pub struct UserPage {
     pub is_public: bool,
 }
 
-#[derive(serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageStats {
     pub likes: i64,
@@ -88,7 +88,7 @@ pub struct PageStats {
     pub is_owner: bool,
 }
 
-#[derive(serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PageComment {
     pub id: String,

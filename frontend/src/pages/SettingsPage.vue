@@ -1,18 +1,78 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Notify } from 'quasar'
 import { useSettingsStore } from '@/stores/settings'
 import { useEqualizer } from '@/composables/useEqualizer'
-import type { EqualizerPreset } from '@/types'
+import {
+  downloadBackup,
+  uploadBackup,
+  shareBackupStart,
+  shareBackupStop,
+  pullRemoteBackup,
+  type BackupShareStatus
+} from '@/services/backup'
+import { peerService } from '@/services/peers'
+import {
+  cloudConfigure,
+  cloudGetConfig,
+  cloudTestConnection,
+  cloudUploadBackup,
+  cloudDownloadBackup,
+  cloudListBackups,
+  cloudClear,
+  type CloudDestination,
+  type CloudBackupInfo
+} from '@/services/cloud'
+import type { EqualizerPreset, PeerInfo } from '@/types'
 
 const store = useSettingsStore()
 const appSettings = store.settings
 const { t } = useI18n()
 const { player, presets, setEnabled, setPreset } = useEqualizer()
 
+const backupPassword = ref('')
+const importPassword = ref('')
+const importFile = ref<File | null>(null)
+const lanPassword = ref('')
+const pullPassword = ref('')
+const selectedPeer = ref<string | null>(null)
+const peers = ref<PeerInfo[]>([])
+const exportLoading = ref(false)
+const importLoading = ref(false)
+const shareLoading = ref(false)
+const pullLoading = ref(false)
+const shareStatus = ref<BackupShareStatus | null>(null)
+
+const cloudProvider = ref<'webdav' | 's3' | 'local'>('webdav')
+const webdavUrl = ref('')
+const webdavUser = ref('')
+const webdavPass = ref('')
+const s3Endpoint = ref('')
+const s3Bucket = ref('')
+const s3Region = ref('')
+const s3AccessKey = ref('')
+const s3SecretKey = ref('')
+const localPath = ref('')
+const cloudPassword = ref('')
+const cloudBackups = ref<CloudBackupInfo[]>([])
+const cloudConfigured = ref(false)
+const cloudLoading = ref(false)
+
+const peerOptions = computed(() =>
+  peers.value.map((p) => ({ label: p.displayName, value: p.peerId }))
+)
+
+const cloudProviderOptions = computed(() => [
+  { label: 'WebDAV', value: 'webdav' },
+  { label: 'S3', value: 's3' },
+  { label: t('cloud.providerLocal'), value: 'local' }
+])
+
 onMounted(() => {
   if (!store.loaded) void store.load()
+  void refreshPeers()
+  void loadCloudConfig()
 })
 
 async function save(): Promise<void> {
@@ -35,6 +95,245 @@ function onEqualizerEnabled(value: boolean): void {
 
 function onEqualizerPreset(value: EqualizerPreset | null): void {
   if (value) void setPreset(value)
+}
+
+async function handleExport(): Promise<void> {
+  if (!backupPassword.value.trim()) {
+    Notify.create({ message: t('backup.passwordRequired'), color: 'negative' })
+    return
+  }
+  exportLoading.value = true
+  try {
+    await downloadBackup(backupPassword.value)
+    Notify.create({ message: t('backup.exportSuccess'), color: 'positive' })
+    backupPassword.value = ''
+  } catch (error) {
+    Notify.create({ message: `${t('backup.exportError')}: ${error}`, color: 'negative' })
+  } finally {
+    exportLoading.value = false
+  }
+}
+
+function onFileSelected(event: Event): void {
+  const target = event.target as HTMLInputElement
+  if (target.files && target.files[0]) {
+    importFile.value = target.files[0]
+  }
+}
+
+async function handleImport(): Promise<void> {
+  if (!importPassword.value.trim()) {
+    Notify.create({ message: t('backup.passwordRequired'), color: 'negative' })
+    return
+  }
+  if (!importFile.value) {
+    Notify.create({ message: t('backup.fileRequired'), color: 'negative' })
+    return
+  }
+  importLoading.value = true
+  try {
+    await uploadBackup(importPassword.value, importFile.value)
+    Notify.create({ message: t('backup.importSuccess'), color: 'positive' })
+    importPassword.value = ''
+    importFile.value = null
+    // Recharger les données après import
+    await store.load()
+  } catch (error) {
+    Notify.create({ message: `${t('backup.importError')}: ${error}`, color: 'negative' })
+  } finally {
+    importLoading.value = false
+  }
+}
+
+async function refreshPeers(): Promise<void> {
+  try {
+    peers.value = await peerService.list()
+  } catch {
+    peers.value = []
+  }
+}
+
+async function handleShareStart(): Promise<void> {
+  if (!lanPassword.value.trim()) {
+    Notify.create({ message: t('backup.passwordRequired'), color: 'negative' })
+    return
+  }
+  shareLoading.value = true
+  try {
+    const size = await shareBackupStart(lanPassword.value)
+    shareStatus.value = { active: true, size }
+    Notify.create({ message: t('backup.startShare'), color: 'positive' })
+    lanPassword.value = ''
+  } catch (error) {
+    Notify.create({ message: `${t('backup.exportError')}: ${error}`, color: 'negative' })
+  } finally {
+    shareLoading.value = false
+  }
+}
+
+async function handleShareStop(): Promise<void> {
+  shareLoading.value = true
+  try {
+    await shareBackupStop()
+    shareStatus.value = null
+    Notify.create({ message: t('backup.stopShare'), color: 'info' })
+  } catch (error) {
+    Notify.create({ message: `${t('backup.exportError')}: ${error}`, color: 'negative' })
+  } finally {
+    shareLoading.value = false
+  }
+}
+
+async function handlePull(): Promise<void> {
+  if (!selectedPeer.value) {
+    Notify.create({ message: t('backup.peer'), color: 'negative' })
+    return
+  }
+  if (!pullPassword.value.trim()) {
+    Notify.create({ message: t('backup.passwordRequired'), color: 'negative' })
+    return
+  }
+  pullLoading.value = true
+  try {
+    await pullRemoteBackup(selectedPeer.value, pullPassword.value)
+    Notify.create({ message: t('backup.importSuccess'), color: 'positive' })
+    pullPassword.value = ''
+    selectedPeer.value = null
+    await store.load()
+  } catch (error) {
+    Notify.create({ message: `${t('backup.importError')}: ${error}`, color: 'negative' })
+  } finally {
+    pullLoading.value = false
+  }
+}
+
+function buildCloudDestination(): CloudDestination {
+  if (cloudProvider.value === 'webdav') {
+    return {
+      provider: 'webdav',
+      url: webdavUrl.value.trim(),
+      username: webdavUser.value.trim(),
+      password: webdavPass.value
+    }
+  }
+  if (cloudProvider.value === 's3') {
+    return {
+      provider: 's3',
+      endpoint: s3Endpoint.value.trim(),
+      bucket: s3Bucket.value.trim(),
+      region: s3Region.value.trim(),
+      accessKey: s3AccessKey.value.trim(),
+      secretKey: s3SecretKey.value
+    }
+  }
+  return { provider: 'local', path: localPath.value.trim() }
+}
+
+function cloudFieldsValid(): boolean {
+  if (cloudProvider.value === 'webdav') return !!webdavUrl.value.trim()
+  if (cloudProvider.value === 's3') {
+    return !!(s3Endpoint.value.trim() && s3Bucket.value.trim() && s3AccessKey.value.trim() && s3SecretKey.value.trim())
+  }
+  return !!localPath.value.trim()
+}
+
+async function loadCloudConfig(): Promise<void> {
+  try {
+    const config = await cloudGetConfig()
+    cloudConfigured.value = !!config
+    if (config) cloudProvider.value = config.provider
+  } catch {
+    cloudConfigured.value = false
+  }
+}
+
+async function handleCloudConfigure(): Promise<void> {
+  if (!cloudFieldsValid()) {
+    Notify.create({ message: t('cloud.fieldsRequired'), color: 'negative' })
+    return
+  }
+  cloudLoading.value = true
+  try {
+    await cloudConfigure(buildCloudDestination())
+    cloudConfigured.value = true
+    Notify.create({ message: t('cloud.configureSuccess'), color: 'positive' })
+  } catch (error) {
+    Notify.create({ message: `${t('cloud.error')}: ${error}`, color: 'negative' })
+  } finally {
+    cloudLoading.value = false
+  }
+}
+
+async function handleCloudTest(): Promise<void> {
+  cloudLoading.value = true
+  try {
+    await cloudTestConnection()
+    Notify.create({ message: t('cloud.testSuccess'), color: 'positive' })
+  } catch (error) {
+    Notify.create({ message: `${t('cloud.error')}: ${error}`, color: 'negative' })
+  } finally {
+    cloudLoading.value = false
+  }
+}
+
+async function handleCloudUpload(): Promise<void> {
+  if (!cloudPassword.value.trim()) {
+    Notify.create({ message: t('backup.passwordRequired'), color: 'negative' })
+    return
+  }
+  cloudLoading.value = true
+  try {
+    await cloudUploadBackup(cloudPassword.value)
+    Notify.create({ message: t('cloud.uploadSuccess'), color: 'positive' })
+    cloudPassword.value = ''
+  } catch (error) {
+    Notify.create({ message: `${t('cloud.error')}: ${error}`, color: 'negative' })
+  } finally {
+    cloudLoading.value = false
+  }
+}
+
+async function handleCloudDownload(): Promise<void> {
+  if (!cloudPassword.value.trim()) {
+    Notify.create({ message: t('backup.passwordRequired'), color: 'negative' })
+    return
+  }
+  cloudLoading.value = true
+  try {
+    await cloudDownloadBackup(cloudPassword.value)
+    Notify.create({ message: t('backup.importSuccess'), color: 'positive' })
+    cloudPassword.value = ''
+    await store.load()
+  } catch (error) {
+    Notify.create({ message: `${t('cloud.error')}: ${error}`, color: 'negative' })
+  } finally {
+    cloudLoading.value = false
+  }
+}
+
+async function handleCloudList(): Promise<void> {
+  cloudLoading.value = true
+  try {
+    cloudBackups.value = await cloudListBackups()
+  } catch (error) {
+    Notify.create({ message: `${t('cloud.error')}: ${error}`, color: 'negative' })
+  } finally {
+    cloudLoading.value = false
+  }
+}
+
+async function handleCloudClear(): Promise<void> {
+  cloudLoading.value = true
+  try {
+    await cloudClear()
+    cloudConfigured.value = false
+    cloudBackups.value = []
+    Notify.create({ message: t('cloud.cleared'), color: 'info' })
+  } catch (error) {
+    Notify.create({ message: `${t('cloud.error')}: ${error}`, color: 'negative' })
+  } finally {
+    cloudLoading.value = false
+  }
 }
 </script>
 
@@ -199,6 +498,191 @@ function onEqualizerPreset(value: EqualizerPreset | null): void {
           </div>
           <q-toggle v-model="appSettings.sharePlaylists" color="primary" />
         </div>
+      </section>
+
+      <section class="panel settings-section">
+        <h3><q-icon name="backup" /> {{ t('backup.title') }}</h3>
+        <p class="legal">{{ t('backup.description') }}</p>
+        <div class="backup-actions">
+          <div class="backup-card">
+            <h4>{{ t('backup.export') }}</h4>
+            <p class="legal">{{ t('backup.exportHint') }}</p>
+            <div class="field-row">
+              <q-input
+                v-model="backupPassword"
+                type="password"
+                :label="t('backup.password')"
+                :placeholder="t('backup.passwordPlaceholder')"
+                dense
+                counter
+                maxlength="128"
+              />
+            </div>
+            <q-btn
+              :label="t('backup.export')"
+              color="primary"
+              icon="download"
+              :loading="exportLoading"
+              @click="handleExport"
+              class="q-mt-sm"
+            />
+          </div>
+          <div class="backup-card">
+            <h4>{{ t('backup.import') }}</h4>
+            <p class="legal">{{ t('backup.importHint') }}</p>
+            <div class="field-row">
+              <q-input
+                v-model="importPassword"
+                type="password"
+                :label="t('backup.password')"
+                :placeholder="t('backup.passwordPlaceholder')"
+                dense
+                counter
+                maxlength="128"
+              />
+            </div>
+            <div class="field-row">
+              <input
+                type="file"
+                accept=".vireo-backup"
+                @change="onFileSelected"
+                class="file-input"
+              />
+              <span v-if="importFile" class="file-name">{{ importFile.name }}</span>
+            </div>
+            <q-btn
+              :label="t('backup.import')"
+              color="secondary"
+              icon="upload"
+              :loading="importLoading"
+              @click="handleImport"
+              class="q-mt-sm"
+            />
+          </div>
+          <div class="backup-card">
+            <h4>{{ t('backup.share') }}</h4>
+            <p class="legal">{{ t('backup.shareHint') }}</p>
+            <div class="field-row">
+              <q-input
+                v-model="lanPassword"
+                type="password"
+                :label="t('backup.password')"
+                :placeholder="t('backup.passwordPlaceholder')"
+                dense
+                counter
+                maxlength="128"
+              />
+            </div>
+            <div class="field-row" v-if="shareStatus">
+              <span>{{ t('backup.shareStatus') }}: {{ shareStatus.active ? t('backup.active') : t('backup.inactive') }}</span>
+            </div>
+            <q-btn
+              :label="shareStatus?.active ? t('backup.stopShare') : t('backup.startShare')"
+              color="primary"
+              icon="router"
+              :loading="shareLoading"
+              @click="shareStatus?.active ? handleShareStop() : handleShareStart()"
+              class="q-mt-sm"
+            />
+          </div>
+          <div class="backup-card">
+            <h4>{{ t('backup.pull') }}</h4>
+            <p class="legal">{{ t('backup.pullHint') }}</p>
+            <div class="field-row">
+              <q-select
+                v-model="selectedPeer"
+                :label="t('backup.peer')"
+                :options="peerOptions"
+                dense
+                emit-value
+                map-options
+              />
+            </div>
+            <div class="field-row">
+              <q-input
+                v-model="pullPassword"
+                type="password"
+                :label="t('backup.password')"
+                :placeholder="t('backup.passwordPlaceholder')"
+                dense
+                counter
+                maxlength="128"
+              />
+            </div>
+            <q-btn
+              :label="t('backup.pull')"
+              color="secondary"
+              icon="router"
+              :loading="pullLoading"
+              :disable="!selectedPeer || !pullPassword.trim()"
+              @click="handlePull"
+              class="q-mt-sm"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel settings-section">
+        <h3><q-icon name="cloud" /> {{ t('cloud.title') }}</h3>
+        <p class="legal">{{ t('cloud.description') }}</p>
+        <div class="field-row">
+          <q-select
+            v-model="cloudProvider"
+            :label="t('cloud.provider')"
+            :options="cloudProviderOptions"
+            dense
+            emit-value
+            map-options
+          />
+        </div>
+        <template v-if="cloudProvider === 'webdav'">
+          <div class="field-row">
+            <q-input v-model="webdavUrl" :label="t('cloud.url')" placeholder="https://cloud.example.com/dav/backup.vireo-backup" dense />
+          </div>
+          <div class="field-row">
+            <q-input v-model="webdavUser" :label="t('cloud.username')" dense />
+            <q-input v-model="webdavPass" type="password" :label="t('backup.password')" dense />
+          </div>
+        </template>
+        <template v-else-if="cloudProvider === 's3'">
+          <div class="field-row">
+            <q-input v-model="s3Endpoint" :label="t('cloud.endpoint')" placeholder="https://s3.example.com" dense />
+            <q-input v-model="s3Bucket" :label="t('cloud.bucket')" dense />
+          </div>
+          <div class="field-row">
+            <q-input v-model="s3Region" :label="t('cloud.region')" dense />
+            <q-input v-model="s3AccessKey" :label="t('cloud.accessKey')" dense />
+            <q-input v-model="s3SecretKey" type="password" :label="t('cloud.secretKey')" dense />
+          </div>
+          <p class="legal">{{ t('cloud.s3Note') }}</p>
+        </template>
+        <template v-else>
+          <div class="field-row">
+            <q-input v-model="localPath" :label="t('cloud.path')" placeholder="/chemin/vers/backups" dense />
+          </div>
+        </template>
+        <div class="field-row q-mt-sm">
+          <q-btn :label="t('cloud.configure')" color="primary" icon="save" :loading="cloudLoading" @click="handleCloudConfigure" />
+          <q-btn :label="t('cloud.test')" color="info" icon="cloud_done" :loading="cloudLoading" @click="handleCloudTest" :disable="!cloudConfigured" />
+        </div>
+        <template v-if="cloudConfigured">
+          <p class="legal">{{ t('cloud.configured') }}</p>
+          <div class="field-row">
+            <q-input v-model="cloudPassword" type="password" :label="t('backup.password')" :placeholder="t('backup.passwordPlaceholder')" dense counter maxlength="128" />
+          </div>
+          <div class="field-row">
+            <q-btn :label="t('cloud.upload')" color="primary" icon="cloud_upload" :loading="cloudLoading" :disable="!cloudPassword.trim()" @click="handleCloudUpload" />
+            <q-btn :label="t('cloud.download')" color="secondary" icon="cloud_download" :loading="cloudLoading" :disable="!cloudPassword.trim()" @click="handleCloudDownload" />
+            <q-btn :label="t('cloud.list')" color="info" icon="list" :loading="cloudLoading" @click="handleCloudList" />
+            <q-btn :label="t('cloud.clear')" color="negative" icon="delete" :loading="cloudLoading" @click="handleCloudClear" />
+          </div>
+          <div v-if="cloudBackups.length" class="cloud-backups">
+            <div v-for="backup in cloudBackups" :key="backup.name" class="cloud-backup-row">
+              <span>{{ backup.name }}</span>
+              <span>{{ (backup.size / 1024).toFixed(1) }} Ko · {{ backup.updatedAt }}</span>
+            </div>
+          </div>
+        </template>
       </section>
     </div>
   </div>

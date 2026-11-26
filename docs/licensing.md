@@ -2,7 +2,9 @@
 
 ## Statut
 
-La licence de Vireo n'est pas encore arrêtée. Le modèle donationware est compatible avec une licence open source ou avec un freeware propriétaire. La décision doit être prise avant la première distribution publique.
+Vireo est distribué sous **GNU General Public License v3.0 or later** (GPL-3.0-or-later), voir le fichier [LICENSE](../LICENSE). Le modèle donationware est compatible avec cette licence : le code reste ouvert et redistribuable, et les dons financent le développement sans réserver de fonctionnalité.
+
+Les contributions (code, documentation, traductions) sont acceptées sous cette même licence ; voir [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Composants à auditer
 

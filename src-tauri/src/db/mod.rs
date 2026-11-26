@@ -18,7 +18,21 @@ use crate::settings::AppSettings;
 use crate::sharing::SharedPage;
 use crate::streaming::StreamSource;
 
-const SCHEMA_VERSION: i32 = 7;
+const SCHEMA_VERSION: i32 = 8;
+
+/// Ligne de configuration d'une destination de sauvegarde cloud.
+#[derive(Debug, Clone)]
+pub struct CloudProviderRow {
+    pub id: String,
+    pub provider: String,
+    pub endpoint: String,
+    pub bucket: String,
+    pub path: String,
+    pub region: String,
+    pub credentials_encrypted: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS settings (
@@ -313,12 +327,112 @@ impl Database {
                 CREATE INDEX IF NOT EXISTS idx_remote_pages_seen ON remote_pages(last_seen_at DESC);",
             )?;
         }
+        if version < 8 {
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS cloud_providers (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    provider TEXT NOT NULL DEFAULT 'webdav',
+                    endpoint TEXT NOT NULL DEFAULT '',
+                    bucket TEXT NOT NULL DEFAULT '',
+                    path TEXT NOT NULL DEFAULT '',
+                    region TEXT NOT NULL DEFAULT '',
+                    credentials_encrypted TEXT NOT NULL DEFAULT '',
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );",
+            )?;
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
         Ok(())
     }
 
-    fn lock(&self) -> AppResult<MutexGuard<'_, Connection>> {
+    pub fn cloud_providers_list(&self) -> AppResult<Vec<CloudProviderRow>> {
+        let connection = self.lock()?;
+        let mut statement = connection.prepare(
+            "SELECT id, provider, endpoint, bucket, path, region, credentials_encrypted,
+                    created_at, updated_at FROM cloud_providers ORDER BY updated_at DESC",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok(CloudProviderRow {
+                id: row.get(0)?,
+                provider: row.get(1)?,
+                endpoint: row.get(2)?,
+                bucket: row.get(3)?,
+                path: row.get(4)?,
+                region: row.get(5)?,
+                credentials_encrypted: row.get(6)?,
+                created_at: row.get(7)?,
+                updated_at: row.get(8)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<CloudProviderRow>, _>>()?)
+    }
+
+    pub fn cloud_providers_get(&self, id: &str) -> AppResult<Option<CloudProviderRow>> {
+        let connection = self.lock()?;
+        let row = connection.query_row(
+            "SELECT id, provider, endpoint, bucket, path, region, credentials_encrypted,
+                    created_at, updated_at FROM cloud_providers WHERE id = ?1",
+            [id],
+            |row| {
+                Ok(CloudProviderRow {
+                    id: row.get(0)?,
+                    provider: row.get(1)?,
+                    endpoint: row.get(2)?,
+                    bucket: row.get(3)?,
+                    path: row.get(4)?,
+                    region: row.get(5)?,
+                    credentials_encrypted: row.get(6)?,
+                    created_at: row.get(7)?,
+                    updated_at: row.get(8)?,
+                })
+            },
+        );
+        match row {
+            Ok(r) => Ok(Some(r)),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    pub fn cloud_providers_upsert(&self, row: &CloudProviderRow) -> AppResult<()> {
+        let connection = self.lock()?;
+        connection.execute(
+            "INSERT INTO cloud_providers (
+                id, provider, endpoint, bucket, path, region, credentials_encrypted,
+                created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+             ON CONFLICT(id) DO UPDATE SET
+                provider = excluded.provider,
+                endpoint = excluded.endpoint,
+                bucket = excluded.bucket,
+                path = excluded.path,
+                region = excluded.region,
+                credentials_encrypted = excluded.credentials_encrypted,
+                updated_at = excluded.updated_at",
+            params![
+                row.id,
+                row.provider,
+                row.endpoint,
+                row.bucket,
+                row.path,
+                row.region,
+                row.credentials_encrypted,
+                row.created_at,
+                row.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn cloud_providers_delete(&self, id: &str) -> AppResult<()> {
+        let connection = self.lock()?;
+        connection.execute("DELETE FROM cloud_providers WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub fn lock(&self) -> AppResult<MutexGuard<'_, Connection>> {
         self.connection.lock().map_err(|_| AppError::Lock)
     }
 

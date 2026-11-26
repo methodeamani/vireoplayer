@@ -234,9 +234,13 @@ mod tests {
         let mut data = vec![0x00, 0xFF, 0xD8, 0x11, 0x22, 0xFF, 0xD9];
         data.extend_from_slice(&[0xFF, 0xD8, 0x33, 0x44, 0xFF, 0xD9, 0xFF]);
         let mut frames = Vec::new();
-        read_frames(Cursor::new(data), || false, |frame| {
-            frames.push(frame.to_vec());
-        })
+        read_frames(
+            Cursor::new(data),
+            || false,
+            |frame| {
+                frames.push(frame.to_vec());
+            },
+        )
         .unwrap();
         assert_eq!(frames.len(), 2);
         assert_eq!(frames[0], vec![0xFF, 0xD8, 0x11, 0x22, 0xFF, 0xD9]);
@@ -248,10 +252,7 @@ mod tests {
         let data = vec![0xFF, 0xD8, 1, 2, 3, 0xFF, 0xD9];
         let mut frames = Vec::new();
         read_frames(
-            OneByte {
-                data,
-                position: 0,
-            },
+            OneByte { data, position: 0 },
             || false,
             |frame| frames.push(frame.to_vec()),
         )
@@ -262,8 +263,8 @@ mod tests {
     #[test]
     #[ignore]
     fn captures_real_camera_frames() {
-        let device = std::env::var("VIREO_CAMERA_DEVICE")
-            .unwrap_or_else(|_| DEFAULT_DEVICE.to_string());
+        let device =
+            std::env::var("VIREO_CAMERA_DEVICE").unwrap_or_else(|_| DEFAULT_DEVICE.to_string());
         if !std::path::Path::new(&device).exists() {
             return;
         }

@@ -338,7 +338,7 @@ pub struct StreamInfo {
 
 /// Source of a stream (local or remote).
 /// Source de diffusion (stream source), soit locale soit distante avec métadonnées.
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum StreamSource {
     /// Source locale par défaut
@@ -462,12 +462,7 @@ pub fn fetch_stream_metadata(url: &str) -> Result<StreamMetadata, String> {
         return Err("yt-dlp n'est pas installé sur ce système".to_string());
     }
     let output = Command::new("yt-dlp")
-        .args([
-            "--dump-single-json",
-            "--no-playlist",
-            "--no-warnings",
-            url,
-        ])
+        .args(["--dump-single-json", "--no-playlist", "--no-warnings", url])
         .output()
         .map_err(|error| format!("impossible d'exécuter yt-dlp : {error}"))?;
     if !output.status.success() {

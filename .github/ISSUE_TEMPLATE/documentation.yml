@@ -1,0 +1,51 @@
+name: Documentation
+description: Signaler une erreur, une page manquante, une traduction ou une amélioration de la documentation.
+title: "[docs] "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci d'aider la documentation ! Voir le guide [contributing-docs.md](https://github.com/methodeprog/vireo/blob/main/docs/contributing-docs.md).
+  - type: input
+    id: page
+    attributes:
+      label: Page ou fichier concerné
+      placeholder: "docs/backup.md, README.md, translations/fr.json..."
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type de problème
+      options:
+        - Information incorrecte
+        - Information obsolète
+        - Page manquante
+        - Typo / orthographe / typographie
+        - Traduction
+        - Lien cassé
+        - Amélioration de la clarté
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Que faut-il corriger et pourquoi ?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Proposition
+      description: Texte corrigé ou plan de la nouvelle page, si tu en as un.
+    validations:
+      required: false
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: Je souhaite proposer une pull request pour ce changement.
+          required: false

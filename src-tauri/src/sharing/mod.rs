@@ -279,9 +279,7 @@ impl SharedPlaylist {
             ));
         }
         if self.name.trim().is_empty() || self.name.chars().count() > 120 {
-            return Err(AppError::Validation(
-                "nom de playlist invalide".to_string(),
-            ));
+            return Err(AppError::Validation("nom de playlist invalide".to_string()));
         }
         if self.items.len() > MAX_PLAYLIST_ITEMS {
             return Err(AppError::Validation(format!(
@@ -295,9 +293,7 @@ impl SharedPlaylist {
                 ));
             }
             if item.kind.chars().count() > 32 {
-                return Err(AppError::Validation(
-                    "type de média invalide".to_string(),
-                ));
+                return Err(AppError::Validation("type de média invalide".to_string()));
             }
         }
         Ok(())
@@ -523,7 +519,8 @@ mod tests {
     fn roundtrips_playlist_offline_payload() {
         let playlist = sample_playlist();
         let encoded = encode_playlist_payload(&playlist).unwrap();
-        let decoded: SharedPlaylist = serde_json::from_slice(&URL_SAFE_NO_PAD.decode(encoded).unwrap()).unwrap();
+        let decoded: SharedPlaylist =
+            serde_json::from_slice(&URL_SAFE_NO_PAD.decode(encoded).unwrap()).unwrap();
         assert_eq!(decoded, playlist);
     }
 

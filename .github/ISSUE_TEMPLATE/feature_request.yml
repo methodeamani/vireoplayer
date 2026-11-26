@@ -1,0 +1,51 @@
+name: Demande de fonctionnalité
+description: Proposer une nouvelle fonctionnalité ou une amélioration.
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Décris d'abord le besoin. Une discussion avant le code évite du travail inutile.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problème / besoin
+      description: Quel problème cette fonctionnalité résout-elle ?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Solution proposée
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives envisagées
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Domaine
+      options:
+        - Lecteur
+        - Bibliothèque / playlists
+        - Streaming / IPTV
+        - VireoLive / VireoCast
+        - Réseau P2R
+        - Studio IA
+        - Sauvegarde / cloud
+        - Paramètres / interface
+        - Documentation
+        - Autre
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexte supplémentaire
+    validations:
+      required: false

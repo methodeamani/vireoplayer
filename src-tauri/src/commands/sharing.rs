@@ -47,12 +47,8 @@ pub fn create_playlist_share_link(
         .find(|playlist| playlist.id == playlist_id)
         .ok_or_else(|| AppError::NotFound(format!("playlist {playlist_id}")))?;
     let items = state.db.playlist_items(playlist_id)?;
-    let shared = SharedPlaylist::from_playlist(
-        &playlist,
-        &items,
-        &settings.user_id,
-        &settings.profile_name,
-    );
+    let shared =
+        SharedPlaylist::from_playlist(&playlist, &items, &settings.user_id, &settings.profile_name);
     build_playlist_share_link(&shared)
 }
 

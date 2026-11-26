@@ -1,5 +1,7 @@
-mod cast;
+mod backup;
 mod camera;
+mod cast;
+mod cloud;
 mod commands;
 mod db;
 mod equalizer;
@@ -33,8 +35,8 @@ use crate::state::AppState;
 fn configure_webkit_media(app: &tauri::App) {
     use webkit2gtk::glib::prelude::*;
     use webkit2gtk::{
-        DeviceInfoPermissionRequest, PermissionRequestExt, SettingsExt,
-        UserMediaPermissionRequest, WebViewExt,
+        DeviceInfoPermissionRequest, PermissionRequestExt, SettingsExt, UserMediaPermissionRequest,
+        WebViewExt,
     };
 
     let Some(window) = app.get_webview_window("main") else {
@@ -243,6 +245,19 @@ pub fn run() {
             commands::following::following_list,
             commands::following::following_add,
             commands::following::following_remove,
+            commands::backup::backup_export,
+            commands::backup::backup_import,
+            commands::backup::backup_share_start,
+            commands::backup::backup_share_stop,
+            commands::backup::backup_share_status,
+            commands::backup::pull_remote_backup,
+            commands::cloud::cloud_configure,
+            commands::cloud::cloud_get_config,
+            commands::cloud::cloud_test_connection,
+            commands::cloud::cloud_upload_backup,
+            commands::cloud::cloud_download_backup,
+            commands::cloud::cloud_list_backups,
+            commands::cloud::cloud_clear,
         ])
         .build(tauri::generate_context!())
         .expect("erreur au lancement de Vireo")

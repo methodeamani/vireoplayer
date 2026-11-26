@@ -45,9 +45,19 @@ Le socle actuel expose `attach_video_surface` et applique la surface à la fenê
 
 ## Données locales
 
-SQLite stocke les paramètres, playlists, historique, favoris, racines de bibliothèque, éléments indexés et sources réseau. Le fichier est placé dans le répertoire de données applicatives fourni par Tauri (`vireo.db`).
+SQLite stocke les paramètres, playlists, historique, favoris, racines de bibliothèque, éléments indexés, sources réseau et la configuration des connecteurs cloud. Le fichier est placé dans le répertoire de données applicatives fourni par Tauri (`vireo.sqlite3`).
 
 Les préférences exportables peuvent être sérialisées en JSON. Les playlists s'importent et s'exportent en M3U.
+
+## Sauvegarde et restauration
+
+Le module `backup.rs` sérialise les données dans `BackupData`, les chiffre avec un mot de passe utilisateur (ChaCha20-Poly1305, clé dérivée par PBKDF2-HMAC-SHA256) et produit un fichier `.vireo-backup` unique. Trois transports réutilisent ce même fichier :
+
+- **local** : export/import de fichier (commandes `backup_export` / `backup_import`) ;
+- **réseau local** : partage en mémoire du blob chiffré et récupération par blocs signés via le P2R (`peerstream`) ;
+- **cloud** : WebDAV, S3 (SigV4, path-style) ou dossier local, avec identifiants chiffrés au repos par la clé d'identité locale.
+
+Le mot de passe de sauvegarde n'est jamais stocké ni transmis. Le détail du format et des commandes est documenté dans [backup.md](backup.md).
 
 ## Moteur
 
@@ -65,4 +75,4 @@ Toutes les opérations sont sérialisées par un `Mutex`. Les handles FFI sont e
 - Les chemins et URL sont validés avant d'atteindre le moteur.
 - Les commandes Tauri sont limitées aux permissions déclarées dans `src-tauri/capabilities/default.json`.
 - Aucune commande shell n'est construite depuis une entrée utilisateur.
-- Aucune télémétrie, aucun compte, aucune collecte de bibliothèque.
+- Les sauvegardes sont chiffrées de bout en bout avec un mot de passe utilisateur ; les identifiants cloud sont chiffrés au repos ; aucune télémétrie, aucun compte, aucune collecte de bibliothèque.

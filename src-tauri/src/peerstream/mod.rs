@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, AtomicU16, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use socket2::{Domain, Protocol, Socket, Type};
 use tauri::{AppHandle, Manager};
@@ -30,6 +31,10 @@ const MAX_CLOCK_SKEW_SECONDS: i64 = 120;
 const MAX_COMMENT_CHARS: usize = 1000;
 const MAX_INTERACTION_COMMENTS: usize = 25;
 const MAX_LIVE_SIGNALS_PER_SESSION: usize = 256;
+/// Taille brute maximale d'un fragment de sauvegarde (base64 reste sous la limite de message).
+const BACKUP_CHUNK_BYTES: usize = 32 * 1024;
+/// Taille maximale acceptée pour une sauvegarde transférée sur le réseau local.
+const MAX_BACKUP_BYTES: u64 = 256 * 1024 * 1024;
 
 /// Session live active
 #[derive(Debug, Clone)]
@@ -906,6 +911,107 @@ impl PeerStreamManager {
         }
     }
 
+    /// Récupère le blob de sauvegarde chiffré partagé par un pair, fragment par fragment.
+    pub async fn fetch_backup(
+        &self,
+        identity: &UserIdentity,
+        owner_id: &str,
+    ) -> AppResult<Vec<u8>> {
+        let mut blob: Vec<u8> = Vec::new();
+        let mut offset: u64 = 0;
+        loop {
+            let request_id = Uuid::new_v4().to_string();
+            let mut request = PeerRequest::BackupPull {
+                request_id: request_id.clone(),
+                requester_id: identity.id.clone(),
+                requester_public_key: identity.public_key.clone(),
+                offset,
+                timestamp: chrono::Utc::now().timestamp(),
+                signature: String::new(),
+            };
+            let signature = identity.sign(request.canonical().as_bytes())?;
+            request.set_signature(signature);
+            let mut bytes = serde_json::to_vec(&request)?;
+            bytes.push(b'\n');
+
+            let (response, peer_public_key) = self.exchange(owner_id, bytes).await?;
+            match response {
+                PeerResponse::BackupChunk {
+                    request_id: response_id,
+                    offset: chunk_offset,
+                    total,
+                    data,
+                    server_public_key,
+                    signature,
+                } => {
+                    if response_id != request_id {
+                        return Err(AppError::Unsupported(
+                            "réponse de sauvegarde incohérente".to_string(),
+                        ));
+                    }
+                    if server_public_key != peer_public_key {
+                        return Err(AppError::Unsupported(
+                            "le pair a utilisé une autre clé publique".to_string(),
+                        ));
+                    }
+                    if total > MAX_BACKUP_BYTES {
+                        return Err(AppError::Validation(
+                            "sauvegarde distante trop volumineuse".to_string(),
+                        ));
+                    }
+                    let message = backup_chunk_message(&response_id, chunk_offset, total, &data);
+                    if !verify_signature(&server_public_key, message.as_bytes(), &signature) {
+                        return Err(AppError::Unsupported(
+                            "signature de sauvegarde invalide".to_string(),
+                        ));
+                    }
+                    if chunk_offset != offset {
+                        return Err(AppError::Unsupported(
+                            "fragment de sauvegarde désordonné".to_string(),
+                        ));
+                    }
+                    let chunk = base64::engine::general_purpose::STANDARD
+                        .decode(data.as_bytes())
+                        .map_err(|_| {
+                            AppError::Unsupported("fragment de sauvegarde invalide".to_string())
+                        })?;
+                    blob.extend_from_slice(&chunk);
+                    offset = offset.saturating_add(chunk.len() as u64);
+                    if blob.len() as u64 > MAX_BACKUP_BYTES {
+                        return Err(AppError::Validation(
+                            "sauvegarde distante trop volumineuse".to_string(),
+                        ));
+                    }
+                    if total == 0 || offset >= total {
+                        break;
+                    }
+                    if chunk.is_empty() {
+                        return Err(AppError::Unsupported(
+                            "transfert de sauvegarde interrompu".to_string(),
+                        ));
+                    }
+                }
+                PeerResponse::Error {
+                    request_id: response_id,
+                    message,
+                } => {
+                    if !response_id.is_empty() && response_id != request_id {
+                        return Err(AppError::Unsupported(
+                            "réponse de sauvegarde incohérente".to_string(),
+                        ));
+                    }
+                    return Err(AppError::NotFound(message));
+                }
+                _ => {
+                    return Err(AppError::Unsupported(
+                        "réponse de sauvegarde inattendue".to_string(),
+                    ))
+                }
+            }
+        }
+        Ok(blob)
+    }
+
     async fn exchange(
         &self,
         owner_id: &str,
@@ -1234,6 +1340,52 @@ fn live_signal_ack_message(request_id: &str) -> String {
     format!("vireo-live-signal-ack|{request_id}")
 }
 
+fn backup_chunk_message(request_id: &str, offset: u64, total: u64, data: &str) -> String {
+    format!("vireo-backup-chunk|{request_id}|{offset}|{total}|{data}")
+}
+
+fn serve_backup_chunk(
+    app: &AppHandle,
+    request_id: &str,
+    requester_id: &str,
+    offset: u64,
+) -> AppResult<PeerResponse> {
+    if requester_id.trim().is_empty() || requester_id.chars().count() > 128 {
+        return Err(AppError::Validation(
+            "identifiant de demandeur invalide".to_string(),
+        ));
+    }
+    let state = app.state::<AppState>();
+    let blob = state.share_backup().ok_or_else(|| {
+        AppError::NotFound("aucune sauvegarde partagée sur cet appareil".to_string())
+    })?;
+    let total = blob.len() as u64;
+    if total > MAX_BACKUP_BYTES {
+        return Err(AppError::Validation(
+            "sauvegarde partagée trop volumineuse".to_string(),
+        ));
+    }
+    if offset > total {
+        return Err(AppError::Validation(
+            "décalage de sauvegarde invalide".to_string(),
+        ));
+    }
+    let start = offset as usize;
+    let end = (start + BACKUP_CHUNK_BYTES).min(blob.len());
+    let data = base64::engine::general_purpose::STANDARD.encode(&blob[start..end]);
+    let identity = state.identity.get_identity();
+    let message = backup_chunk_message(request_id, offset, total, &data);
+    let signature = identity.sign(message.as_bytes())?;
+    Ok(PeerResponse::BackupChunk {
+        request_id: request_id.to_string(),
+        offset,
+        total,
+        data,
+        server_public_key: identity.public_key,
+        signature,
+    })
+}
+
 async fn serve_connection(app: AppHandle, stream: TcpStream, address: SocketAddr) -> AppResult<()> {
     let (reader, writer) = stream.into_split();
     let mut reader = BufReader::new(reader);
@@ -1541,6 +1693,47 @@ async fn serve_connection(app: AppHandle, stream: TcpStream, address: SocketAddr
                             message: error.to_string(),
                         },
                     },
+                    Err(error) => PeerResponse::Error {
+                        request_id: request_id.clone(),
+                        message: error.to_string(),
+                    },
+                }
+            }
+        }
+        PeerRequest::BackupPull {
+            request_id,
+            requester_id,
+            requester_public_key,
+            offset,
+            timestamp,
+            signature,
+        } => {
+            let now = chrono::Utc::now().timestamp();
+            let mut error = None;
+            if (now - timestamp).abs() > MAX_CLOCK_SKEW_SECONDS {
+                error = Some("horodatage de requête expiré".to_string());
+            } else if !verify_signature(
+                requester_public_key,
+                request.canonical().as_bytes(),
+                signature,
+            ) {
+                error = Some("signature de requête invalide".to_string());
+            } else if !app
+                .state::<AppState>()
+                .peer_manager
+                .accept_request_id(request_id)
+            {
+                error = Some("requête pair-à-pair déjà utilisée".to_string());
+            }
+
+            if let Some(message) = error {
+                PeerResponse::Error {
+                    request_id: request_id.clone(),
+                    message,
+                }
+            } else {
+                match serve_backup_chunk(&app, request_id, requester_id, *offset) {
+                    Ok(response) => response,
                     Err(error) => PeerResponse::Error {
                         request_id: request_id.clone(),
                         message: error.to_string(),
@@ -1973,6 +2166,14 @@ enum PeerRequest {
         timestamp: i64,
         signature: String,
     },
+    BackupPull {
+        request_id: String,
+        requester_id: String,
+        requester_public_key: String,
+        offset: u64,
+        timestamp: i64,
+        signature: String,
+    },
 }
 
 impl PeerRequest {
@@ -1991,6 +2192,9 @@ impl PeerRequest {
                 signature: slot, ..
             }
             | PeerRequest::LiveSignal {
+                signature: slot, ..
+            }
+            | PeerRequest::BackupPull {
                 signature: slot, ..
             } => *slot = signature,
         }
@@ -2067,6 +2271,16 @@ impl PeerRequest {
             } => format!(
                 "vireo-live-signal|{request_id}|{requester_id}|{requester_public_key}|{session_id}|{target_id}|{payload}|{timestamp}"
             ),
+            PeerRequest::BackupPull {
+                request_id,
+                requester_id,
+                requester_public_key,
+                offset,
+                timestamp,
+                ..
+            } => format!(
+                "vireo-backup-pull|{request_id}|{requester_id}|{requester_public_key}|{offset}|{timestamp}"
+            ),
         }
     }
 }
@@ -2108,6 +2322,14 @@ enum PeerResponse {
     },
     LiveSignalAck {
         request_id: String,
+        server_public_key: String,
+        signature: String,
+    },
+    BackupChunk {
+        request_id: String,
+        offset: u64,
+        total: u64,
+        data: String,
         server_public_key: String,
         signature: String,
     },
@@ -2512,5 +2734,32 @@ mod tests {
                 "public-key".to_string(),
             )
             .is_err());
+    }
+
+    #[test]
+    fn backup_pull_request_roundtrip_is_signed() {
+        let identity = IdentityManager::generate_identity("user-2");
+        let mut request = PeerRequest::BackupPull {
+            request_id: "request-backup".to_string(),
+            requester_id: "user-2".to_string(),
+            requester_public_key: identity.public_key.clone(),
+            offset: 4096,
+            timestamp: 1_700_000_000,
+            signature: String::new(),
+        };
+        let signature = identity.sign(request.canonical().as_bytes()).unwrap();
+        request.set_signature(signature.clone());
+        let json = serde_json::to_string(&request).unwrap();
+        assert!(json.contains("\"type\":\"backup_pull\""));
+        assert!(json.contains("\"requestId\":\"request-backup\""));
+        assert!(json.contains("\"offset\":4096"));
+        assert!(json.contains("\"requesterPublicKey\""));
+        let parsed: PeerRequest = serde_json::from_str(&json).unwrap();
+        assert!(verify_signature(
+            &identity.public_key,
+            parsed.canonical().as_bytes(),
+            &signature
+        ));
+        assert!(parsed.canonical().contains("|4096|"));
     }
 }

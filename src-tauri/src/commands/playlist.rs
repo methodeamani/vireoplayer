@@ -95,9 +95,11 @@ pub fn playlist_add_items(
         } else {
             title.to_string()
         };
-        added.push(state
-            .db
-            .playlist_add_item(playlist_id, &item.path, &title, &item.kind)?);
+        added.push(
+            state
+                .db
+                .playlist_add_item(playlist_id, &item.path, &title, &item.kind)?,
+        );
     }
     Ok(added)
 }
