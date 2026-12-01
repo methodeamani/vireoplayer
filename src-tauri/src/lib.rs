@@ -1,3 +1,4 @@
+mod ai;
 mod backup;
 mod camera;
 mod cast;
@@ -103,11 +104,12 @@ pub fn run() {
                 data_dir.join("vireo.sqlite3"),
                 Some(identity_key),
             )?;
-            let local_peer_id = database.ensure_local_user_id()?;
+            let user_id = database.ensure_local_user_id()?;
+            let local_peer_id = database.ensure_local_peer_id()?;
             let identity = match database.identity_get() {
-                Ok(Some(identity)) if identity.id == local_peer_id => identity,
+                Ok(Some(identity)) if identity.id == user_id => identity,
                 Ok(_) => {
-                    let identity = IdentityManager::generate_identity(&local_peer_id);
+                    let identity = IdentityManager::generate_identity(&user_id);
                     database.identity_replace(&identity)?;
                     identity
                 }
@@ -115,7 +117,7 @@ pub fn run() {
                     eprintln!(
                         "identité locale illisible ({error}) ; génération d'une nouvelle identité"
                     );
-                    let identity = IdentityManager::generate_identity(&local_peer_id);
+                    let identity = IdentityManager::generate_identity(&user_id);
                     database.identity_replace(&identity)?;
                     identity
                 }
@@ -153,6 +155,7 @@ pub fn run() {
             commands::media::set_subtitle_delay,
             commands::media::set_audio_track,
             commands::media::set_subtitle_track,
+            commands::media::subtitle_save_srt,
             commands::equalizer::equalizer_status,
             commands::equalizer::equalizer_set_enabled,
             commands::equalizer::equalizer_set_preset,
@@ -200,6 +203,7 @@ pub fn run() {
             commands::streaming::streaming_sources,
             commands::streaming::streaming_add_source,
             commands::streaming::streaming_remove_source,
+            commands::streaming::streaming_import_m3u,
             commands::streaming::streaming_platform,
             commands::streaming::streaming_ytdlp_status,
             commands::streaming::streaming_resolve,
@@ -258,6 +262,18 @@ pub fn run() {
             commands::cloud::cloud_download_backup,
             commands::cloud::cloud_list_backups,
             commands::cloud::cloud_clear,
+            commands::ai::ai_providers_list,
+            commands::ai::ai_provider_upsert,
+            commands::ai::ai_provider_delete,
+            commands::ai::ai_provider_test,
+            commands::ai::ai_transcribe_file,
+            commands::ai::ai_transcribe_pcm,
+            commands::ai::ai_tts_synthesize,
+            commands::ai::ai_llm_generate,
+            commands::ai::ai_llm_chat,
+            commands::ai::ai_separate,
+            commands::ai::ai_audio_transform,
+            commands::ai::ai_audio_read,
         ])
         .build(tauri::generate_context!())
         .expect("erreur au lancement de Vireo")

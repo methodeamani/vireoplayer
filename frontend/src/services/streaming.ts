@@ -1,5 +1,6 @@
 import type {
   StreamInfo,
+  StreamM3uEntry,
   StreamMetadata,
   StreamPlatformInfo,
   StreamSource,
@@ -72,5 +73,11 @@ export const streamingService = {
           thumbnail: null,
           webpageUrl: url
         })
+  },
+
+  async importM3u(url: string): Promise<StreamM3uEntry[]> {
+    return isDesktop
+      ? command<StreamM3uEntry[]>('streaming_import_m3u', { url })
+      : demo([{ name: 'Exemple — flux importé', url, kind: 'hls' }])
   }
 }

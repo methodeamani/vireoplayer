@@ -40,7 +40,7 @@
 - [x] Validation d'URL et sources fournies par l'utilisateur.
 - [x] Lecture HTTP/HTTPS validée.
 - [ ] RTSP et protocoles additionnels après tests.
-- [ ] Import M3U réseau.
+- [x] Import M3U réseau.
 - [ ] Gestion des erreurs de connexion.
 - [ ] **Liaison plateformes en ligne (YouTube, Vimeo, Dailymotion)**.
 - [ ] **Recherche et lecture de vidéos en ligne**.
@@ -52,12 +52,13 @@
 - [x] **VireoLive** : capture micro, webcam et partage d’écran.
 - [x] **VireoLive** : repli de capture webcam native Linux via `ffmpeg` (v4l2 → JPEG → canvas).
 - [x] **VireoLive** : prévisualisation, session signée et page spectateur.
-- [ ] **VireoLive** : lien/QR de session.
+- [x] **VireoLive** : lien/QR de session.
 - [x] **VireoLive** : transport temps réel WebRTC et signalisation signée.
 - [ ] **VireoLive** : validation Tauri/Linux entre deux machines.
 - [ ] **VireoLive** : chat, modération, enregistrement et replay.
 - [x] **VireoCast** : encodage audio et diffusion de fichiers.
-- [ ] **VireoCast** : capture micro et playlists.
+- [x] **VireoCast** : diffusion depuis une playlist locale.
+- [ ] **VireoCast** : capture micro.
 - [x] **VireoCast** : serveur HTTP local, métadonnées et URL/QR d’écoute.
 - [ ] **VireoCast** : page auditeur dédiée et découverte.
 - [ ] **VireoCast** : historique, archivage et rediffusion.
@@ -88,7 +89,7 @@
 - [ ] **Système "3 amis"** : Chaque utilisateur connaît 3 amis recommandés qui transmettent automatiquement les partages
 - [ ] **Partage de bibliothèque sélectif** : Chaque utilisateur décide exactement ce qu'il partage (albums, playlists, fichiers spécifiques)
 - [x] **Fonctions de base de réseau social (suivre, partager, commenter)** : Interactions entre utilisateurs connectés (LAN).
-- [ ] **Mise en œuvre IA pour recommandations et sous-titres automatiques.**
+- [x] **Mise en œuvre IA pour recommandations et sous-titres automatiques.**
 
 ## Phase 8 — Distribution et souveraineté
 - [x] Modèle d'installation universelle (Snap, Flatpak, Homebrew).
@@ -104,21 +105,25 @@
 - [x] Détection de hauteur en temps réel et retour vocal via microphone (Web Audio API).
 - [x] Métronome et exercices rythmiques interactifs.
 - [ ] Suivi des progrès et historique des sessions d'entraînement.
-- [ ] Synthèse vocale et transformation de voix.
-- [ ] Génération musicale et génération de voix chantées.
-- [ ] Séparation voix/instrumental et karaoké avec paroles synchronisées.
-- [ ] Recommandations IA et sous-titres automatiques.
-- [ ] Duo IA avec une voix de synthèse.
+- [x] Synthèse vocale et transformation de voix.
+- [x] Génération musicale et génération de voix chantées.
+- [x] Séparation voix/instrumental et karaoké avec paroles synchronisées.
+- [x] Recommandations IA et sous-titres automatiques.
+- [x] Duo IA avec une voix de synthèse.
+- [x] Configuration centralisée des fournisseurs IA (Paramètres > Fournisseurs IA).
+- [x] Table `ai_providers` (schéma v9) + CRUD, secrets chiffrés au repos.
+- [x] Test de configuration des fournisseurs (validation locale).
+- [x] Branchement de vrais moteurs (Ollama, OpenAI, Whisper local, etc.).
 
 ## Phase 10 — Sauvegarde et restauration
 - [x] Export/import local chiffré (`.vireo-backup`, ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256).
 - [x] Identité Ed25519 et clé privée incluses dans la sauvegarde.
 - [x] Transfert du backup chiffré sur le réseau local (P2R signé, blocs de 32 Kio, max 256 Mio).
 - [x] Connecteur cloud WebDAV.
-- [x] Connecteur cloud S3 (signature AWS SigV4, adressage path-style, clé fixe).
+- [x] Connecteur cloud S3 (signature AWS SigV4, adressage path-style, sauvegardes versionnées et alias `latest`).
 - [x] Connecteur dossier local.
 - [x] Identifiants cloud chiffrés au repos (schéma SQLite v8).
 - [x] Documentation du format et des trois phases ([backup.md](backup.md), ADR 0002).
-- [ ] Transfert LAN entre deux appareils déjà restaurés sur le même compte (séparer `peer_id` de `user_id`).
-- [ ] Sauvegardes versionnées / multiples par destination.
+- [x] Transfert LAN entre deux appareils déjà restaurés sur le même compte (séparation de `peer_id` et `user_id`).
+- [x] Sauvegardes versionnées / multiples par destination.
 - [ ] Validation réseau du transfert LAN entre deux machines.

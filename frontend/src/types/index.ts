@@ -117,6 +117,7 @@ export interface IdentityLink {
 
 export interface PeerInfo {
   peerId: string
+  userId: string
   displayName: string
   publicKey: string
   address: string
@@ -313,6 +314,12 @@ export interface StreamMetadata {
   webpageUrl: string | null
 }
 
+export interface StreamM3uEntry {
+  name: string
+  url: string
+  kind: string
+}
+
 export type RepeatMode = 'off' | 'all' | 'one'
 
 export interface QueueItem {
@@ -375,4 +382,5 @@ export interface AppSettings {
   userId: string
   profileName: string
   sharePlaylists: boolean
+  aiMenuExpanded: boolean
 }

@@ -79,5 +79,14 @@ export const fileService = {
       filters: [{ name: 'Playlists M3U', extensions: ['m3u'] }]
     })
     return typeof result === 'string' ? result : null
+  },
+
+  async saveSubtitle(defaultPath: string): Promise<string | null> {
+    if (!isDesktop) return defaultPath
+    const result = await save({
+      defaultPath,
+      filters: [{ name: 'Sous-titres SRT', extensions: ['srt'] }]
+    })
+    return typeof result === 'string' ? result : null
   }
 }

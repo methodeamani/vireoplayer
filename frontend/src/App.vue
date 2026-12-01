@@ -8,7 +8,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useLibraryStore } from '@/stores/library'
 import { useTabsStore } from '@/stores/tabs'
 import { userProfileService } from '@/services/userProfile'
-import { listenForDeepLinks } from '@/services/deepLink'
+import { listenForDeepLinks, parseVireoDeepLink } from '@/services/deepLink'
 
 const settings = useSettingsStore()
 const player = usePlayerStore()
@@ -25,6 +25,27 @@ async function handleDeepLink(uri: string): Promise<void> {
     await router.push({ name: 'profile', query: { identityLink: uri } })
     return
   }
+
+  const link = parseVireoDeepLink(uri)
+  if (link) {
+    if (link.kind === 'live') {
+      const query: Record<string, string> = { session: link.session }
+      if (link.broadcaster) query.broadcaster = link.broadcaster
+      if (link.title) query.title = link.title
+      await router.push({ name: 'live', query })
+      return
+    }
+    if (link.kind === 'cast') {
+      await player.openStream(link.url)
+      await router.push({ name: 'player' })
+      return
+    }
+    const query: Record<string, string> = { playlist: link.playlist }
+    if (link.owner) query.owner = link.owner
+    await router.push({ name: 'playlists', query })
+    return
+  }
+
   try {
     const page = await userProfileService.cacheShareLink(uri)
     const target = router.resolve({

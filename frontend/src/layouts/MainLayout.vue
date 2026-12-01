@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePlayerStore } from '@/stores/player'
+import { useSettingsStore } from '@/stores/settings'
 import { useTabsStore, type AppTab, type TabDescriptor } from '@/stores/tabs'
 import { fileService } from '@/services/files'
 import pkg from '../../package.json'
@@ -12,6 +13,7 @@ const appVersion = pkg.version
 const route = useRoute()
 const router = useRouter()
 const player = usePlayerStore()
+const settings = useSettingsStore()
 const tabs = useTabsStore()
 const { t } = useI18n()
 
@@ -54,7 +56,18 @@ const serviceItems = [
   { to: '/settings', key: 'nav.settings', icon: 'settings' }
 ]
 
-const aiExpanded = ref(true)
+const aiExpanded = ref(false)
+let aiExpansionInitialized = false
+
+watch(
+  () => [settings.loaded, settings.settings.aiMenuExpanded] as const,
+  ([loaded, expanded]) => {
+    if (!loaded || aiExpansionInitialized) return
+    aiExpanded.value = expanded
+    aiExpansionInitialized = true
+  },
+  { immediate: true }
+)
 
 const tabMeta: Record<string, { titleKey: string; icon: string; closable: boolean }> = {
   home: { titleKey: 'nav.home', icon: 'home', closable: false },

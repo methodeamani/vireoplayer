@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SingingExercise from '@/components/ai/SingingExercise.vue'
 
-type ExerciseMode = 'tuner' | 'rhythm' | 'info'
+type ExerciseMode = 'tuner' | 'rhythm' | 'guided' | 'info'
 
 interface Exercise {
   name: string
@@ -24,7 +24,7 @@ const exercises: Exercise[] = [
     titleKey: 'ai.warmup',
     descKey: 'ai.warmupDesc',
     icon: 'self_improvement',
-    mode: 'tuner'
+    mode: 'guided'
   },
   {
     name: 'pitch',

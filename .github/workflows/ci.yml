@@ -51,13 +51,9 @@ jobs:
         working-directory: src-tauri
         run: cargo test --lib
 
-  # Non bloquant : frontend/src/components/ai/SingingGuided.vue contient des
-  # déclarations dupliquées (TS2451) en cours de nettoyage. Retirer
-  # `continue-on-error` une fois ce fichier corrigé.
   frontend:
-    name: Frontend (typecheck, non bloquant)
+    name: Frontend (typecheck)
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -834,13 +834,16 @@ a {
 
 .side-tab {
   flex: 1;
-  padding: 7px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 7px 4px;
   border-radius: 9px;
   border: 0;
   background: transparent;
   color: var(--vireo-muted);
-  font-size: 0.74rem;
-  font-weight: 600;
+  font-size: 1.1rem;
   cursor: pointer;
 }
 

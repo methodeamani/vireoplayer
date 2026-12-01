@@ -338,6 +338,7 @@ impl Default for LiveSessionManager {
 #[serde(rename_all = "camelCase")]
 pub struct PeerInfo {
     pub peer_id: String,
+    pub user_id: String,
     pub display_name: String,
     pub public_key: String,
     pub address: String,
@@ -1093,7 +1094,9 @@ impl PeerStreamManager {
         let now = Instant::now();
         let mut peers = self.inner.peers.lock().ok()?;
         peers.retain(|_, record| now.duration_since(record.seen) <= PEER_TTL);
-        let record = peers.get(peer_id)?;
+        let record = peers
+            .get(peer_id)
+            .or_else(|| peers.values().find(|record| record.info.user_id == peer_id))?;
         let ip = record.info.address.parse::<IpAddr>().ok()?;
         Some((
             SocketAddr::new(ip, record.info.port),
@@ -1175,7 +1178,9 @@ impl PeerStreamManager {
                         .map(|settings| settings.profile_name)
                         .unwrap_or_default();
                     let identity = state.identity.get_identity();
-                    if let Some(message) = announce_message(port, &identity, &display_name) {
+                    if let Some(message) =
+                        announce_message(port, &self.local_peer_id, &identity, &display_name)
+                    {
                         if let Err(error) = socket.send_to(&message, group).await {
                             eprintln!("annonce pair-à-pair impossible : {error}");
                         }
@@ -1202,6 +1207,7 @@ impl PeerStreamManager {
         };
         let DiscoveryMessage::Announce {
             peer_id,
+            user_id,
             display_name,
             public_key,
             port,
@@ -1209,7 +1215,13 @@ impl PeerStreamManager {
             signature,
         } = message;
         let peer_id = peer_id.trim().to_string();
-        if peer_id.is_empty() || peer_id.chars().count() > 128 || port == 0 {
+        let user_id = user_id.trim().to_string();
+        if peer_id.is_empty()
+            || user_id.is_empty()
+            || peer_id.chars().count() > 128
+            || user_id.chars().count() > 128
+            || port == 0
+        {
             return;
         }
         if peer_id == self.local_peer_id {
@@ -1218,7 +1230,7 @@ impl PeerStreamManager {
         if version != PROTOCOL_VERSION {
             return;
         }
-        let announcement = announcement_message(&peer_id, &public_key);
+        let announcement = announcement_message(&peer_id, &user_id, &public_key);
         if !verify_signature(&public_key, announcement.as_bytes(), &signature) {
             return;
         }
@@ -1232,6 +1244,7 @@ impl PeerStreamManager {
         let now = Instant::now();
         let info = PeerInfo {
             peer_id: peer_id.clone(),
+            user_id,
             display_name,
             public_key: public_key.clone(),
             address: source.ip().to_string(),
@@ -1274,11 +1287,16 @@ async fn create_discovery_socket() -> std::io::Result<UdpSocket> {
     UdpSocket::from_std(socket)
 }
 
-fn announcement_message(peer_id: &str, public_key: &str) -> String {
-    format!("vireo-announce|{peer_id}|{public_key}")
+fn announcement_message(peer_id: &str, user_id: &str, public_key: &str) -> String {
+    format!("vireo-announce|{peer_id}|{user_id}|{public_key}")
 }
 
-fn announce_message(port: u16, identity: &UserIdentity, display_name: &str) -> Option<Vec<u8>> {
+fn announce_message(
+    port: u16,
+    peer_id: &str,
+    identity: &UserIdentity,
+    display_name: &str,
+) -> Option<Vec<u8>> {
     let display_name = display_name.trim();
     let display_name = if display_name.is_empty() {
         identity.id.clone()
@@ -1286,10 +1304,11 @@ fn announce_message(port: u16, identity: &UserIdentity, display_name: &str) -> O
         display_name.chars().take(120).collect()
     };
     let signature = identity
-        .sign(announcement_message(&identity.id, &identity.public_key).as_bytes())
+        .sign(announcement_message(peer_id, &identity.id, &identity.public_key).as_bytes())
         .ok()?;
     let message = DiscoveryMessage::Announce {
-        peer_id: identity.id.clone(),
+        peer_id: peer_id.to_string(),
+        user_id: identity.id.clone(),
         display_name,
         public_key: identity.public_key.clone(),
         port,
@@ -2100,6 +2119,7 @@ where
 enum DiscoveryMessage {
     Announce {
         peer_id: String,
+        user_id: String,
         display_name: String,
         public_key: String,
         port: u16,
@@ -2384,7 +2404,7 @@ mod tests {
     use crate::identity::IdentityManager;
 
     fn signed_announcement(identity: &UserIdentity, display_name: &str, port: u16) -> Vec<u8> {
-        announce_message(port, identity, display_name).expect("annonce signée")
+        announce_message(port, &identity.id, identity, display_name).expect("annonce signée")
     }
 
     #[test]
@@ -2579,6 +2599,28 @@ mod tests {
     }
 
     #[test]
+    fn keeps_peer_id_separate_from_user_id() {
+        let manager = PeerStreamManager::new("peer-1".to_string());
+        let source: SocketAddr = "192.168.1.42:45877".parse().unwrap();
+        let identity = IdentityManager::generate_identity("user-2");
+        let bytes = announce_message(41000, "peer-2", &identity, "Alice").unwrap();
+
+        manager.record_announcement(&bytes, source);
+        let peers = manager.list_peers();
+        assert_eq!(peers.len(), 1);
+        assert_eq!(peers[0].peer_id, "peer-2");
+        assert_eq!(peers[0].user_id, "user-2");
+        assert_eq!(
+            manager.peer_address("peer-2"),
+            Some("192.168.1.42:41000".parse().unwrap())
+        );
+        assert_eq!(
+            manager.peer_address("user-2"),
+            Some("192.168.1.42:41000".parse().unwrap())
+        );
+    }
+
+    #[test]
     fn rejects_announcements_with_invalid_signature() {
         let manager = PeerStreamManager::new("user-1".to_string());
         let source: SocketAddr = "192.168.1.42:45877".parse().unwrap();
@@ -2593,14 +2635,14 @@ mod tests {
     #[test]
     fn announcement_uses_profile_name_and_falls_back_to_peer_id() {
         let identity = IdentityManager::generate_identity("user-1");
-        let json = announce_message(41000, &identity, "Alice").unwrap();
+        let json = announce_message(41000, &identity.id, &identity, "Alice").unwrap();
         let parsed: DiscoveryMessage = serde_json::from_slice(&json).unwrap();
         assert!(matches!(
             parsed,
             DiscoveryMessage::Announce { display_name, .. } if display_name == "Alice"
         ));
 
-        let json = announce_message(41000, &identity, "   ").unwrap();
+        let json = announce_message(41000, &identity.id, &identity, "   ").unwrap();
         let parsed: DiscoveryMessage = serde_json::from_slice(&json).unwrap();
         assert!(matches!(
             parsed,

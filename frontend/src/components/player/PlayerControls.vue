@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { MediaDescriptor, PlaybackSnapshot } from '@/types'
+import type { MediaDescriptor, PlaybackSnapshot, RepeatMode } from '@/types'
 import { formatTime } from '@/composables/useFormatters'
 
 const props = defineProps<{
@@ -8,11 +9,17 @@ const props = defineProps<{
   media: MediaDescriptor | null
   isPlaying: boolean
   hasMedia: boolean
+  canPlayPrevious: boolean
+  canPlayNext: boolean
+  repeatMode: RepeatMode
 }>()
 
 const emit = defineEmits<{
   toggle: []
   stop: []
+  previous: []
+  next: []
+  repeat: []
   seek: [positionMs: number]
   volume: [volume: number]
   mute: []
@@ -39,6 +46,16 @@ function volumeIcon(): string {
   if (props.snapshot.volume < 45) return 'volume_down'
   return 'volume_up'
 }
+
+const repeatIcon = computed(() =>
+  props.repeatMode === 'one' ? 'repeat_one' : 'repeat'
+)
+
+const repeatTooltip = computed(() => {
+  if (props.repeatMode === 'one') return t('player.repeatOne')
+  if (props.repeatMode === 'all') return t('player.repeatAll')
+  return t('player.repeatOff')
+})
 </script>
 
 <template>
@@ -59,7 +76,14 @@ function volumeIcon(): string {
     </div>
 
     <div class="controls-row">
-      <q-btn round flat icon="skip_previous" :disable="!hasMedia" :aria-label="t('player.stop')" />
+      <q-btn
+        round
+        flat
+        icon="skip_previous"
+        :disable="!hasMedia || !canPlayPrevious"
+        :aria-label="t('player.previous')"
+        @click="emit('previous')"
+      />
       <q-btn
         round
         unelevated
@@ -79,7 +103,25 @@ function volumeIcon(): string {
         :aria-label="t('player.stop')"
         @click="emit('stop')"
       />
-      <q-btn round flat icon="skip_next" :disable="!hasMedia" :aria-label="t('player.play')" />
+      <q-btn
+        round
+        flat
+        icon="skip_next"
+        :disable="!hasMedia || !canPlayNext"
+        :aria-label="t('player.next')"
+        @click="emit('next')"
+      />
+      <q-btn
+        round
+        flat
+        :icon="repeatIcon"
+        :color="repeatMode !== 'off' ? 'primary' : undefined"
+        :disable="!hasMedia"
+        :aria-label="repeatTooltip"
+        @click="emit('repeat')"
+      >
+        <q-tooltip>{{ repeatTooltip }}</q-tooltip>
+      </q-btn>
 
       <div class="spacer" />
 

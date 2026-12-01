@@ -41,6 +41,15 @@ export function useKeyboardShortcuts(): void {
         event.preventDefault()
         await player.setVolume(player.snapshot.volume - 5)
         break
+      case 'KeyN':
+        await player.playNext()
+        break
+      case 'KeyP':
+        await player.playPrevious()
+        break
+      case 'KeyR':
+        player.cycleRepeatMode()
+        break
       case 'KeyM':
         await player.toggleMute()
         break

@@ -437,6 +437,10 @@ pub fn import_backup(
             "recommendations_type",
             backup.settings.recommendations_type.clone(),
         ),
+        (
+            "ai_menu_expanded",
+            backup.settings.ai_menu_expanded.to_string(),
+        ),
     ] {
         transaction.execute(
             "INSERT INTO settings (key, value) VALUES (?1, ?2)

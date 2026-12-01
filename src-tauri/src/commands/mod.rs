@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod backup;
 pub mod camera;
 pub mod cast;

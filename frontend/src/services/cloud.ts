@@ -47,8 +47,8 @@ export async function cloudUploadBackup(password: string): Promise<void> {
   await command<void>('cloud_upload_backup', { password })
 }
 
-export async function cloudDownloadBackup(password: string): Promise<void> {
-  await command<void>('cloud_download_backup', { password })
+export async function cloudDownloadBackup(password: string, name?: string): Promise<void> {
+  await command<void>('cloud_download_backup', { password, name: name ?? null })
 }
 
 export async function cloudListBackups(): Promise<CloudBackupInfo[]> {

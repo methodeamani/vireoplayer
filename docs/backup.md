@@ -71,7 +71,7 @@ Un appareil **partage** son backup chiffré en mémoire ; un autre appareil le *
 Commandes Tauri : `backup_share_start`, `backup_share_stop`, `backup_share_status`, `pull_remote_backup`.
 Service frontend : `shareBackupStart`, `shareBackupStop`, `shareBackupStatus`, `pullRemoteBackup`.
 
-> **Limite connue** — l'identifiant P2R local est égal au `user_id`. La découverte ignore les pairs de même identifiant : deux appareils déjà restaurés sur le **même compte** ne se voient pas. Le transfert LAN fonctionne donc lorsque la machine receveuse possède encore un `user_id` différent, c'est-à-dire avant restauration (cas normal).
+> Le `peer_id` local est désormais séparé du `user_id`. Les annonces P2R signées transportent les deux identifiants, ce qui permet le transfert LAN entre deux appareils déjà restaurés sur le **même compte**.
 
 ## Phase 3 — Connecteurs cloud
 
@@ -79,16 +79,17 @@ La destination est enregistrée dans SQLite (table `cloud_providers`, schéma v8
 
 | Fournisseur | Adressage / stockage | Authentification |
 |---|---|---|
-| WebDAV | `{url}/vireo-backup.latest.vireo-backup` | HTTP Basic (si utilisateur fourni) ou Bearer |
-| S3 | `{endpoint}/{bucket}/vireo/vireo-backup.latest.vireo-backup` (path-style) | Signature AWS SigV4 |
-| Local | `{path}/vireo-backup.latest.vireo-backup` | Aucune (dossier local) |
+| WebDAV | `{url}/vireo-backup-<timestamp>.vireo-backup` + alias `{url}/vireo-backup.latest.vireo-backup` + manifest `vireo-backups.json` | HTTP Basic (si utilisateur fourni) ou Bearer |
+| S3 | `{endpoint}/{bucket}/vireo/vireo-backup-<timestamp>.vireo-backup` + alias `vireo/vireo-backup.latest.vireo-backup` + manifest `vireo/vireo-backups.json` (path-style) | Signature AWS SigV4 |
+| Local | `{path}/vireo-backup-<timestamp>.vireo-backup` + alias `{path}/vireo-backup.latest.vireo-backup` | Aucune (dossier local) |
 
 Détails S3 :
 
 - Adressage **path-style** (compatible MinIO et la plupart des fournisseurs S3).
 - Signataire **AWS SigV4** ; en-têtes signés `host;x-amz-content-sha256;x-amz-date`.
 - Région par défaut `us-east-1` si le champ est vide.
-- Clé d'objet fixe : `vireo/vireo-backup.latest.vireo-backup`.
+- Sauvegardes versionnées : `vireo/vireo-backup-<timestamp>.vireo-backup` ; l'alias `vireo/vireo-backup.latest.vireo-backup` pointe toujours vers la dernière sauvegarde.
+- Manifest JSON `vireo/vireo-backups.json` pour lister et restaurer les versions disponibles.
 - Le test de connexion utilise `HEAD` sur l'objet ; `2xx`/`404` indiquent une destination joignable, `401`/`403` un refus d'identifiants.
 
 Commandes Tauri : `cloud_configure`, `cloud_get_config`, `cloud_test_connection`, `cloud_upload_backup`, `cloud_download_backup`, `cloud_list_backups`, `cloud_clear`.
@@ -101,14 +102,13 @@ Les opérations sont disponibles dans **Paramètres** :
 1. **Sauvegarde locale** — exporter un fichier ou restaurer depuis un fichier.
 2. **Partager sur le réseau local** — démarrer/arrêter le partage du backup en mémoire.
 3. **Recevoir depuis un appareil** — choisir un pair et lancer la récupération.
-4. **Sauvegarde cloud** — choisir le fournisseur, saisir la configuration, tester la connexion, envoyer, télécharger et restaurer, lister ou supprimer.
+4. **Sauvegarde cloud** — choisir le fournisseur, saisir la configuration, tester la connexion, envoyer, lister les versions, restaurer une version ou l'alias `latest`, ou supprimer la configuration.
 
 Le mot de passe de sauvegarde est demandé à chaque export, import et restauration cloud.
 
 ## Limites connues
 
-- Phase 2 : voir la limite d'identifiant P2R ci-dessus (pas de transfert entre deux appareils déjà restaurés sur le même compte).
-- S3 : clé d'objet fixe, un seul backup « latest » par destination.
+- Aucune validation réseau du transfert LAN entre deux machines distinctes n'a encore été effectuée.
 - Les connecteurs cloud transfèrent uniquement le blob chiffré ; aucune donnée en clair ne quitte l'appareil.
 
 ## Vérifications

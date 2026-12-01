@@ -15,7 +15,8 @@ export const defaultSettings: AppSettings = {
   equalizerBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   userId: '',
   profileName: '',
-  sharePlaylists: true
+  sharePlaylists: true,
+  aiMenuExpanded: false
 }
 
 export const settingsService = {

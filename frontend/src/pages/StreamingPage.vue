@@ -124,6 +124,34 @@ async function saveSource(): Promise<void> {
   }
 }
 
+async function importM3u(): Promise<void> {
+  const value = url.value.trim()
+  if (!value) return
+
+  busy.value = true
+  try {
+    const entries = await streamingService.importM3u(value)
+    let added = 0
+    for (const entry of entries) {
+      if (sources.value.some((source) => source.url === entry.url)) continue
+      const source = await streamingService.addSource(entry.name, entry.url)
+      sources.value = [source, ...sources.value]
+      added += 1
+    }
+    Notify.create({
+      message: t('streaming.m3uImported', { count: added }),
+      color: added > 0 ? 'positive' : 'info'
+    })
+  } catch (error) {
+    Notify.create({
+      message: error instanceof Error ? error.message : t('streaming.invalid'),
+      color: 'negative'
+    })
+  } finally {
+    busy.value = false
+  }
+}
+
 async function removeSource(id: number): Promise<void> {
   await streamingService.removeSource(id)
   sources.value = sources.value.filter((source) => source.id !== id)
@@ -196,6 +224,19 @@ async function playSource(source: StreamSource): Promise<void> {
           :disable="busy"
           @click="saveSource"
         />
+      </div>
+      <div class="controls-row q-mt-md">
+        <q-btn
+          outline
+          no-caps
+          icon="playlist_add"
+          :label="t('streaming.importM3u')"
+          color="primary"
+          :loading="busy"
+          :disable="!url.trim() || busy"
+          @click="importM3u"
+        />
+        <span class="text-caption text-grey-6">{{ t('streaming.m3uHint') }}</span>
       </div>
 
       <div v-if="platformInfo" class="q-mt-md">

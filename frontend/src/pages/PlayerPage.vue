@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Notify } from 'quasar'
 import { usePlayerStore } from '@/stores/player'
 import { fileService } from '@/services/files'
+import { generateSubtitleFile } from '@/services/subtitles'
 import { toggleFullscreen } from '@/composables/useFullscreen'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { formatTime } from '@/composables/useFormatters'
 import PlayerSurface from '@/components/player/PlayerSurface.vue'
 import PlayerControls from '@/components/player/PlayerControls.vue'
 import EqualizerPanel from '@/components/player/EqualizerPanel.vue'
-import { type RepeatMode } from '@/types'
 
 const player = usePlayerStore()
 const { t } = useI18n()
 const activeTab = ref<'tracks' | 'subtitles' | 'equalizer' | 'info' | 'queue'>('tracks')
+const subtitleBusy = ref(false)
 
 useKeyboardShortcuts()
 
@@ -69,6 +71,29 @@ async function loadSubtitle(): Promise<void> {
   if (path) await player.loadSubtitle(path)
 }
 
+async function generateSubtitle(): Promise<void> {
+  if (!player.current?.path) return
+
+  subtitleBusy.value = true
+  try {
+    const path = await generateSubtitleFile(player.current.path)
+    if (!path) return
+    await player.loadSubtitle(path)
+    await player.refreshTracks()
+    Notify.create({ message: t('player.subtitleGenerated'), color: 'positive' })
+  } catch (error) {
+    const message =
+      error instanceof Error && error.message === 'no_segments'
+        ? t('player.subtitleEmpty')
+        : error instanceof Error
+          ? error.message
+          : String(error)
+    Notify.create({ message, color: 'negative' })
+  } finally {
+    subtitleBusy.value = false
+  }
+}
+
 async function onDelay(value: number | null): Promise<void> {
   if (typeof value === 'number') await player.setSubtitleDelay(value)
 }
@@ -92,13 +117,6 @@ function removeQueueItem(index: number): void {
 
 function playQueueItem(index: number): void {
   player.playQueueItem(index)
-}
-
-function cycleRepeat(): void {
-  const modes: RepeatMode[] = ['off', 'all', 'one']
-  const current = modes.indexOf(player.repeatMode)
-  const next = (current + 1) % modes.length
-  player.setRepeatMode(modes[next])
 }
 
 function getRepeatIcon(): string {
@@ -157,7 +175,7 @@ function getRepeatTooltip(): string {
             :icon="getRepeatIcon()"
             :color="player.repeatMode !== 'off' ? 'primary' : undefined"
             :aria-label="getRepeatTooltip()"
-            @click="cycleRepeat"
+            @click="player.cycleRepeatMode"
           >
             <q-tooltip>{{ getRepeatTooltip() }}</q-tooltip>
           </q-btn>
@@ -183,8 +201,14 @@ function getRepeatTooltip(): string {
           :media="player.current"
           :is-playing="player.isPlaying"
           :has-media="player.hasMedia"
+          :can-play-previous="player.canPlayPrevious"
+          :can-play-next="player.canPlayNext"
+          :repeat-mode="player.repeatMode"
           @toggle="player.toggle"
           @stop="player.stop"
+          @previous="player.playPrevious"
+          @next="player.playNext"
+          @repeat="player.cycleRepeatMode"
           @seek="player.seek"
           @volume="player.setVolume"
           @mute="player.toggleMute"
@@ -199,37 +223,47 @@ function getRepeatTooltip(): string {
           <button
             class="side-tab"
             :class="{ active: activeTab === 'tracks' }"
+            :aria-label="t('player.tracks')"
             @click="selectTab('tracks')"
           >
-            {{ t('player.tracks') }}
+            <q-icon name="audiotrack" />
+            <q-tooltip>{{ t('player.tracks') }}</q-tooltip>
           </button>
           <button
             class="side-tab"
             :class="{ active: activeTab === 'subtitles' }"
+            :aria-label="t('player.subtitles')"
             @click="selectTab('subtitles')"
           >
-            {{ t('player.subtitles') }}
+            <q-icon name="subtitles" />
+            <q-tooltip>{{ t('player.subtitles') }}</q-tooltip>
           </button>
           <button
             class="side-tab"
             :class="{ active: activeTab === 'equalizer' }"
+            :aria-label="t('player.equalizer')"
             @click="selectTab('equalizer')"
           >
-            {{ t('player.equalizer') }}
+            <q-icon name="equalizer" />
+            <q-tooltip>{{ t('player.equalizer') }}</q-tooltip>
           </button>
           <button
             class="side-tab"
             :class="{ active: activeTab === 'queue' }"
+            :aria-label="t('player.queue')"
             @click="selectTab('queue')"
           >
-            {{ t('player.queue') }}
+            <q-icon name="queue_music" />
+            <q-tooltip>{{ t('player.queue') }}</q-tooltip>
           </button>
           <button
             class="side-tab"
             :class="{ active: activeTab === 'info' }"
+            :aria-label="t('player.info')"
             @click="selectTab('info')"
           >
-            {{ t('player.info') }}
+            <q-icon name="info" />
+            <q-tooltip>{{ t('player.info') }}</q-tooltip>
           </button>
         </div>
 
@@ -275,6 +309,16 @@ function getRepeatTooltip(): string {
             color="primary"
             :disable="!player.current"
             @click="loadSubtitle"
+          />
+          <q-btn
+            no-caps
+            class="full-width q-mb-md"
+            icon="auto_awesome"
+            :label="t('player.generateSubtitle')"
+            color="primary"
+            :loading="subtitleBusy"
+            :disable="!player.current || subtitleBusy"
+            @click="generateSubtitle"
           />
           <div class="field-row">
             <label>{{ t('player.subtitleDelay') }} · {{ delayLabel }}</label>
@@ -359,6 +403,8 @@ function getRepeatTooltip(): string {
           <div class="field-row"><span class="legal">Espace · {{ t('player.shortcutSpace') }}</span></div>
           <div class="field-row"><span class="legal">← → · {{ t('player.shortcutArrows') }}</span></div>
           <div class="field-row"><span class="legal">↑ ↓ · {{ t('player.shortcutVolume') }}</span></div>
+          <div class="field-row"><span class="legal">N / P · {{ t('player.shortcutNavigation') }}</span></div>
+          <div class="field-row"><span class="legal">R · {{ t('player.shortcutRepeat') }}</span></div>
           <div class="field-row"><span class="legal">M · {{ t('player.shortcutMute') }}</span></div>
           <div class="field-row"><span class="legal">F · {{ t('player.shortcutFullscreen') }}</span></div>
           <div class="field-row"><span class="legal">O · {{ t('player.shortcutOpen') }}</span></div>

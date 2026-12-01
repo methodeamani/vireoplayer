@@ -29,6 +29,10 @@ pub struct AppSettings {
     // Nouveaux champs pour les recommandations IA
     pub recommendations_enabled: bool, // Activer/désactiver les recommandations IA
     pub recommendations_type: String,  // "content", "social", "mixed"
+
+    // Interface
+    #[serde(default)]
+    pub ai_menu_expanded: bool,
 }
 
 impl Default for AppSettings {
@@ -60,6 +64,9 @@ impl Default for AppSettings {
             // Valeurs par défaut pour les recommandations IA
             recommendations_enabled: false,
             recommendations_type: "content".to_string(),
+
+            // Interface
+            ai_menu_expanded: false,
         }
     }
 }

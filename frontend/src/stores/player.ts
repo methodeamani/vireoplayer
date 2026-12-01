@@ -76,15 +76,17 @@ export const usePlayerStore = defineStore('player', () => {
   const currentQueueIndex = computed(() => queueIndex.value)
   const canPlayNext = computed(() => {
     if (!hasQueue.value) return false
-    if (repeatMode.value === 'one') return true
     if (shuffle.value) return true
-    return queueIndex.value < queue.value.length - 1
+    if (queueIndex.value < 0) return queue.value.length > 0
+    if (queueIndex.value < queue.value.length - 1) return true
+    return repeatMode.value === 'all'
   })
   const canPlayPrevious = computed(() => {
     if (!hasQueue.value) return false
-    if (repeatMode.value === 'one') return true
     if (shuffle.value) return true
-    return queueIndex.value > 0
+    if (queueIndex.value < 0) return queue.value.length > 0
+    if (queueIndex.value > 0) return true
+    return repeatMode.value === 'all'
   })
 
   async function refreshEngine(): Promise<void> {
@@ -281,52 +283,54 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   async function playNext(): Promise<void> {
-    if (!hasQueue.value) return
+    if (!canPlayNext.value) return
     let nextIndex: number
-    if (repeatMode.value === 'one') {
-      nextIndex = queueIndex.value
-    } else if (shuffle.value) {
+    if (shuffle.value) {
       nextIndex = Math.floor(Math.random() * queue.value.length)
+    } else if (queueIndex.value < 0) {
+      nextIndex = 0
     } else {
       nextIndex = queueIndex.value + 1
-      if (nextIndex >= queue.value.length) {
-        if (repeatMode.value === 'all') {
-          nextIndex = 0
-        } else {
-          return
-        }
-      }
+      if (nextIndex >= queue.value.length) nextIndex = 0
     }
     await playQueueItem(nextIndex)
   }
 
   async function playPrevious(): Promise<void> {
-    if (!hasQueue.value) return
+    if (!canPlayPrevious.value) return
     let prevIndex: number
-    if (repeatMode.value === 'one') {
-      prevIndex = queueIndex.value
-    } else if (shuffle.value) {
+    if (shuffle.value) {
       prevIndex = Math.floor(Math.random() * queue.value.length)
+    } else if (queueIndex.value < 0) {
+      prevIndex = 0
     } else {
       prevIndex = queueIndex.value - 1
-      if (prevIndex < 0) {
-        if (repeatMode.value === 'all') {
-          prevIndex = queue.value.length - 1
-        } else {
-          return
-        }
-      }
+      if (prevIndex < 0) prevIndex = queue.value.length - 1
     }
     await playQueueItem(prevIndex)
   }
 
   async function replayCurrent(): Promise<void> {
-    if (!current.value) return
-    await playQueueItem(queueIndex.value)
+    const media = current.value
+    if (!media) return
+    if (queueIndex.value >= 0 && queueIndex.value < queue.value.length) {
+      await playQueueItem(queueIndex.value)
+    } else if (media.kind === 'stream') {
+      await openStream(media.path)
+    } else {
+      await openPath(media.path)
+    }
+    await seek(0)
   }
 
   function setRepeatMode(mode: RepeatMode): void {
     repeatMode.value = mode
+  }
+
+  function cycleRepeatMode(): void {
+    const modes: RepeatMode[] = ['off', 'all', 'one']
+    const currentIndex = modes.indexOf(repeatMode.value)
+    repeatMode.value = modes[(currentIndex + 1) % modes.length]
   }
 
   function toggleShuffle(): void {
@@ -522,9 +526,11 @@ export const usePlayerStore = defineStore('player', () => {
       pollTimer = window.setInterval(() => {
         if (snapshot.state === 'playing') {
           snapshot.positionMs = Math.min(snapshot.durationMs, snapshot.positionMs + 500)
-          if (snapshot.positionMs >= snapshot.durationMs && snapshot.durationMs > 0) {
-            snapshot.state = 'paused'
-          }
+        if (snapshot.positionMs >= snapshot.durationMs && snapshot.durationMs > 0) {
+          snapshot.state = 'stopped'
+          void handleMediaEnded()
+        }
+
         }
       }, 500)
       return
@@ -592,6 +598,7 @@ export const usePlayerStore = defineStore('player', () => {
     playPrevious,
     replayCurrent,
     setRepeatMode,
+    cycleRepeatMode,
     toggleShuffle,
     play,
     pause,

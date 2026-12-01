@@ -1,6 +1,6 @@
 [package]
 name = "vireo"
-version = "0.1.17"
+version = "0.1.20"
 description = "Lecteur multimédia de bureau Vireo"
 authors = ["Vireo contributors"]
 edition = "2021"
@@ -27,7 +27,7 @@ rusqlite = { version = "0.41", features = ["bundled"] }
 raw-window-handle = "0.6"
 url = "2"
 percent-encoding = "2"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "blocking"] }
 tokio = { version = "1", features = ["rt", "net", "time", "io-util", "process", "sync", "macros"] }
 socket2 = { version = "0.6", features = ["all"] }
 libvlc-bridge = { path = "native/libvlc_bridge" }
@@ -43,6 +43,9 @@ chrono = { version = "0.4", features = ["serde"] }
 hex = "0.4"
 svg = "0.11"
 uuid = { version = "1", features = ["serde", "v4"] }
+whisper-rs = { version = "0.16", features = [] }
+ollama-rs = "0.3"
+async-trait = "0.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "=2.0.2", features = ["v2_40"] }

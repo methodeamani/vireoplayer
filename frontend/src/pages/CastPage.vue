@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Notify } from 'quasar'
 import { usePlayerStore } from '@/stores/player'
+import { usePlaylistStore } from '@/stores/playlists'
 import { fileService } from '@/services/files'
 import { castService } from '@/services/cast'
 import { userProfileService } from '@/services/userProfile'
 import type { CastStatus } from '@/types'
 
 const router = useRouter()
+const route = useRoute()
 const player = usePlayerStore()
+const playlists = usePlaylistStore()
 const { t } = useI18n()
 
 const files = ref<string[]>([])
@@ -130,6 +133,37 @@ async function addFiles(): Promise<void> {
   }
 }
 
+async function castSelectedPlaylist(): Promise<void> {
+  busy.value = true
+  try {
+    if (playlists.playlists.length === 0) await playlists.load()
+    const rawId = typeof route.query.playlist === 'string' ? route.query.playlist : ''
+    const playlistId = rawId ? Number(rawId) : NaN
+    if (Number.isInteger(playlistId) && playlistId > 0) await playlists.select(playlistId)
+    const paths = playlists.items.map((item) => item.path).filter(Boolean)
+    if (paths.length === 0) {
+      Notify.create({ message: t('cast.playlistEmpty'), color: 'warning' })
+      return
+    }
+    const added = paths.filter((path) => !files.value.includes(path))
+    files.value.push(...added)
+    if (status.value.running) {
+      if (added.length === 0) return
+      status.value = await castService.addFiles(added)
+      Notify.create({ message: t('cast.added'), color: 'positive' })
+      return
+    }
+    await startCast()
+  } catch (error) {
+    Notify.create({
+      message: error instanceof Error ? error.message : String(error),
+      color: 'negative'
+    })
+  } finally {
+    busy.value = false
+  }
+}
+
 async function copyUrl(): Promise<void> {
   if (!status.value.url) return
   try {
@@ -163,6 +197,9 @@ watch(() => status.value.url, refreshQr)
 onMounted(async () => {
   await refreshStatus()
   startPolling()
+  if (typeof route.query.playlist === 'string' && route.query.playlist) {
+    await castSelectedPlaylist()
+  }
 })
 
 onUnmounted(() => {
@@ -235,6 +272,16 @@ onUnmounted(() => {
           :loading="busy"
           :disable="files.length === 0 || status.running || busy"
           @click="startCast"
+        />
+        <q-btn
+          outline
+          no-caps
+          icon="queue_music"
+          :label="t('cast.playlist')"
+          color="primary"
+          :loading="busy"
+          :disable="busy"
+          @click="castSelectedPlaylist"
         />
         <q-btn
           outline

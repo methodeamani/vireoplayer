@@ -24,6 +24,15 @@ import {
   type CloudDestination,
   type CloudBackupInfo
 } from '@/services/cloud'
+import {
+  aiProvidersList,
+  aiProviderUpsert,
+  aiProviderDelete,
+  aiProviderTest,
+  type AiProvider,
+  type AiProviderInput,
+  type AiCapability
+} from '@/services/ai'
 import type { EqualizerPreset, PeerInfo } from '@/types'
 
 const store = useSettingsStore()
@@ -59,6 +68,18 @@ const cloudBackups = ref<CloudBackupInfo[]>([])
 const cloudConfigured = ref(false)
 const cloudLoading = ref(false)
 
+const aiProviders = ref<AiProvider[]>([])
+const aiLoading = ref(false)
+const editingAiId = ref<string | null>(null)
+const showAiForm = ref(false)
+const aiProvider = ref('')
+const aiKind = ref<'local' | 'cloud'>('local')
+const aiCapabilities = ref<AiCapability[]>([])
+const aiEndpoint = ref('')
+const aiModel = ref('')
+const aiApiKey = ref('')
+const aiEnabled = ref(true)
+
 const peerOptions = computed(() =>
   peers.value.map((p) => ({ label: p.displayName, value: p.peerId }))
 )
@@ -69,10 +90,26 @@ const cloudProviderOptions = computed(() => [
   { label: t('cloud.providerLocal'), value: 'local' }
 ])
 
+const aiKindOptions = computed(() => [
+  { label: t('aiProviders.kindLocal'), value: 'local' },
+  { label: t('aiProviders.kindCloud'), value: 'cloud' }
+])
+
+const aiCapabilityOptions = computed(() => [
+  { label: t('aiProviders.capabilityLlm'), value: 'llm' },
+  { label: t('aiProviders.capabilityTts'), value: 'textToSpeech' },
+  { label: t('aiProviders.capabilityStt'), value: 'speechToText' },
+  { label: t('aiProviders.capabilitySeparation'), value: 'sourceSeparation' },
+  { label: t('aiProviders.capabilityMusic'), value: 'musicGeneration' },
+  { label: t('aiProviders.capabilityVoice'), value: 'voiceConversion' },
+  { label: t('aiProviders.capabilityRecommendations'), value: 'recommendations' }
+])
+
 onMounted(() => {
   if (!store.loaded) void store.load()
   void refreshPeers()
   void loadCloudConfig()
+  void loadAiProviders()
 })
 
 async function save(): Promise<void> {
@@ -293,14 +330,14 @@ async function handleCloudUpload(): Promise<void> {
   }
 }
 
-async function handleCloudDownload(): Promise<void> {
+async function handleCloudDownload(name?: string): Promise<void> {
   if (!cloudPassword.value.trim()) {
     Notify.create({ message: t('backup.passwordRequired'), color: 'negative' })
     return
   }
   cloudLoading.value = true
   try {
-    await cloudDownloadBackup(cloudPassword.value)
+    await cloudDownloadBackup(cloudPassword.value, name)
     Notify.create({ message: t('backup.importSuccess'), color: 'positive' })
     cloudPassword.value = ''
     await store.load()
@@ -334,6 +371,102 @@ async function handleCloudClear(): Promise<void> {
   } finally {
     cloudLoading.value = false
   }
+}
+
+async function loadAiProviders(): Promise<void> {
+  try {
+    aiProviders.value = await aiProvidersList()
+  } catch (error) {
+    Notify.create({ message: `${t('aiProviders.error')}: ${error}`, color: 'negative' })
+  }
+}
+
+function resetAiForm(): void {
+  editingAiId.value = null
+  showAiForm.value = false
+  aiProvider.value = ''
+  aiKind.value = 'local'
+  aiCapabilities.value = []
+  aiEndpoint.value = ''
+  aiModel.value = ''
+  aiApiKey.value = ''
+  aiEnabled.value = true
+}
+
+function editAiProvider(provider: AiProvider): void {
+  editingAiId.value = provider.id
+  showAiForm.value = true
+  aiProvider.value = provider.provider
+  aiKind.value = provider.kind
+  aiCapabilities.value = [...provider.capabilities]
+  aiEndpoint.value = provider.endpoint
+  aiModel.value = provider.model
+  aiApiKey.value = ''
+  aiEnabled.value = provider.enabled
+}
+
+async function handleAiSave(): Promise<void> {
+  if (!aiProvider.value.trim()) {
+    Notify.create({ message: t('aiProviders.fieldsRequired'), color: 'negative' })
+    return
+  }
+  if (aiCapabilities.value.length === 0) {
+    Notify.create({ message: t('aiProviders.atLeastOneCapability'), color: 'negative' })
+    return
+  }
+  if (aiKind.value === 'cloud' && !aiEndpoint.value.trim()) {
+    Notify.create({ message: t('aiProviders.endpointRequiredCloud'), color: 'negative' })
+    return
+  }
+
+  aiLoading.value = true
+  try {
+    const input: AiProviderInput = {
+      id: editingAiId.value || undefined,
+      provider: aiProvider.value.trim(),
+      kind: aiKind.value,
+      capabilities: aiCapabilities.value,
+      endpoint: aiEndpoint.value.trim(),
+      model: aiModel.value.trim(),
+      apiKey: aiApiKey.value.trim() || undefined,
+      enabled: aiEnabled.value,
+    }
+    await aiProviderUpsert(input)
+    resetAiForm()
+    await loadAiProviders()
+    Notify.create({ message: t('aiProviders.saved'), color: 'positive' })
+  } catch (error) {
+    Notify.create({ message: `${t('aiProviders.error')}: ${error}`, color: 'negative' })
+  } finally {
+    aiLoading.value = false
+  }
+}
+
+async function handleAiDelete(id: string): Promise<void> {
+  try {
+    await aiProviderDelete(id)
+    await loadAiProviders()
+    Notify.create({ message: t('aiProviders.deleted'), color: 'info' })
+  } catch (error) {
+    Notify.create({ message: `${t('aiProviders.error')}: ${error}`, color: 'negative' })
+  }
+}
+
+async function handleAiTest(id: string): Promise<void> {
+  aiLoading.value = true
+  try {
+    await aiProviderTest(id)
+    Notify.create({ message: t('aiProviders.testSuccess'), color: 'positive' })
+  } catch (error) {
+    Notify.create({ message: `${t('aiProviders.error')}: ${error}`, color: 'negative' })
+  } finally {
+    aiLoading.value = false
+  }
+}
+
+async function handleAiNew(): Promise<void> {
+  resetAiForm()
+  showAiForm.value = true
 }
 </script>
 
@@ -400,6 +533,13 @@ async function handleCloudClear(): Promise<void> {
             dense
             style="min-width: 160px"
           />
+        </div>
+        <div class="settings-row">
+          <div class="label">
+            <strong>{{ t('settings.aiMenuExpanded') }}</strong>
+            <span>{{ t('settings.aiMenuExpandedHint') }}</span>
+          </div>
+          <q-toggle v-model="appSettings.aiMenuExpanded" color="primary" />
         </div>
       </section>
 
@@ -672,7 +812,7 @@ async function handleCloudClear(): Promise<void> {
           </div>
           <div class="field-row">
             <q-btn :label="t('cloud.upload')" color="primary" icon="cloud_upload" :loading="cloudLoading" :disable="!cloudPassword.trim()" @click="handleCloudUpload" />
-            <q-btn :label="t('cloud.download')" color="secondary" icon="cloud_download" :loading="cloudLoading" :disable="!cloudPassword.trim()" @click="handleCloudDownload" />
+            <q-btn :label="t('cloud.download')" color="secondary" icon="cloud_download" :loading="cloudLoading" :disable="!cloudPassword.trim()" @click="() => handleCloudDownload()" />
             <q-btn :label="t('cloud.list')" color="info" icon="list" :loading="cloudLoading" @click="handleCloudList" />
             <q-btn :label="t('cloud.clear')" color="negative" icon="delete" :loading="cloudLoading" @click="handleCloudClear" />
           </div>
@@ -680,6 +820,111 @@ async function handleCloudClear(): Promise<void> {
             <div v-for="backup in cloudBackups" :key="backup.name" class="cloud-backup-row">
               <span>{{ backup.name }}</span>
               <span>{{ (backup.size / 1024).toFixed(1) }} Ko · {{ backup.updatedAt }}</span>
+              <q-btn
+                flat
+                dense
+                icon="restore"
+                color="primary"
+                :aria-label="t('cloud.restore')"
+                :disable="!cloudPassword.trim() || cloudLoading"
+                @click="() => handleCloudDownload(backup.name)"
+              >
+                <q-tooltip>{{ t('cloud.restore') }}</q-tooltip>
+              </q-btn>
+            </div>
+          </div>
+        </template>
+      </section>
+
+      <section class="panel settings-section">
+        <h3><q-icon name="psychology" /> {{ t('aiProviders.title') }}</h3>
+        <p class="legal">{{ t('aiProviders.description') }}</p>
+
+        <div v-if="aiProviders.length === 0" class="ai-empty">
+          <q-icon name="info" color="info" size="xl" />
+          <p>{{ t('aiProviders.empty') }}</p>
+          <q-btn :label="t('aiProviders.add')" color="primary" icon="add" @click="handleAiNew" class="q-mt-sm" />
+        </div>
+
+        <template v-else>
+          <div v-for="provider in aiProviders" :key="provider.id" class="ai-provider-card">
+            <div class="ai-provider-header">
+              <div>
+                <strong>{{ provider.provider }}</strong>
+                <span class="q-ml-sm badge" :class="provider.kind === 'local' ? 'bg-green' : 'bg-blue'">{{ provider.kind }}</span>
+                <span class="q-ml-sm badge" :class="provider.enabled ? 'bg-positive' : 'bg-grey'">{{ provider.enabled ? t('common.enabled') : t('common.disabled') }}</span>
+              </div>
+              <div class="ai-provider-actions">
+                <q-btn flat icon="visibility" :label="t('aiProviders.test')" size="sm" :loading="aiLoading" @click="handleAiTest(provider.id)" />
+                <q-btn flat icon="edit" :label="t('common.edit')" size="sm" @click="editAiProvider(provider)" />
+                <q-btn flat icon="delete" color="negative" :label="t('common.delete')" size="sm" @click="handleAiDelete(provider.id)" />
+              </div>
+            </div>
+            <div class="ai-provider-caps">
+              <q-chip
+                v-for="cap in provider.capabilities"
+                :key="cap"
+                :label="t(`aiProviders.capability${cap.charAt(0).toUpperCase() + cap.slice(1)}`)"
+                size="sm"
+                outline
+              />
+            </div>
+            <div v-if="provider.endpoint" class="ai-provider-meta">
+              <span>{{ t('aiProviders.endpoint') }}: {{ provider.endpoint }}</span>
+              <span v-if="provider.model" class="q-ml-md">{{ t('aiProviders.model') }}: {{ provider.model }}</span>
+              <span class="q-ml-md" :class="provider.hasCredentials ? 'text-positive' : 'text-grey'">{{ provider.hasCredentials ? t('aiProviders.credentialsSet') : t('aiProviders.noCredentials') }}</span>
+            </div>
+          </div>
+
+          <q-separator class="q-my-md" />
+
+          <div class="field-row">
+            <q-btn :label="t('aiProviders.add')" color="primary" icon="add" @click="handleAiNew" />
+          </div>
+        </template>
+
+        <template v-if="showAiForm || editingAiId !== null || aiProviders.length === 0">
+          <q-separator class="q-my-md" />
+          <div class="ai-form">
+            <h4>{{ editingAiId ? t('aiProviders.edit') : t('aiProviders.add') }}</h4>
+            <div class="field-row">
+              <q-input v-model="aiProvider" :label="t('aiProviders.provider')" dense />
+            </div>
+            <div class="field-row">
+              <q-select
+                v-model="aiKind"
+                :label="t('aiProviders.kind')"
+                :options="aiKindOptions"
+                emit-value
+                map-options
+                dense
+              />
+            </div>
+            <div class="field-row">
+              <q-select
+                v-model="aiCapabilities"
+                :label="t('aiProviders.capabilities')"
+                :options="aiCapabilityOptions"
+                use-chips
+                multiple
+                dense
+              />
+            </div>
+            <div class="field-row">
+              <q-input v-model="aiEndpoint" :label="t('aiProviders.endpoint')" placeholder="https://api.example.com/v1" dense />
+            </div>
+            <div class="field-row">
+              <q-input v-model="aiModel" :label="t('aiProviders.model')" placeholder="gpt-4, whisper, etc." dense />
+            </div>
+            <div class="field-row">
+              <q-input v-model="aiApiKey" :label="t('aiProviders.apiKey')" type="password" placeholder="********" dense :hint="t('aiProviders.apiKeyHint')" />
+            </div>
+            <div class="field-row">
+              <q-toggle v-model="aiEnabled" :label="t('aiProviders.enabled')" color="primary" />
+            </div>
+            <div class="field-row q-mt-sm">
+              <q-btn :label="editingAiId ? t('common.save') : t('aiProviders.add')" color="primary" icon="save" :loading="aiLoading" @click="handleAiSave" />
+              <q-btn v-if="editingAiId" :label="t('common.cancel')" color="secondary" @click="resetAiForm" />
             </div>
           </div>
         </template>

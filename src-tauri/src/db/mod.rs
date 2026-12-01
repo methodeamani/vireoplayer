@@ -18,7 +18,7 @@ use crate::settings::AppSettings;
 use crate::sharing::SharedPage;
 use crate::streaming::StreamSource;
 
-const SCHEMA_VERSION: i32 = 8;
+const SCHEMA_VERSION: i32 = 9;
 
 /// Ligne de configuration d'une destination de sauvegarde cloud.
 #[derive(Debug, Clone)]
@@ -30,6 +30,21 @@ pub struct CloudProviderRow {
     pub path: String,
     pub region: String,
     pub credentials_encrypted: String,
+    pub created_at: String,
+    pub updated_at: String,
+}
+
+/// Ligne de configuration d'un fournisseur d'IA (local ou cloud).
+#[derive(Debug, Clone)]
+pub struct AiProviderRow {
+    pub id: String,
+    pub provider: String,
+    pub kind: String,
+    pub capabilities: String,
+    pub endpoint: String,
+    pub model: String,
+    pub credentials_encrypted: String,
+    pub enabled: i64,
     pub created_at: String,
     pub updated_at: String,
 }
@@ -342,6 +357,22 @@ impl Database {
                 );",
             )?;
         }
+        if version < 9 {
+            transaction.execute_batch(
+                "CREATE TABLE IF NOT EXISTS ai_providers (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    provider TEXT NOT NULL DEFAULT '',
+                    kind TEXT NOT NULL DEFAULT 'local',
+                    capabilities TEXT NOT NULL DEFAULT '',
+                    endpoint TEXT NOT NULL DEFAULT '',
+                    model TEXT NOT NULL DEFAULT '',
+                    credentials_encrypted TEXT NOT NULL DEFAULT '',
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                );",
+            )?;
+        }
         transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         transaction.commit()?;
         Ok(())
@@ -429,6 +460,97 @@ impl Database {
     pub fn cloud_providers_delete(&self, id: &str) -> AppResult<()> {
         let connection = self.lock()?;
         connection.execute("DELETE FROM cloud_providers WHERE id = ?1", [id])?;
+        Ok(())
+    }
+
+    pub fn ai_providers_list(&self) -> AppResult<Vec<AiProviderRow>> {
+        let connection = self.lock()?;
+        let mut statement = connection.prepare(
+            "SELECT id, provider, kind, capabilities, endpoint, model,
+                    credentials_encrypted, enabled, created_at, updated_at
+             FROM ai_providers ORDER BY updated_at DESC",
+        )?;
+        let rows = statement.query_map([], |row| {
+            Ok(AiProviderRow {
+                id: row.get(0)?,
+                provider: row.get(1)?,
+                kind: row.get(2)?,
+                capabilities: row.get(3)?,
+                endpoint: row.get(4)?,
+                model: row.get(5)?,
+                credentials_encrypted: row.get(6)?,
+                enabled: row.get(7)?,
+                created_at: row.get(8)?,
+                updated_at: row.get(9)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<Vec<AiProviderRow>, _>>()?)
+    }
+
+    pub fn ai_providers_get(&self, id: &str) -> AppResult<Option<AiProviderRow>> {
+        let connection = self.lock()?;
+        let row = connection.query_row(
+            "SELECT id, provider, kind, capabilities, endpoint, model,
+                    credentials_encrypted, enabled, created_at, updated_at
+             FROM ai_providers WHERE id = ?1",
+            [id],
+            |row| {
+                Ok(AiProviderRow {
+                    id: row.get(0)?,
+                    provider: row.get(1)?,
+                    kind: row.get(2)?,
+                    capabilities: row.get(3)?,
+                    endpoint: row.get(4)?,
+                    model: row.get(5)?,
+                    credentials_encrypted: row.get(6)?,
+                    enabled: row.get(7)?,
+                    created_at: row.get(8)?,
+                    updated_at: row.get(9)?,
+                })
+            },
+        );
+        match row {
+            Ok(r) => Ok(Some(r)),
+            Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    pub fn ai_providers_upsert(&self, row: &AiProviderRow) -> AppResult<()> {
+        let connection = self.lock()?;
+        connection.execute(
+            "INSERT INTO ai_providers (
+                id, provider, kind, capabilities, endpoint, model,
+                credentials_encrypted, enabled, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+             ON CONFLICT(id) DO UPDATE SET
+                provider = excluded.provider,
+                kind = excluded.kind,
+                capabilities = excluded.capabilities,
+                endpoint = excluded.endpoint,
+                model = excluded.model,
+                credentials_encrypted = excluded.credentials_encrypted,
+                enabled = excluded.enabled,
+                updated_at = excluded.updated_at",
+            params![
+                row.id,
+                row.provider,
+                row.kind,
+                row.capabilities,
+                row.endpoint,
+                row.model,
+                row.credentials_encrypted,
+                row.enabled,
+                row.created_at,
+                row.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn ai_providers_delete(&self, id: &str) -> AppResult<()> {
+        let connection = self.lock()?;
+        connection.execute("DELETE FROM ai_providers WHERE id = ?1", [id])?;
         Ok(())
     }
 
@@ -520,6 +642,9 @@ impl Database {
         if let Some(value) = values.get("recommendations_type") {
             settings.recommendations_type = value.clone();
         }
+        if let Some(value) = values.get("ai_menu_expanded") {
+            settings.ai_menu_expanded = value == "true";
+        }
         Ok(settings)
     }
 
@@ -564,6 +689,7 @@ impl Database {
                 "recommendations_type",
                 settings.recommendations_type.clone(),
             ),
+            ("ai_menu_expanded", settings.ai_menu_expanded.to_string()),
         ];
         for (key, value) in entries {
             transaction.execute(
@@ -625,6 +751,32 @@ impl Database {
         }
         transaction.commit()?;
         Ok(user_id)
+    }
+
+    /// Garantit un identifiant de pair local distinct de l'identité utilisateur.
+    pub fn ensure_local_peer_id(&self) -> AppResult<String> {
+        let connection = self.lock()?;
+        let current: Option<String> = connection
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'local_peer_id'",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        if let Some(peer_id) = current {
+            let peer_id = peer_id.trim().to_string();
+            if !peer_id.is_empty() {
+                return Ok(peer_id);
+            }
+        }
+
+        let peer_id = uuid::Uuid::new_v4().to_string();
+        connection.execute(
+            "INSERT INTO settings (key, value) VALUES ('local_peer_id', ?1)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP",
+            params![peer_id],
+        )?;
+        Ok(peer_id)
     }
 
     pub fn identity_get(&self) -> AppResult<Option<UserIdentity>> {
@@ -1857,6 +2009,17 @@ mod tests {
 
         let again = database.ensure_local_user_id().unwrap();
         assert_eq!(again, user_id);
+    }
+
+    #[test]
+    fn generates_local_peer_id_separate_from_user_id() {
+        let database = database();
+        let user_id = database.ensure_local_user_id().unwrap();
+        let peer_id = database.ensure_local_peer_id().unwrap();
+
+        assert_ne!(peer_id, user_id);
+        assert_ne!(peer_id, "vireo-default-user");
+        assert_eq!(database.ensure_local_peer_id().unwrap(), peer_id);
     }
 
     #[test]

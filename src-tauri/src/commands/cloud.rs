@@ -74,6 +74,7 @@ pub async fn cloud_download_backup(
     state: State<'_, AppState>,
     app: AppHandle,
     password: String,
+    name: Option<String>,
 ) -> AppResult<()> {
     let database = &state.db;
     let data_dir = app
@@ -81,7 +82,7 @@ pub async fn cloud_download_backup(
         .app_data_dir()
         .map_err(|e| AppError::Io(std::io::Error::other(e)))?;
     let identity_key = security::load_or_create_key(data_dir.join("identity.key"))?;
-    download_backup_cloud(database, &identity_key, &password).await
+    download_backup_cloud(database, &identity_key, &password, name.as_deref()).await
 }
 
 /// Liste les sauvegardes disponibles sur la destination.

@@ -64,8 +64,42 @@ pub fn analyze_url(url: &str) -> UrlAnalysis {
 
 /// Extract the YouTube video ID from a URL.
 pub fn extract_youtube_id(url: &str) -> Option<String> {
-    // Try to extract from youtu.be/ID or ?v=ID
-    // Simple implementation for demonstration
+    let valid = |id: &str| {
+        id.len() == 11
+            && id
+                .chars()
+                .all(|value| value.is_ascii_alphanumeric() || value == '_' || value == '-')
+    };
+
+    let lower = url.to_ascii_lowercase();
+    if let Some(index) = lower.find("youtu.be/") {
+        let rest = &url[index + "youtu.be/".len()..];
+        let id = rest.split(['?', '#', '/']).next().unwrap_or("");
+        if valid(id) {
+            return Some(id.to_string());
+        }
+    }
+
+    if let Some((_, query)) = url.split_once('?') {
+        for pair in query.split('&') {
+            if let Some((key, value)) = pair.split_once('=') {
+                if key.eq_ignore_ascii_case("v") && valid(value) {
+                    return Some(value.to_string());
+                }
+            }
+        }
+    }
+
+    for prefix in ["/embed/", "/shorts/", "/live/", "/v/"] {
+        if let Some(index) = lower.find(prefix) {
+            let rest = &url[index + prefix.len()..];
+            let id = rest.split(['?', '#', '/']).next().unwrap_or("");
+            if valid(id) {
+                return Some(id.to_string());
+            }
+        }
+    }
+
     None
 }
 
@@ -309,31 +343,55 @@ pub fn is_ytdlp_available() -> bool {
         .unwrap_or(false)
 }
 
-/// Validate a video URL for the detected platform.
+/// Validate a stream URL and return the normalized stream information.
 pub fn validate_stream_url(url: &str) -> Result<StreamInfo, String> {
+    let url = url.trim();
     if url.is_empty() {
-        return Err("URL cannot be empty".to_string());
+        return Err("L'URL du flux est vide".to_string());
     }
-    let scheme = url.split("://").next().unwrap_or("").to_string();
+
+    let (scheme, rest) = url.split_once("://").ok_or_else(|| {
+        "L'URL doit contenir un protocole (http, https, rtsp, rtmp ou rtmps)".to_string()
+    })?;
+    let scheme = scheme.to_ascii_lowercase();
+    if !matches!(
+        scheme.as_str(),
+        "http" | "https" | "rtsp" | "rtmp" | "rtmps"
+    ) {
+        return Err(format!("Protocole non pris en charge : {scheme}"));
+    }
+    if rest.is_empty() || rest.contains(char::is_whitespace) {
+        return Err("L'URL du flux est invalide".to_string());
+    }
+
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
+    let host = authority
+        .rsplit('@')
+        .next()
+        .unwrap_or(authority)
+        .split(':')
+        .next()
+        .unwrap_or(authority)
+        .trim()
+        .to_ascii_lowercase();
+    if host.is_empty() {
+        return Err("Le nom d'hôte du flux est vide".to_string());
+    }
+
     Ok(StreamInfo {
-        peer_id: String::new(),
-        connection_id: String::new(),
-        capability: String::new(),
-        quality: String::new(),
         url: url.to_string(),
         scheme,
+        host: Some(host),
     })
 }
 
-/// Information about a stream/peer connection.
+/// Information about a validated stream URL.
 #[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct StreamInfo {
-    pub peer_id: String,
-    pub connection_id: String,
-    pub capability: String,
-    pub quality: String,
     pub url: String,
     pub scheme: String,
+    pub host: Option<String>,
 }
 
 /// Source of a stream (local or remote).
@@ -405,6 +463,133 @@ pub fn ytdlp_status() -> YtdlpStatus {
     YtdlpStatus {
         available: is_ytdlp_available(),
         version: get_ytdlp_version(),
+    }
+}
+
+/// Entry parsed from a remote M3U playlist.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamM3uEntry {
+    pub name: String,
+    pub url: String,
+    pub kind: String,
+}
+
+fn m3u_kind(url: &str, scheme: &str) -> &'static str {
+    let lower = url.to_ascii_lowercase();
+    if lower.contains(".m3u8") {
+        "hls"
+    } else if lower.contains(".mpd") {
+        "dash"
+    } else if scheme == "rtsp" {
+        "rtsp"
+    } else if scheme == "rtmp" || scheme == "rtmps" {
+        "rtmp"
+    } else {
+        "stream"
+    }
+}
+
+/// Fetch and parse a remote M3U playlist, resolving relative URLs.
+pub fn fetch_m3u_entries(url: &str) -> Result<Vec<StreamM3uEntry>, String> {
+    let info = validate_stream_url(url)?;
+    if !matches!(info.scheme.as_str(), "http" | "https") {
+        return Err("L'import M3U nécessite une URL http ou https".to_string());
+    }
+
+    let response = reqwest::blocking::get(&info.url)
+        .map_err(|error| format!("impossible de télécharger la playlist : {error}"))?;
+    if !response.status().is_success() {
+        return Err(format!("playlist introuvable : HTTP {}", response.status()));
+    }
+    let body = response
+        .text()
+        .map_err(|error| format!("playlist illisible : {error}"))?;
+    let base = url::Url::parse(&info.url).ok();
+    let mut pending_name: Option<String> = None;
+    let mut entries = Vec::new();
+
+    for raw in body.lines().take(2000) {
+        let line = raw.trim();
+        if line.starts_with("#EXTINF:") {
+            pending_name = line
+                .split_once(',')
+                .map(|(_, name)| name.trim().to_string())
+                .filter(|name| !name.is_empty());
+            continue;
+        }
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+
+        let resolved = base
+            .as_ref()
+            .and_then(|base| base.join(line).ok())
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| line.to_string());
+        let validated = match validate_stream_url(&resolved) {
+            Ok(validated) => validated,
+            Err(_) => {
+                pending_name = None;
+                continue;
+            }
+        };
+        let name = pending_name.take().unwrap_or_else(|| {
+            validated
+                .host
+                .clone()
+                .unwrap_or_else(|| validated.url.clone())
+        });
+        entries.push(StreamM3uEntry {
+            name,
+            kind: m3u_kind(&validated.url, &validated.scheme).to_string(),
+            url: validated.url,
+        });
+    }
+
+    if entries.is_empty() {
+        return Err("Aucun flux lisible trouvé dans la playlist".to_string());
+    }
+    Ok(entries)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn validates_supported_stream_urls() {
+        let info = validate_stream_url(" https://example.org/live/stream.m3u8 ").unwrap();
+        assert_eq!(info.scheme, "https");
+        assert_eq!(info.host.as_deref(), Some("example.org"));
+
+        let rtsp = validate_stream_url("rtsp://192.168.1.10:554/cam").unwrap();
+        assert_eq!(rtsp.scheme, "rtsp");
+        assert_eq!(rtsp.host.as_deref(), Some("192.168.1.10"));
+    }
+
+    #[test]
+    fn rejects_unsupported_stream_urls() {
+        assert!(validate_stream_url("").is_err());
+        assert!(validate_stream_url("file:///tmp/video.mp4").is_err());
+        assert!(validate_stream_url("https://").is_err());
+    }
+
+    #[test]
+    fn extracts_youtube_ids() {
+        assert_eq!(
+            extract_youtube_id("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42").as_deref(),
+            Some("dQw4w9WgXcQ")
+        );
+        assert_eq!(
+            extract_youtube_id("https://youtu.be/dQw4w9WgXcQ?si=abc").as_deref(),
+            Some("dQw4w9WgXcQ")
+        );
+        assert_eq!(
+            extract_youtube_id("https://www.youtube.com/shorts/dQw4w9WgXcQ").as_deref(),
+            Some("dQw4w9WgXcQ")
+        );
+        assert_eq!(extract_youtube_id("https://example.org/video"), None);
     }
 }
 

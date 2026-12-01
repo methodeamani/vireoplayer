@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { liveService } from '@/services/live'
+import { buildLiveDeepLink } from '@/services/deepLink'
+import { userProfileService } from '@/services/userProfile'
 import { isDesktop } from '@/services/tauri'
 import {
   onCameraFrame,
@@ -16,6 +19,7 @@ type Mode = 'studio' | 'watch'
 type Source = 'camera' | 'screen'
 
 const { t } = useI18n()
+const route = useRoute()
 
 const mode = ref<Mode>('studio')
 const title = ref('')
@@ -32,6 +36,7 @@ const remoteVideo = ref<HTMLVideoElement | null>(null)
 const busy = ref(false)
 const errorMessage = ref('')
 const statusMessage = ref('')
+const sessionQr = ref('')
 
 const broadcastPeers = new Map<string, RTCPeerConnection>()
 const broadcastCandidates = new Map<string, RTCIceCandidateInit[]>()
@@ -58,6 +63,7 @@ const iceServers = [
 ]
 const isLive = computed(() => session.value !== null)
 const isWatching = computed(() => watching.value !== null)
+const sessionLink = computed(() => (session.value ? buildLiveDeepLink(session.value) : ''))
 const canActivateSource = computed(() => !isLive.value && !busy.value)
 const statusLabel = computed(() => {
   if (isLive.value) return t('live.statusLive')
@@ -512,14 +518,37 @@ async function leaveSession(notify = true): Promise<void> {
 }
 
 async function copySessionLink(): Promise<void> {
-  if (!session.value) return
-  const link = `vireo://live?session=${session.value.sessionId}&broadcaster=${session.value.broadcasterId}&title=${encodeURIComponent(session.value.title)}`
+  if (!sessionLink.value) return
   try {
-    await navigator.clipboard.writeText(link)
+    await navigator.clipboard.writeText(sessionLink.value)
     statusMessage.value = t('live.linkCopied')
   } catch {
     errorMessage.value = t('live.copyFailed')
   }
+}
+
+async function joinDeepLinkedSession(): Promise<void> {
+  const sessionId = typeof route.query.session === 'string' ? route.query.session : ''
+  if (!sessionId || isWatching.value || busy.value) return
+  const broadcasterId =
+    typeof route.query.broadcaster === 'string' ? route.query.broadcaster : ''
+  if (!broadcasterId) {
+    errorMessage.value = t('live.linkInvalid')
+    return
+  }
+  if (mode.value !== 'watch') {
+    mode.value = 'watch'
+    await nextTick()
+  }
+  const title = typeof route.query.title === 'string' ? route.query.title : sessionId
+  await watchSession({
+    sessionId,
+    broadcasterId,
+    broadcasterName: title,
+    title,
+    createdAt: '',
+    viewerCount: 0
+  })
 }
 
 function startSessionsAutoRefresh(): void {
@@ -557,8 +586,24 @@ watch(mode, (next) => {
 
 watch(remoteVideo, attachRemoteStream)
 
-onMounted(() => {
+watch(
+  sessionLink,
+  async (link) => {
+    sessionQr.value = link ? await userProfileService.qrCode(link) : ''
+  },
+  { immediate: true }
+)
+
+watch(
+  () => route.query.session,
+  () => {
+    void joinDeepLinkedSession()
+  }
+)
+
+onMounted(async () => {
   if (!rtcAvailable) errorMessage.value = t('live.webrtcUnavailable')
+  await joinDeepLinkedSession()
 })
 
 onUnmounted(() => {
@@ -738,11 +783,15 @@ onUnmounted(() => {
               <q-tooltip>{{ t('live.copyLink') }}</q-tooltip>
             </q-btn>
           </div>
-        </div>
-        <div class="notice info q-mt-md">
-          <q-icon name="lock" />
-          <span>{{ t('live.lanNote') }}</span>
-        </div>
+          </div>
+          <div v-if="sessionQr" class="live-qr q-mt-md">
+            <img :src="sessionQr" :alt="t('live.qr')" />
+            <span>{{ t('live.qrHint') }}</span>
+          </div>
+          <div class="notice info q-mt-md">
+            <q-icon name="lock" />
+            <span>{{ t('live.lanNote') }}</span>
+          </div>
       </section>
     </template>
 
@@ -886,5 +935,22 @@ onUnmounted(() => {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+.live-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  color: #8a94a6;
+  font-size: 0.8rem;
+}
+
+.live-qr img {
+  width: 132px;
+  height: 132px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #fff;
 }
 </style>

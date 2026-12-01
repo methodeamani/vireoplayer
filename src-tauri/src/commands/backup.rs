@@ -13,6 +13,13 @@ pub struct BackupShareStatus {
     pub size: usize,
 }
 
+fn refresh_identity(state: &AppState) -> AppResult<()> {
+    if let Some(identity) = state.db.identity_get()? {
+        state.identity.set_identity(identity)?;
+    }
+    Ok(())
+}
+
 /// Exporte toutes les données utilisateur vers un blob chiffré
 #[tauri::command]
 pub async fn backup_export(
@@ -43,7 +50,8 @@ pub async fn backup_import(
         .app_data_dir()
         .map_err(|e| AppError::Io(std::io::Error::other(e)))?;
     let identity_key = security::load_or_create_key(data_dir.join("identity.key"))?;
-    import_backup(database, &identity_key, &password, &data)
+    import_backup(database, &identity_key, &password, &data)?;
+    refresh_identity(&state)
 }
 
 /// Active le partage chiffré de la sauvegarde sur le réseau local.
@@ -97,5 +105,6 @@ pub async fn pull_remote_backup(
         .app_data_dir()
         .map_err(|e| AppError::Io(std::io::Error::other(e)))?;
     let identity_key = security::load_or_create_key(data_dir.join("identity.key"))?;
-    import_backup(database, &identity_key, &password, &blob)
+    import_backup(database, &identity_key, &password, &blob)?;
+    refresh_identity(&state)
 }

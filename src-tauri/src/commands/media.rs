@@ -161,3 +161,9 @@ pub fn set_audio_track(state: State<'_, AppState>, track_id: i32) -> AppResult<(
 pub fn set_subtitle_track(state: State<'_, AppState>, track_id: i32) -> AppResult<()> {
     state.media.set_subtitle_track(track_id)
 }
+
+#[tauri::command]
+pub fn subtitle_save_srt(path: String, content: String) -> AppResult<()> {
+    std::fs::write(path, content)?;
+    Ok(())
+}

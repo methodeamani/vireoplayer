@@ -6,7 +6,7 @@ Vireo est un projet **donationware** : toutes les fonctions essentielles restent
 
 ## État du projet
 
-Version de développement : **0.1.17**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519, le réseau P2R local, les favoris, l'historique de lecture et la sauvegarde chiffrée (locale, réseau local et cloud) sont opérationnels. Le menu est organisé en trois sections : **Lecteur**, **Studio IA** et **Services**. Le Studio IA (chant, voix, génération musicale) est structuré en pages et onglets ; le Coach de chant IA dispose d'un accordeur de hauteur en temps réel et d'un métronome, les autres traitements audio/IA restent à implémenter. La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
+Version de développement : **0.1.20**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519, le réseau P2R local, les favoris, l'historique de lecture et la sauvegarde chiffrée (locale, réseau local et cloud) sont opérationnels. Le menu est organisé en trois sections : **Lecteur**, **Studio IA** et **Services**. Le Studio IA fournit des interfaces fonctionnelles connectées aux commandes Tauri/IA locales ou configurées : transcription/synthèse vocale, séparation de sources, amélioration/changement de voix/duo via ffmpeg, karaoké, génération de chant/musique et recommandations. Certains traitements dépendent de fournisseurs IA configurés et d'outils système (`ffmpeg`, Demucs, modèles locaux). La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
 
 La cible Android est initialisée (`src-tauri/gen/android`) et l'application peut y être lancée. La lecture audio/vidéo Android reste toutefois expérimentale : elle nécessite encore l'intégration du SDK libVLC Android (bibliothèques natives, plugins et surface `AWindow`). La sortie vidéo native Android est donc signalée comme non prise en charge pour l'instant.
 
@@ -62,18 +62,18 @@ Le menu **Studio IA** regroupe les modules d'intelligence artificielle vocale et
 
 | Module | État | Description |
 |---|---|---|
-| AI Voice | Interface | Synthèse et transformation vocale. |
-| AI Music | Interface | Génération musicale. |
-| Amélioration audio IA | Interface | Amélioration et restauration audio. |
-| Recommandations IA | Interface | Recommandations personnalisées. |
-| Coach de chant IA | Fonctionnel (tuner + métronome) | Apprentissage et entraînement du chant. |
-| Changeur de voix IA | Interface | Transformation de voix. |
-| Générateur de chant IA | Interface | Génération de voix chantées. |
-| Karaoké IA | Interface | Karaoké et paroles synchronisées. |
-| Séparateur vocal IA | Interface | Séparation voix/instrumental. |
-| Duo IA | Interface | Duo avec une voix IA. |
+| AI Voice | Fonctionnel avec fournisseur IA | Synthèse vocale (TTS) et transcription (STT) via fournisseurs configurés. |
+| AI Music | Fonctionnel (ffmpeg/LLM optionnel) | Génération d’un morceau instrumental à partir d’un prompt. |
+| Amélioration audio IA | Fonctionnel (ffmpeg) | Réduction de bruit et normalisation audio. |
+| Recommandations IA | Fonctionnel (LLM/local) | Suggestions à partir de la bibliothèque, favoris et historique. |
+| Coach de chant IA | Fonctionnel (tuner + métronome) | Apprentissage, pratique guidée et suivi de progression. |
+| Changeur de voix IA | Fonctionnel (ffmpeg) | Transformation de la voix (aiguë, grave, robotique). |
+| Générateur de chant IA | Fonctionnel avec fournisseur IA | Écriture de paroles (LLM optionnel) et voix guide (TTS). |
+| Karaoké IA | Fonctionnel avec fournisseurs IA | Séparation instrumentale et extraction de paroles. |
+| Séparateur vocal IA | Fonctionnel avec fournisseur IA | Séparation de sources audio en stems. |
+| Duo IA | Fonctionnel (ffmpeg) | Création d’harmonie par décalage de la voix. |
 
-> Les modules du Studio IA sont des interfaces de préparation, à l'exception du Coach de chant IA qui propose déjà un accordeur de hauteur en temps réel et un métronome. Les autres traitements audio/IA seront implémentés dans une prochaine version.
+> Les modules IA dépendent de la configuration : fournisseurs IA dans Paramètres, modèles locaux/cloud selon capacité, et outils système (`ffmpeg` requis pour les transformations audio, Demucs pour la séparation). Le Coach de chant fonctionne localement via le microphone.
 
 #### Coach de chant IA
 

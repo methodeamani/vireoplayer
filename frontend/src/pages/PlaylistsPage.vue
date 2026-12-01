@@ -149,6 +149,14 @@ async function openItem(path: string): Promise<void> {
   await player.openPath(path)
   await router.push({ name: 'player' })
 }
+
+function castSelectedPlaylist(): void {
+  if (!playlists.selected) {
+    Notify.create({ message: t('playlists.select'), color: 'warning' })
+    return
+  }
+  void router.push({ name: 'cast', query: { playlist: String(playlists.selected.id) } })
+}
 </script>
 
 <template>
@@ -172,6 +180,14 @@ async function openItem(path: string): Promise<void> {
           icon="folder_open"
           :label="t('playlists.addFolder')"
           @click="addFolder"
+        />
+        <q-btn
+          flat
+          no-caps
+          icon="radio"
+          :label="t('playlists.cast')"
+          :disable="!playlists.selected"
+          @click="castSelectedPlaylist"
         />
         <q-btn
           unelevated

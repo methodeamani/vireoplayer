@@ -3,8 +3,9 @@ use tauri::State;
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::streaming::{
-    fetch_stream_metadata, platform_info, resolve_stream_url, validate_stream_url, ytdlp_status,
-    StreamInfo, StreamMetadata, StreamPlatformInfo, StreamSource, YtdlpStatus,
+    fetch_m3u_entries, fetch_stream_metadata, platform_info, resolve_stream_url,
+    validate_stream_url, ytdlp_status, StreamInfo, StreamM3uEntry, StreamMetadata,
+    StreamPlatformInfo, StreamSource, YtdlpStatus,
 };
 
 #[tauri::command]
@@ -35,6 +36,11 @@ pub fn streaming_add_source(
 #[tauri::command]
 pub fn streaming_remove_source(state: State<'_, AppState>, id: i64) -> AppResult<()> {
     state.db.streaming_remove_source(id)
+}
+
+#[tauri::command]
+pub fn streaming_import_m3u(url: String) -> AppResult<Vec<StreamM3uEntry>> {
+    fetch_m3u_entries(&url).map_err(AppError::from)
 }
 
 #[tauri::command]

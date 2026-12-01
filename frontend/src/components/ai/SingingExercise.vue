@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import SingingGuided from '@/components/ai/SingingGuided.vue'
 import SingingMetronome from '@/components/ai/SingingMetronome.vue'
 import SingingProgress from '@/components/ai/SingingProgress.vue'
 import SingingTuner from '@/components/ai/SingingTuner.vue'
@@ -9,7 +10,7 @@ withDefaults(
     titleKey: string
     descKey: string
     icon: string
-    mode?: 'tuner' | 'rhythm' | 'progress' | 'info'
+    mode?: 'tuner' | 'rhythm' | 'progress' | 'guided' | 'info'
     showRange?: boolean
     targetMidi?: number | null
   }>(),
@@ -37,6 +38,10 @@ const { t } = useI18n()
       v-if="mode === 'tuner'"
       :show-range="showRange"
       :target-midi="targetMidi"
+      :exercise-key="titleKey"
+    />
+    <SingingGuided
+      v-else-if="mode === 'guided'"
       :exercise-key="titleKey"
     />
     <SingingMetronome v-else-if="mode === 'rhythm'" />

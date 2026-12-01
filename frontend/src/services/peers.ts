@@ -26,6 +26,7 @@ function demoPageInteractions(ownerId: string, pageId: string): PageInteractions
 const demoPeers: PeerInfo[] = [
   {
     peerId: 'demo-peer',
+    userId: 'demo-user',
     displayName: 'Voisin de démonstration',
     publicKey: 'demo-public-key',
     address: '192.168.1.42',

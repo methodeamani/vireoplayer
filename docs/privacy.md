@@ -15,6 +15,14 @@ Vireo propose des connecteurs de sauvegarde vers WebDAV, S3 (compatible) ou un d
 - Vireo n'accède au stockage que pour déposer ou récupérer la sauvegarde que vous déclenchez.
 - Le transfert sur le réseau local ne passe par aucun serveur central.
 
+## Fournisseurs d'IA
+Les modules IA (voix, musique, séparation, etc.) peuvent utiliser des moteurs locaux embarqués ou des API cloud tierces :
+- **Moteurs locaux** : tout le traitement reste sur votre appareil, aucune donnée ne sort.
+- **API cloud** : vous choisissez d'activer un fournisseur ; les données concernées (audio, texte) sont envoyées à ce tiers avec votre consentement explicite.
+- Les clés API sont chiffrées au repos avec la clé d'identité locale.
+- Aucun fournisseur n'est activé par défaut ; l'opt-in est requis.
+- La configuration réside dans les Paramètres > Fournisseurs IA.
+
 ## Droits de l'utilisateur
 Vous pouvez :
 - Supprimer vos données locales à tout moment via les paramètres

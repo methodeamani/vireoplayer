@@ -8,9 +8,10 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 const CLOUD_CONFIG_ID: &str = "default";
-const BACKUP_FILE_NAME: &str = "vireo-backup.latest.vireo-backup";
-/// Clé d'objet S3 fixe utilisée pour la sauvegarde.
-const S3_BACKUP_KEY: &str = "vireo/vireo-backup.latest.vireo-backup";
+const LATEST_BACKUP_FILE_NAME: &str = "vireo-backup.latest.vireo-backup";
+const LATEST_S3_BACKUP_KEY: &str = "vireo/vireo-backup.latest.vireo-backup";
+const BACKUP_MANIFEST_NAME: &str = "vireo-backups.json";
+const S3_MANIFEST_KEY: &str = "vireo/vireo-backups.json";
 
 fn sha256_hex(data: &[u8]) -> String {
     use sha2::{Digest, Sha256};
@@ -25,6 +26,85 @@ fn hmac_sha256(key: &[u8], data: &[u8]) -> Vec<u8> {
     let mut mac = Hmac::<Sha256>::new_from_slice(key).expect("clé HMAC valide");
     mac.update(data);
     mac.finalize().into_bytes().to_vec()
+}
+
+fn backup_timestamp() -> String {
+    Utc::now().format("%Y%m%dT%H%M%SZ").to_string()
+}
+
+fn versioned_backup_name(timestamp: &str) -> String {
+    format!("vireo-backup-{timestamp}.vireo-backup")
+}
+
+fn versioned_s3_key(timestamp: &str) -> String {
+    format!("vireo/{}", versioned_backup_name(timestamp))
+}
+
+fn s3_key_for_name(name: &str) -> String {
+    let name = name.trim();
+    if name.is_empty() {
+        return LATEST_S3_BACKUP_KEY.to_string();
+    }
+    if name.contains('/') {
+        name.to_string()
+    } else {
+        format!("vireo/{name}")
+    }
+}
+
+fn sibling_url(url: &str, name: &str) -> AppResult<String> {
+    let mut parsed = reqwest::Url::parse(url)
+        .map_err(|error| AppError::Validation(format!("URL WebDAV invalide : {error}")))?;
+    let mut segments: Vec<String> = parsed
+        .path_segments()
+        .map(|segments| segments.map(str::to_string).collect())
+        .unwrap_or_default();
+    if segments.last().map(|last| last.is_empty()).unwrap_or(true) {
+        segments.push(name.to_string());
+    } else if let Some(last) = segments.last_mut() {
+        *last = name.to_string();
+    }
+    parsed.set_path(&segments.join("/"));
+    Ok(parsed.to_string())
+}
+
+fn parse_backup_manifest(bytes: &[u8]) -> Vec<CloudBackupInfo> {
+    serde_json::from_slice(bytes).unwrap_or_default()
+}
+
+async fn webdav_request(
+    method: Method,
+    url: &str,
+    username: &str,
+    password: &str,
+    body: Option<Vec<u8>>,
+) -> AppResult<reqwest::Response> {
+    let client = Client::new();
+    let mut request = client.request(method, url);
+    if !username.is_empty() {
+        request = request.basic_auth(username, Some(password));
+    } else {
+        request = request.bearer_auth(password);
+    }
+    if let Some(bytes) = body {
+        request = request.body(bytes);
+    }
+    request
+        .send()
+        .await
+        .map_err(|error| AppError::Validation(format!("échec de connexion WebDAV : {error}")))
+}
+
+async fn webdav_put(url: &str, username: &str, password: &str, body: Vec<u8>) -> AppResult<()> {
+    let response = webdav_request(Method::PUT, url, username, password, Some(body)).await?;
+    if response.status().is_success() {
+        Ok(())
+    } else {
+        Err(AppError::Validation(format!(
+            "envoi WebDAV échoué (HTTP {})",
+            response.status()
+        )))
+    }
 }
 
 /// Dérive la clé de signature AWS SigV4 (chaîne HMAC).
@@ -42,6 +122,7 @@ fn s3_signed_request(
     region: &str,
     access_key: &str,
     secret_key: &str,
+    key: &str,
     method: Method,
     body: Option<&[u8]>,
 ) -> AppResult<reqwest::RequestBuilder> {
@@ -51,7 +132,7 @@ fn s3_signed_request(
         region
     };
     let base = endpoint.trim_end_matches('/');
-    let raw_url = format!("{base}/{bucket}/{S3_BACKUP_KEY}");
+    let raw_url = format!("{base}/{bucket}/{key}");
     let url = reqwest::Url::parse(&raw_url)
         .map_err(|e| AppError::Validation(format!("endpoint S3 invalide : {e}")))?;
     let host = match url.port() {
@@ -239,7 +320,7 @@ fn backup_file_path(destination: &CloudDestination) -> AppResult<PathBuf> {
         CloudDestination::Local { path } => {
             let mut p = PathBuf::from(path);
             std::fs::create_dir_all(path).map_err(|e| AppError::Io(e.into()))?;
-            p.push(BACKUP_FILE_NAME);
+            p.push(LATEST_BACKUP_FILE_NAME);
             Ok(p)
         }
         _ => Err(AppError::Validation("fichier local attendu".to_string())),
@@ -255,33 +336,44 @@ pub async fn upload_backup_cloud(
     let destination = cloud_get_destination(database, identity_key)?
         .ok_or_else(|| AppError::NotFound("aucune destination cloud configurée".to_string()))?;
     let blob = export_backup(database, identity_key, password)?;
+    let timestamp = backup_timestamp();
+    let updated_at = Utc::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    let versioned_name = versioned_backup_name(&timestamp);
+    let versioned_key = versioned_s3_key(&timestamp);
+    let manifest = serde_json::to_vec(&vec![
+        CloudBackupInfo {
+            name: versioned_name.clone(),
+            size: blob.len() as u64,
+            updated_at: updated_at.clone(),
+        },
+        CloudBackupInfo {
+            name: LATEST_BACKUP_FILE_NAME.to_string(),
+            size: blob.len() as u64,
+            updated_at: updated_at.clone(),
+        },
+    ])?;
+
     match destination {
         CloudDestination::WebDav {
             url,
             username,
             password: webdav_password,
         } => {
-            let client = Client::new();
-            let mut request = client.put(&url).body(blob);
-            if !username.is_empty() {
-                request = request.basic_auth(&username, Some(&webdav_password));
-            } else {
-                request = request.bearer_auth(&webdav_password);
-            }
-            let response = request
-                .send()
-                .await
-                .map_err(|e| AppError::Validation(format!("échec de connexion WebDAV : {e}")))?;
-            if !response.status().is_success() {
-                return Err(AppError::Validation(format!(
-                    "envoi WebDAV échoué (HTTP {})",
-                    response.status()
-                )));
-            }
+            let versioned_url = sibling_url(&url, &versioned_name)?;
+            let manifest_url = sibling_url(&url, BACKUP_MANIFEST_NAME)?;
+            webdav_put(&url, &username, &webdav_password, blob.clone()).await?;
+            webdav_put(&versioned_url, &username, &webdav_password, blob).await?;
+            webdav_put(&manifest_url, &username, &webdav_password, manifest).await?;
         }
         CloudDestination::Local { path } => {
-            let file_path = backup_file_path(&CloudDestination::Local { path: path.clone() })?;
-            std::fs::write(&file_path, &blob).map_err(|e| AppError::Io(e.into()))?;
+            let directory = Path::new(&path);
+            std::fs::create_dir_all(directory).map_err(|error| AppError::Io(error.into()))?;
+            std::fs::write(directory.join(LATEST_BACKUP_FILE_NAME), &blob)
+                .map_err(|error| AppError::Io(error.into()))?;
+            std::fs::write(directory.join(&versioned_name), &blob)
+                .map_err(|error| AppError::Io(error.into()))?;
+            std::fs::write(directory.join(BACKUP_MANIFEST_NAME), manifest)
+                .map_err(|error| AppError::Io(error.into()))?;
         }
         CloudDestination::S3 {
             endpoint,
@@ -290,24 +382,30 @@ pub async fn upload_backup_cloud(
             access_key,
             secret_key,
         } => {
-            let request = s3_signed_request(
-                &endpoint,
-                &bucket,
-                &region,
-                &access_key,
-                &secret_key,
-                Method::PUT,
-                Some(&blob),
-            )?;
-            let response = request
-                .send()
-                .await
-                .map_err(|e| AppError::Validation(format!("échec de connexion S3 : {e}")))?;
-            if !response.status().is_success() {
-                return Err(AppError::Validation(format!(
-                    "envoi S3 échoué (HTTP {})",
-                    response.status()
-                )));
+            for (key, body) in [
+                (LATEST_S3_BACKUP_KEY.to_string(), blob.clone()),
+                (versioned_key, blob),
+                (S3_MANIFEST_KEY.to_string(), manifest),
+            ] {
+                let request = s3_signed_request(
+                    &endpoint,
+                    &bucket,
+                    &region,
+                    &access_key,
+                    &secret_key,
+                    &key,
+                    Method::PUT,
+                    Some(&body),
+                )?;
+                let response = request.send().await.map_err(|error| {
+                    AppError::Validation(format!("échec de connexion S3 : {error}"))
+                })?;
+                if !response.status().is_success() {
+                    return Err(AppError::Validation(format!(
+                        "envoi S3 échoué (HTTP {})",
+                        response.status()
+                    )));
+                }
             }
         }
     }
@@ -319,6 +417,7 @@ pub async fn download_backup_cloud(
     database: &Database,
     identity_key: &[u8; 32],
     password: &str,
+    name: Option<&str>,
 ) -> AppResult<()> {
     let destination = cloud_get_destination(database, identity_key)?
         .ok_or_else(|| AppError::NotFound("aucune destination cloud configurée".to_string()))?;
@@ -328,17 +427,12 @@ pub async fn download_backup_cloud(
             username,
             password: webdav_password,
         } => {
-            let client = Client::new();
-            let mut request = client.get(&url);
-            if !username.is_empty() {
-                request = request.basic_auth(&username, Some(&webdav_password));
-            } else {
-                request = request.bearer_auth(&webdav_password);
-            }
-            let response = request
-                .send()
-                .await
-                .map_err(|e| AppError::Validation(format!("échec de connexion WebDAV : {e}")))?;
+            let target = match name {
+                Some(name) if !name.trim().is_empty() => sibling_url(&url, name.trim())?,
+                _ => url,
+            };
+            let response =
+                webdav_request(Method::GET, &target, &username, &webdav_password, None).await?;
             if !response.status().is_success() {
                 return Err(AppError::NotFound(format!(
                     "sauvegarde introuvable (HTTP {})",
@@ -348,17 +442,22 @@ pub async fn download_backup_cloud(
             response
                 .bytes()
                 .await
-                .map_err(|e| AppError::Io(std::io::Error::other(e)))?
+                .map_err(|error| AppError::Io(std::io::Error::other(error)))?
                 .to_vec()
         }
         CloudDestination::Local { path } => {
-            let file_path = backup_file_path(&CloudDestination::Local { path: path.clone() })?;
+            let file_name = name
+                .map(|name| Path::new(name).file_name().and_then(|value| value.to_str()))
+                .flatten()
+                .filter(|name| !name.is_empty())
+                .unwrap_or(LATEST_BACKUP_FILE_NAME);
+            let file_path = Path::new(&path).join(file_name);
             if !file_path.exists() {
                 return Err(AppError::NotFound(
                     "aucune sauvegarde locale trouvée".to_string(),
                 ));
             }
-            std::fs::read(&file_path).map_err(|e| AppError::Io(e.into()))?
+            std::fs::read(&file_path).map_err(|error| AppError::Io(error.into()))?
         }
         CloudDestination::S3 {
             endpoint,
@@ -367,19 +466,20 @@ pub async fn download_backup_cloud(
             access_key,
             secret_key,
         } => {
+            let key = s3_key_for_name(name.unwrap_or(LATEST_S3_BACKUP_KEY));
             let request = s3_signed_request(
                 &endpoint,
                 &bucket,
                 &region,
                 &access_key,
                 &secret_key,
+                &key,
                 Method::GET,
                 None,
             )?;
-            let response = request
-                .send()
-                .await
-                .map_err(|e| AppError::Validation(format!("échec de connexion S3 : {e}")))?;
+            let response = request.send().await.map_err(|error| {
+                AppError::Validation(format!("échec de connexion S3 : {error}"))
+            })?;
             if !response.status().is_success() {
                 return Err(AppError::NotFound(format!(
                     "sauvegarde S3 introuvable (HTTP {})",
@@ -389,7 +489,7 @@ pub async fn download_backup_cloud(
             response
                 .bytes()
                 .await
-                .map_err(|e| AppError::Io(std::io::Error::other(e)))?
+                .map_err(|error| AppError::Io(std::io::Error::other(error)))?
                 .to_vec()
         }
     };
@@ -445,24 +545,35 @@ pub async fn list_backups_cloud(
             username,
             password: webdav_password,
         } => {
-            let client = Client::new();
-            let mut request = client.head(&url);
-            if !username.is_empty() {
-                request = request.basic_auth(&username, Some(&webdav_password));
-            } else {
-                request = request.bearer_auth(&webdav_password);
+            let manifest_url = sibling_url(&url, BACKUP_MANIFEST_NAME)?;
+            if let Ok(response) = webdav_request(
+                Method::GET,
+                &manifest_url,
+                &username,
+                &webdav_password,
+                None,
+            )
+            .await
+            {
+                if response.status().is_success() {
+                    if let Ok(bytes) = response.bytes().await {
+                        let entries = parse_backup_manifest(&bytes);
+                        if !entries.is_empty() {
+                            return Ok(entries);
+                        }
+                    }
+                }
             }
-            let response = request
-                .send()
-                .await
-                .map_err(|e| AppError::Validation(format!("échec de connexion WebDAV : {e}")))?;
+
+            let response =
+                webdav_request(Method::HEAD, &url, &username, &webdav_password, None).await?;
             if !response.status().is_success() {
                 return Ok(vec![]);
             }
             let name = url
                 .rsplit('/')
                 .next()
-                .unwrap_or(BACKUP_FILE_NAME)
+                .unwrap_or(LATEST_BACKUP_FILE_NAME)
                 .to_string();
             let size = response
                 .headers()
@@ -493,19 +604,40 @@ pub async fn list_backups_cloud(
             access_key,
             secret_key,
         } => {
+            let manifest_request = s3_signed_request(
+                &endpoint,
+                &bucket,
+                &region,
+                &access_key,
+                &secret_key,
+                S3_MANIFEST_KEY,
+                Method::GET,
+                None,
+            )?;
+            if let Ok(response) = manifest_request.send().await {
+                if response.status().is_success() {
+                    if let Ok(bytes) = response.bytes().await {
+                        let entries = parse_backup_manifest(&bytes);
+                        if !entries.is_empty() {
+                            return Ok(entries);
+                        }
+                    }
+                }
+            }
+
             let request = s3_signed_request(
                 &endpoint,
                 &bucket,
                 &region,
                 &access_key,
                 &secret_key,
+                LATEST_S3_BACKUP_KEY,
                 Method::HEAD,
                 None,
             )?;
-            let response = request
-                .send()
-                .await
-                .map_err(|e| AppError::Validation(format!("échec de connexion S3 : {e}")))?;
+            let response = request.send().await.map_err(|error| {
+                AppError::Validation(format!("échec de connexion S3 : {error}"))
+            })?;
             if response.status().as_u16() == 404 {
                 return Ok(vec![]);
             }
@@ -518,17 +650,17 @@ pub async fn list_backups_cloud(
             let size = response
                 .headers()
                 .get("content-length")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.parse().ok())
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse().ok())
                 .unwrap_or(0);
             let updated_at = response
                 .headers()
                 .get("last-modified")
-                .and_then(|v| v.to_str().ok())
+                .and_then(|value| value.to_str().ok())
                 .unwrap_or("")
                 .to_string();
             Ok(vec![CloudBackupInfo {
-                name: S3_BACKUP_KEY.to_string(),
+                name: LATEST_S3_BACKUP_KEY.to_string(),
                 size,
                 updated_at: if updated_at.is_empty() {
                     Utc::now().format("%Y-%m-%d %H:%M:%S").to_string()
@@ -594,6 +726,7 @@ pub async fn test_destination(destination: &CloudDestination) -> AppResult<()> {
                 region,
                 access_key,
                 secret_key,
+                LATEST_S3_BACKUP_KEY,
                 Method::HEAD,
                 None,
             )?;
@@ -659,6 +792,31 @@ mod tests {
     }
 
     #[test]
+    fn backup_names_are_versioned() {
+        let versioned = versioned_backup_name("20261127T120000Z");
+        assert_eq!(versioned, "vireo-backup-20261127T120000Z.vireo-backup");
+        assert_eq!(
+            versioned_s3_key("20261127T120000Z"),
+            "vireo/vireo-backup-20261127T120000Z.vireo-backup"
+        );
+        assert_eq!(s3_key_for_name(""), LATEST_S3_BACKUP_KEY);
+        assert_eq!(
+            s3_key_for_name("vireo-backup-20261127T120000Z.vireo-backup"),
+            "vireo/vireo-backup-20261127T120000Z.vireo-backup"
+        );
+    }
+
+    #[test]
+    fn sibling_url_replaces_last_segment() {
+        let url = sibling_url(
+            "https://example.com/dav/vireo-backup.latest.vireo-backup",
+            BACKUP_MANIFEST_NAME,
+        )
+        .unwrap();
+        assert_eq!(url, "https://example.com/dav/vireo-backups.json");
+    }
+
+    #[test]
     fn sha256_empty_matches_known_vector() {
         assert_eq!(
             sha256_hex(b""),
@@ -674,6 +832,7 @@ mod tests {
             "eu-west-1",
             "AKID",
             "secret",
+            LATEST_S3_BACKUP_KEY,
             Method::PUT,
             Some(b"hello"),
         )
