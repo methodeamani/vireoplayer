@@ -37,7 +37,7 @@
   "devDependencies": {
     "markdown-it": "^15.0.3",
     "markdown-it-mermaid": "^0.2.5",
-    "mermaid": "^12.3.0",
-    "puppeteer": "^25.16.0"
+    "mermaid": "^12.4.0",
+    "puppeteer": "^25.19.0"
   }
 }
