@@ -8,7 +8,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useLibraryStore } from '@/stores/library'
 import { useTabsStore } from '@/stores/tabs'
 import { userProfileService } from '@/services/userProfile'
-import { listenForDeepLinks, parseVireoDeepLink } from '@/services/deepLink'
+import { listenForDeepLinks, parseVireoPlayerDeepLink } from '@/services/deepLink'
 
 const settings = useSettingsStore()
 const player = usePlayerStore()
@@ -20,13 +20,13 @@ const { t } = useI18n()
 let disposeDeepLinks: (() => void) | null = null
 
 async function handleDeepLink(uri: string): Promise<void> {
-  if (!uri.startsWith('vireo://')) return
-  if (uri.startsWith('vireo://identity/')) {
+  if (!uri.startsWith('vireoplayer://')) return
+  if (uri.startsWith('vireoplayer://identity/')) {
     await router.push({ name: 'profile', query: { identityLink: uri } })
     return
   }
 
-  const link = parseVireoDeepLink(uri)
+  const link = parseVireoPlayerDeepLink(uri)
   if (link) {
     if (link.kind === 'live') {
       const query: Record<string, string> = { session: link.session }

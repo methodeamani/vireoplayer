@@ -174,7 +174,7 @@ async function copyUrl(): Promise<void> {
   }
 }
 
-async function listenInVireo(): Promise<void> {
+async function listenInVireoPlayer(): Promise<void> {
   if (!status.value.url) return
   try {
     await player.openStream(status.value.url)
@@ -401,7 +401,7 @@ onUnmounted(() => {
             icon="hearing"
             :label="t('cast.listen')"
             color="primary"
-            @click="listenInVireo"
+            @click="listenInVireoPlayer"
           />
         </div>
       </div>
@@ -415,7 +415,7 @@ onUnmounted(() => {
             flat
             icon="open_in_new"
             :label="t('cast.listen')"
-            @click="listenInVireo"
+            @click="listenInVireoPlayer"
           />
         </div>
       </div>

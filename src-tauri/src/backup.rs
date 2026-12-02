@@ -18,7 +18,7 @@ const BACKUP_VERSION: u32 = 1;
 const KEY_LENGTH: usize = 32;
 const NONCE_LENGTH: usize = 12;
 const SALT_LENGTH: usize = 16;
-const BACKUP_MAGIC: &[u8] = b"VIREO_BACKUP_V1";
+const BACKUP_MAGIC: &[u8] = b"VIREOPLAYER_BACKUP_V1";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -162,7 +162,7 @@ pub fn export_backup(
             let payload: String = row.get(4)?;
             let page: crate::sharing::SharedPage =
                 serde_json::from_str(&payload).unwrap_or_else(|_| crate::sharing::SharedPage {
-                    schema: "vireo.page".to_string(),
+                    schema: "vireoplayer.page".to_string(),
                     version: 1,
                     page_id: row.get(1).unwrap_or_default(),
                     owner_id: row.get(0).unwrap_or_default(),

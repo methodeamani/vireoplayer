@@ -196,8 +196,8 @@ async function handleDrop(event: DragEvent): Promise<void> {
 </script>
 
 <template>
-  <div class="vireo-shell" @dragover.prevent @drop.prevent="handleDrop">
-    <aside class="vireo-sidebar">
+  <div class="vireoplayer-shell" @dragover.prevent @drop.prevent="handleDrop">
+    <aside class="vireoplayer-sidebar">
       <RouterLink to="/" class="brand">
         <span class="brand-mark"><q-icon name="play_arrow" /></span>
         <span class="brand-text">
@@ -295,7 +295,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
       </div>
     </aside>
 
-    <div class="vireo-main">
+    <div class="vireoplayer-main">
       <header class="topbar">
         <div class="topbar-title">
           <span class="topbar-eyebrow">{{ t('app.name') }} · {{ t('common.version') }} {{ appVersion }}</span>
@@ -318,11 +318,11 @@ async function handleDrop(event: DragEvent): Promise<void> {
         </div>
       </header>
 
-      <div class="vireo-tabbar" role="tablist" :aria-label="t('tabs.label')">
+      <div class="vireoplayer-tabbar" role="tablist" :aria-label="t('tabs.label')">
         <div
           v-for="tab in tabs.tabs"
           :key="tab.id"
-          class="vireo-tab"
+          class="vireoplayer-tab"
           :class="{ active: tab.id === tabs.activeId }"
           role="tab"
           :aria-selected="tab.id === tabs.activeId"
@@ -332,7 +332,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
           @keydown.space.prevent="activateTab(tab)"
         >
           <q-icon :name="tab.icon" />
-          <span class="vireo-tab-title">{{ tab.title }}</span>
+          <span class="vireoplayer-tab-title">{{ tab.title }}</span>
           <q-btn
             v-if="tab.closable"
             flat
@@ -340,7 +340,7 @@ async function handleDrop(event: DragEvent): Promise<void> {
             round
             size="xs"
             icon="close"
-            class="vireo-tab-close"
+            class="vireoplayer-tab-close"
             :aria-label="t('tabs.close')"
             @click.stop="closeTab(tab)"
           />

@@ -216,7 +216,10 @@ impl ProviderRegistry {
         self.separation_providers.get(provider_id).cloned()
     }
 
-    pub fn get_music_generation(&self, provider_id: &str) -> Option<Arc<dyn MusicGenerationProvider>> {
+    pub fn get_music_generation(
+        &self,
+        provider_id: &str,
+    ) -> Option<Arc<dyn MusicGenerationProvider>> {
         self.music_providers.get(provider_id).cloned()
     }
 

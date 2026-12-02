@@ -14,7 +14,7 @@ export interface AppTab extends TabDescriptor {
   createdAt: number
 }
 
-const STORAGE_KEY = 'vireo.tabs.v1'
+const STORAGE_KEY = 'vireoplayer.tabs.v1'
 const MAX_TABS = 24
 
 const homeTab: TabDescriptor = {

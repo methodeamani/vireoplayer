@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 pub mod audio_tools;
 pub mod providers;
 pub use providers::{
-    LlmMessage, LlmResponse, MusicGenerationResult, SeparationResult, TranscriptionResult, TtsResult,
+    LlmMessage, LlmResponse, MusicGenerationResult, SeparationResult, TranscriptionResult,
+    TtsResult,
 };
 
 /// Capacités qu'un fournisseur d'IA peut couvrir.
@@ -424,9 +425,7 @@ pub fn init_cloud_providers(
 
         if provider.capabilities.contains(&AiCapability::Llm) {
             let name = provider.provider.to_lowercase();
-            if name.contains("openai")
-                || name.contains("openrouter")
-                || name.contains("compatible")
+            if name.contains("openai") || name.contains("openrouter") || name.contains("compatible")
             {
                 let openai = providers::OpenAiProvider::new(
                     api_key.clone().unwrap_or_default(),

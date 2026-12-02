@@ -1,9 +1,10 @@
 {
-  "name": "vireo-frontend",
+  "name": "vireoplayer-frontend",
   "version": "0.1.20",
   "private": true,
+  "license": "MIT OR Apache-2.0",
   "type": "module",
-  "description": "Interface Vireo — Vue 3, Quasar et TypeScript",
+  "description": "Interface VireoPlayer — Vue 3, Quasar et TypeScript",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",

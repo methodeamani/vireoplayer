@@ -1,8 +1,8 @@
 # Sauvegarde et restauration
 
-Vireo sauvegarde et restaure les données locales de l'utilisateur sans serveur central. Le système est organisé en trois phases complémentaires :
+VireoPlayer sauvegarde et restaure les données locales de l'utilisateur sans serveur central. Le système est organisé en trois phases complémentaires :
 
-1. **Export/import local chiffré** — produire un fichier `.vireo-backup` protégé par un mot de passe.
+1. **Export/import local chiffré** — produire un fichier `.vireoplayer-backup` protégé par un mot de passe.
 2. **Transfert sur le réseau local** — envoyer le fichier chiffré d'un appareil à un autre via le réseau P2R local.
 3. **Connecteurs cloud** — déposer ou récupérer le fichier chiffré sur WebDAV, S3 ou un dossier local.
 
@@ -35,18 +35,18 @@ L'identité et sa clé privée sont incluses afin de pouvoir récupérer un comp
 - Les identifiants des connecteurs cloud (utilisateur / mot de passe WebDAV, clés S3) sont **chiffrés au repos** avec la clé d'identité locale (`data-dir/identity.key`) avant stockage dans SQLite.
 - En phase 2, seul le blob **déjà chiffré** circule sur le réseau ; le mot de passe reste saisi séparément sur chaque appareil.
 
-## Format du fichier `.vireo-backup`
+## Format du fichier `.vireoplayer-backup`
 
 Le fichier est une concaténation binaire :
 
 | Offset | Taille | Contenu |
 |---|---|---|
-| 0 | 16 | Magie `VIREO_BACKUP_V1` |
+| 0 | 16 | Magie `VIREOPLAYER_BACKUP_V1` |
 | 16 | 16 | Sel PBKDF2 |
 | 32 | 12 | Nonce ChaCha20-Poly1305 |
 | 44 | … | Texte chiffré (JSON `BackupData` + tag d'authentification) |
 
-Le contenu en clair est le JSON sérialisé de `BackupData` (`serde`, `camelCase`). L'extension et le nom de fichier par défaut sont `vireo-backup.latest.vireo-backup`.
+Le contenu en clair est le JSON sérialisé de `BackupData` (`serde`, `camelCase`). L'extension et le nom de fichier par défaut sont `vireoplayer-backup.latest.vireoplayer-backup`.
 
 ## Phase 1 — Export / import local
 
@@ -63,8 +63,8 @@ Un appareil **partage** son backup chiffré en mémoire ; un autre appareil le *
 - Le partage charge le blob chiffré en mémoire (`AppState::backup_share`).
 - Le demandeur découvre les pairs (multicast `239.255.77.76:45877`), choisit un pair et lance la récupération.
 - Le protocole est **signé** :
-  - requête `BackupPull` : signature sur `vireo-backup-pull|{requestId}|{requesterId}|{requesterPublicKey}|{offset}|{timestamp}` ;
-  - réponse `BackupChunk` : `vireo-backup-chunk|{requestId}|{offset}|{total}|{data}`.
+  - requête `BackupPull` : signature sur `vireoplayer-backup-pull|{requestId}|{requesterId}|{requesterPublicKey}|{offset}|{timestamp}` ;
+  - réponse `BackupChunk` : `vireoplayer-backup-chunk|{requestId}|{offset}|{total}|{data}`.
 - Découpage : blocs de **32 Kio**, taille maximale **256 Mio**, dérive d'horloge tolérée **120 s**.
 - Le mot de passe est saisi sur l'appareil receveur, qui déchiffre localement le blob reçu.
 
@@ -79,17 +79,17 @@ La destination est enregistrée dans SQLite (table `cloud_providers`, schéma v8
 
 | Fournisseur | Adressage / stockage | Authentification |
 |---|---|---|
-| WebDAV | `{url}/vireo-backup-<timestamp>.vireo-backup` + alias `{url}/vireo-backup.latest.vireo-backup` + manifest `vireo-backups.json` | HTTP Basic (si utilisateur fourni) ou Bearer |
-| S3 | `{endpoint}/{bucket}/vireo/vireo-backup-<timestamp>.vireo-backup` + alias `vireo/vireo-backup.latest.vireo-backup` + manifest `vireo/vireo-backups.json` (path-style) | Signature AWS SigV4 |
-| Local | `{path}/vireo-backup-<timestamp>.vireo-backup` + alias `{path}/vireo-backup.latest.vireo-backup` | Aucune (dossier local) |
+| WebDAV | `{url}/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `{url}/vireoplayer-backup.latest.vireoplayer-backup` + manifest `vireoplayer-backups.json` | HTTP Basic (si utilisateur fourni) ou Bearer |
+| S3 | `{endpoint}/{bucket}/vireoplayer/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `vireoplayer/vireoplayer-backup.latest.vireoplayer-backup` + manifest `vireoplayer/vireoplayer-backups.json` (path-style) | Signature AWS SigV4 |
+| Local | `{path}/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `{path}/vireoplayer-backup.latest.vireoplayer-backup` | Aucune (dossier local) |
 
 Détails S3 :
 
 - Adressage **path-style** (compatible MinIO et la plupart des fournisseurs S3).
 - Signataire **AWS SigV4** ; en-têtes signés `host;x-amz-content-sha256;x-amz-date`.
 - Région par défaut `us-east-1` si le champ est vide.
-- Sauvegardes versionnées : `vireo/vireo-backup-<timestamp>.vireo-backup` ; l'alias `vireo/vireo-backup.latest.vireo-backup` pointe toujours vers la dernière sauvegarde.
-- Manifest JSON `vireo/vireo-backups.json` pour lister et restaurer les versions disponibles.
+- Sauvegardes versionnées : `vireoplayer/vireoplayer-backup-<timestamp>.vireoplayer-backup` ; l'alias `vireoplayer/vireoplayer-backup.latest.vireoplayer-backup` pointe toujours vers la dernière sauvegarde.
+- Manifest JSON `vireoplayer/vireoplayer-backups.json` pour lister et restaurer les versions disponibles.
 - Le test de connexion utilise `HEAD` sur l'objet ; `2xx`/`404` indiquent une destination joignable, `401`/`403` un refus d'identifiants.
 
 Commandes Tauri : `cloud_configure`, `cloud_get_config`, `cloud_test_connection`, `cloud_upload_backup`, `cloud_download_backup`, `cloud_list_backups`, `cloud_clear`.

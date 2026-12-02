@@ -1,18 +1,18 @@
-# Politique de confidentialité Vireo
+# Politique de confidentialité VireoPlayer
 
 ## Vue d'ensemble
-Vireo est un lecteur multimédia local qui respecte votre vie privée. Nous ne collectons aucune donnée personnelle sans votre consentement explicite.
+VireoPlayer est un lecteur multimédia local qui respecte votre vie privée. Nous ne collectons aucune donnée personnelle sans votre consentement explicite.
 
 ## Données collectées
-- **Paramètres utilisateur** : thème, langue, préférences de lecteur (stockées localement dans vireo.sqlite3)
+- **Paramètres utilisateur** : thème, langue, préférences de lecteur (stockées localement dans vireoplayer.sqlite3)
 - **Statistiques d'usage** : optionnel, activé via les paramètres share_statistics
 - **Identifiant utilisateur** : ID généré localement, pas de suivi externe
 
 ## Stockage cloud
-Vireo propose des connecteurs de sauvegarde vers WebDAV, S3 (compatible) ou un dossier local :
+VireoPlayer propose des connecteurs de sauvegarde vers WebDAV, S3 (compatible) ou un dossier local :
 - Les sauvegardes sont chiffrées côté application avec votre mot de passe ; l'hébergeur ne voit que des données chiffrées.
 - Les identifiants du connecteur sont stockés localement et chiffrés avec la clé d'identité de l'appareil.
-- Vireo n'accède au stockage que pour déposer ou récupérer la sauvegarde que vous déclenchez.
+- VireoPlayer n'accède au stockage que pour déposer ou récupérer la sauvegarde que vous déclenchez.
 - Le transfert sur le réseau local ne passe par aucun serveur central.
 
 ## Fournisseurs d'IA

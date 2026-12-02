@@ -1,14 +1,14 @@
-# Contribuer à Vireo
+# Contribuer à VireoPlayer
 
-Merci de ton intérêt ! Vireo est un projet **donationware** et communautaire. Les contributions — code, documentation, traductions, tests et retours — sont les bienvenues.
+Merci de ton intérêt ! VireoPlayer est un projet **donationware** et communautaire. Les contributions — code, documentation, traductions, tests et retours — sont les bienvenues.
 
 Ce guide explique comment proposer une contribution de qualité. En participant, tu acceptes le [Code de conduite](CODE_OF_CONDUCT.md).
 
 ## Licence des contributions
 
-Vireo est distribué sous **GNU General Public License v3.0 or later** (GPL-3.0-or-later), voir [LICENSE](LICENSE).
+VireoPlayer est distribué sous **double licence MIT OR Apache-2.0**, au choix, voir [LICENSE-MIT](LICENSE-MIT) et [LICENSE-APACHE](LICENSE-APACHE).
 
-En soumettant une contribution (code, documentation, traduction, ressource), tu acceptes qu'elle soit publiée sous cette même licence. Aucun accord de licence de contributeur (CLA) n'est demandé. Merci de ne proposer que du contenu dont tu détiens les droits.
+En soumettant une contribution (code, documentation, traduction, ressource), tu acceptes qu'elle soit publiée sous cette même double licence. Aucun accord de licence de contributeur (CLA) n'est demandé. Merci de ne proposer que du contenu dont tu détiens les droits.
 
 ## Langues
 
@@ -58,7 +58,7 @@ cargo test --lib
 cd .. && node scripts/check-docs.mjs
 ```
 
-> **Limite connue** — `frontend/src/components/ai/SingingGuided.vue` contient des déclarations dupliquées (`TS2451`) en cours de nettoyage. Tant que ce n'est pas corrigé, `npm run typecheck` peut échouer sur ce fichier uniquement ; ne corrige pas d'autres fichiers pour contourner le problème. La CI traite cette vérification comme non bloquante.
+> La CI exécute ces vérifications sur chaque push et pull request. Une PR dont une vérification échoue doit être corrigée avant la revue.
 
 ## Workflow Git
 

@@ -684,7 +684,7 @@ async function handleAiNew(): Promise<void> {
             <div class="field-row">
               <input
                 type="file"
-                accept=".vireo-backup"
+                accept=".vireoplayer-backup"
                 @change="onFileSelected"
                 class="file-input"
               />
@@ -777,7 +777,7 @@ async function handleAiNew(): Promise<void> {
         </div>
         <template v-if="cloudProvider === 'webdav'">
           <div class="field-row">
-            <q-input v-model="webdavUrl" :label="t('cloud.url')" placeholder="https://cloud.example.com/dav/backup.vireo-backup" dense />
+            <q-input v-model="webdavUrl" :label="t('cloud.url')" placeholder="https://cloud.example.com/dav/backup.vireoplayer-backup" dense />
           </div>
           <div class="field-row">
             <q-input v-model="webdavUser" :label="t('cloud.username')" dense />

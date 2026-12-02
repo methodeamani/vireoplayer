@@ -1,4 +1,4 @@
-# Vireo — Architecture & Flux d'informations
+# VireoPlayer — Architecture & Flux d'informations
 
 ## 1. Stack Technique
 
@@ -58,21 +58,21 @@ graph TB
 ```mermaid
 graph TB
     subgraph "Machine Utilisateur A"
-        IA1[Instance Vireo A]
+        IA1[Instance VireoPlayer A]
         IA1_DB[(SQLite Local A)]
         IA1_ID[Identity A\nEd25519 Keys]
         IA1_Pages[Pages Locales A]
     end
 
     subgraph "Machine Utilisateur B (Ami)"
-        IB1[Instance Vireo B]
+        IB1[Instance VireoPlayer B]
         IB1_DB[(SQLite Local B)]
         IB1_ID[Identity B]
         IB1_Pages[Pages Locales B]
     end
 
     subgraph "Machine Utilisateur C (Ami)"
-        IC1[Instance Vireo C]
+        IC1[Instance VireoPlayer C]
         IC1_DB[(SQLite Local C)]
         IC1_ID[Identity C]
         IC1_Pages[Pages Locales C]
@@ -114,9 +114,9 @@ sequenceDiagram
     participant Identity
     participant Engine
 
-    User->>Frontend: Lance Vireo
+    User->>Frontend: Lance VireoPlayer
     Frontend->>Tauri: tauri::Builder::run()
-    Tauri->>DB: Database::open(vireo.sqlite3)
+    Tauri->>DB: Database::open(vireoplayer.sqlite3)
     Tauri->>DB: migrate() v3 (user_pages)
     Tauri->>DB: settings_get_all()
     DB-->>Tauri: AppSettings (user_id, profile_name...)
@@ -297,7 +297,7 @@ graph LR
     end
 
     subgraph "Distribution"
-        D1[GitHub Releases] --> D2[vireoreleaser/writable/releases]
+        D1[GitHub Releases] --> D2[vireoplayerreleaser/writable/releases]
     end
 ```
 
@@ -306,7 +306,7 @@ graph LR
 ## 7. Fichiers Clés (Référence Rapide)
 
 ```
-vireo/
+VireoPlayer/
 ├── frontend/
 │   ├── src/
 │   │   ├── pages/           # Home, Player, Library, Playlists, Streaming, Settings, Profile, UserPageView
@@ -352,4 +352,4 @@ vireo/
 
 ---
 
-*Document généré pour Vireo v0.1.2+ — Architecture complète avec système P2R, Pages, Identité crypto, Partage.*
+*Document généré pour VireoPlayer v0.1.2+ — Architecture complète avec système P2R, Pages, Identité crypto, Partage.*

@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Vireo",
+  "productName": "VireoPlayer",
   "version": "0.1.20",
-  "identifier": "org.vireo.player",
+  "identifier": "org.vireoplayer.player",
   "build": {
     "beforeDevCommand": "npm --prefix frontend run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Vireo",
+        "title": "VireoPlayer",
         "width": 1280,
         "height": 820,
         "minWidth": 960,
@@ -41,7 +41,7 @@
       "icons/icon.png"
     ],
     "shortDescription": "Lecteur multimédia de bureau",
-    "longDescription": "Vireo est un lecteur multimédia local gratuit, sans publicité et sans compte, pour Windows et Linux.",
+    "longDescription": "VireoPlayer est un lecteur multimédia local gratuit, sans publicité et sans compte, pour Windows et Linux.",
     "category": "Music",
     "resources": [],
     "linux": {
@@ -66,7 +66,7 @@
     "deep-link": {
       "desktop": {
         "schemes": [
-          "vireo"
+          "vireoplayer"
         ]
       }
     }

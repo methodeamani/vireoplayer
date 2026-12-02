@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Vireo",
+    "name": "VireoPlayer",
     "tagline": "Votre média, sans détour.",
     "description": "Player multimédia local, gratuit, sans publicité et sans compte."
   },
@@ -56,7 +56,7 @@
     "openStream": "Ouvrir un flux",
     "libraryHint": "Ajoutez un dossier pour retrouver vos médias.",
     "principles": "Gratuit, sans publicité, sans compte.",
-    "principlesDetail": "Vireo est financé uniquement par des dons volontaires. Aucune fonction essentielle n'est réservée aux donateurs."
+    "principlesDetail": "VireoPlayer est financé uniquement par des dons volontaires. Aucune fonction essentielle n'est réservée aux donateurs."
   },
   "player": {
     "surface": "Surface vidéo native",
@@ -159,7 +159,7 @@
   },
   "live": {
     "qr": "QR-Code des Sitzungslinks",
-    "qrHint": "Scannen Sie diesen QR-Code, um dem Stream von einem anderen Vireo-Gerät beizutreten.",
+    "qrHint": "Scannen Sie diesen QR-Code, um dem Stream von einem anderen VireoPlayer-Gerät beizutreten.",
     "linkInvalid": "Unvollständiger Live-Link: Sender fehlt."
   },
   "cast": {
@@ -179,7 +179,7 @@
     "m3uImported": "{count} Streams importiert",
     "sourceName": "Nom de la source",
     "noSources": "Aucune source enregistrée.",
-    "legal": "Vireo ne fournit ni chaîne, ni liste, ni accès non autorisé. Vous devez disposer des droits nécessaires pour les flux que vous ouvrez.",
+    "legal": "VireoPlayer ne fournit ni chaîne, ni liste, ni accès non autorisé. Vous devez disposer des droits nécessaires pour les flux que vous ouvrez.",
     "invalid": "URL invalide. Schémas acceptés : http, https, rtsp, rtmp."
   },
   "settings": {
@@ -192,7 +192,7 @@
     "system": "Système",
     "language": "Sprache",
     "aiMenuExpanded": "KI-Studio beim Start öffnen",
-    "aiMenuExpandedHint": "Klappt das Untermenü KI-Studio beim Start von Vireo aus. Standardmäßig deaktiviert.",
+    "aiMenuExpandedHint": "Klappt das Untermenü KI-Studio beim Start von VireoPlayer aus. Standardmäßig deaktiviert.",
     "playback": "Lesen",
     "defaultVolume": "Standardvolumen",
     "resume": "Reprendre la lecture",
@@ -200,7 +200,7 @@
     "subtitles": "Sous-titres",
     "subtitleSize": "Taille",
     "subtitleColor": "Couleur",
-    "subtitleStyleHint": "La taille et la couleur sont appliquées au prochain lancement de Vireo (limitation de libVLC).",
+    "subtitleStyleHint": "La taille et la couleur sont appliquées au prochain lancement de VireoPlayer (limitation de libVLC).",
     "privacy": "Confidentialité",
     "privacyText": "Aucune télémétrie, aucun compte, aucune donnée envoyée automatiquement.",
     "save": "Enregistrer les paramètres",
@@ -213,7 +213,7 @@
     "title": "À propos",
     "subtitle": "Un lecteur de bureau financé par des dons volontaires.",
     "donationware": "Donationware",
-    "donationText": "Vireo reste entièrement utilisable sans don. Les dons financent le développement, les tests, la documentation, l'infrastructure, les signatures et la distribution.",
+    "donationText": "VireoPlayer reste entièrement utilisable sans don. Les dons financent le développement, les tests, la documentation, l'infrastructure, les signatures et la distribution.",
     "noAccount": "Aucun compte obligatoire",
     "noAds": "Aucune publicité",
     "noTracking": "Aucun suivi comportemental",
@@ -233,7 +233,7 @@
     "passwordRequired": "Ein Passwort ist erforderlich",
     "fileRequired": "Eine Backup-Datei ist erforderlich",
     "exportHint": "Alle Ihre Daten werden mit diesem Passwort verschlüsselt. Bewahren Sie es sicher auf.",
-    "importHint": "Wählen Sie eine .vireo-backup-Datei und geben Sie das bei der Exportierung verwendete Passwort ein.",
+    "importHint": "Wählen Sie eine .vireoplayer-backup-Datei und geben Sie das bei der Exportierung verwendete Passwort ein.",
     "exportSuccess": "Backup erfolgreich exportiert",
     "exportError": "Export fehlgeschlagen",
     "importSuccess": "Backup erfolgreich importiert",
@@ -540,15 +540,15 @@
     "shareUnavailable": "Lien de partage indisponible",
     "sharedPages": "Pages reçues",
     "noSharedPages": "Aucune page reçue pour le moment.",
-    "importLink": "Importer un lien Vireo",
-    "importLinkHint": "Collez un lien vireo://page/… ou vireo://share?data=… pour ajouter une page reçue.",
-    "importLinkPlaceholder": "vireo://page/…",
+    "importLink": "Importer un lien VireoPlayer",
+    "importLinkHint": "Collez un lien vireoplayer://page/… ou vireoplayer://share?data=… pour ajouter une page reçue.",
+    "importLinkPlaceholder": "vireoplayer://page/…",
     "importLinkAction": "Importer",
     "shareImported": "Page importée",
     "sharedPageMissing": "Cette page distante n’est pas encore en cache.",
     "sharedFrom": "Page partagée par {name}",
     "sharedPageInfo": "Page reçue",
-    "sharedPageNote": "Cette page a été reçue via un lien Vireo et affichée depuis le cache local. Les interactions distantes seront disponibles avec le transport pair-à-pair.",
+    "sharedPageNote": "Cette page a été reçue via un lien VireoPlayer et affichée depuis le cache local. Les interactions distantes seront disponibles avec le transport pair-à-pair.",
     "sharedSchema": "Format",
     "report": "Signaler",
     "reported": "Signalé",
@@ -573,7 +573,7 @@
     "play": "Lire",
     "emptyPlaylist": "Cette playlist est vide.",
     "nearbyPeers": "Pairs à proximité",
-    "nearbyPeersHint": "Vireo découvre automatiquement les autres utilisateurs sur votre réseau local. Suivez un pair pour accéder à ses pages réservées aux amis : le suivi doit être réciproque.",
+    "nearbyPeersHint": "VireoPlayer découvre automatiquement les autres utilisateurs sur votre réseau local. Suivez un pair pour accéder à ses pages réservées aux amis : le suivi doit être réciproque.",
     "refreshPeers": "Actualiser",
     "noNearbyPeers": "Aucun pair détecté pour le moment. Vérifiez que les autres appareils sont sur le même réseau.",
     "peerNetworkActive": "Réseau local actif",
@@ -583,15 +583,15 @@
     "fetchFromPeer": "Récupérer depuis le pair",
     "refreshFromPeer": "Actualiser depuis le pair",
     "deleteConfirm": "Voulez-vous vraiment supprimer cette page ?",
-    "identityDesc": "Votre identité Vireo est une paire de clés Ed25519. La clé privée est chiffrée localement et le QR code permet de la partager sans compte central.",
+    "identityDesc": "Votre identité VireoPlayer est une paire de clés Ed25519. La clé privée est chiffrée localement et le QR code permet de la partager sans compte central.",
     "identityRegenerated": "Identité régénérée",
     "noIdentity": "Aucune identité disponible.",
     "pageNotFound": "Cette page est introuvable.",
     "regenerateConfirm": "Régénérer l’identité remplace vos clés. Vos amis devront vérifier votre nouvelle clé. Continuer ?",
     "followingKey": "Clé publique (recommandée)",
     "importIdentity": "Importer une identité",
-    "importIdentityHint": "Collez le lien d’identité Vireo reçu par QR code ou message. Sa signature sera vérifiée avant l’ajout.",
-    "importIdentityPlaceholder": "vireo://identity/…",
+    "importIdentityHint": "Collez le lien d’identité VireoPlayer reçu par QR code ou message. Sa signature sera vérifiée avant l’ajout.",
+    "importIdentityPlaceholder": "vireoplayer://identity/…",
     "importIdentityAction": "Ajouter l’identité",
     "identityImported": "Identité vérifiée et ajoutée aux abonnements",
     "identitySelf": "C’est votre propre identité.",
@@ -629,9 +629,9 @@
     "unavailable": "Partage indisponible sur ce réseau.",
     "disabled": "Le partage de playlists est désactivé dans les paramètres.",
     "openSettings": "Ouvrir les paramètres",
-    "pageText": "Découvrez ma page « {title} » sur Vireo.",
+    "pageText": "Découvrez ma page « {title} » sur VireoPlayer.",
     "playlistTitle": "Partager la playlist « {name} »",
-    "playlistText": "Découvrez ma playlist « {name} » sur Vireo :"
+    "playlistText": "Découvrez ma playlist « {name} » sur VireoPlayer :"
   },
-  "sharedPageNote": "Cette page a été reçue via un lien Vireo et affichée depuis le cache local. Les interactions sont synchronisées avec l'auteur lorsqu'il est en ligne sur le réseau local."
+  "sharedPageNote": "Cette page a été reçue via un lien VireoPlayer et affichée depuis le cache local. Les interactions sont synchronisées avec l'auteur lorsqu'il est en ligne sur le réseau local."
 }

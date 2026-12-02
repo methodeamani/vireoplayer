@@ -703,7 +703,7 @@ impl Database {
     }
 
     /// Garantit un identifiant utilisateur stable et unique pour le réseau local.
-    /// Les anciennes installations utilisent `vireo-default-user` ; on le remplace
+    /// Les anciennes installations utilisent `vireoplayer-default-user` ; on le remplace
     /// et on migre les données locales qui y sont rattachées.
     pub fn ensure_local_user_id(&self) -> AppResult<String> {
         let mut connection = self.lock()?;
@@ -717,7 +717,7 @@ impl Database {
             .optional()?;
         let current = current.unwrap_or_default();
         let normalized = current.trim();
-        if !normalized.is_empty() && normalized != "vireo-default-user" {
+        if !normalized.is_empty() && normalized != "vireoplayer-default-user" {
             return Ok(normalized.to_string());
         }
 
@@ -728,8 +728,8 @@ impl Database {
             params![user_id],
         )?;
         let mut previous_ids = vec![current.clone()];
-        if current != "vireo-default-user" {
-            previous_ids.push("vireo-default-user".to_string());
+        if current != "vireoplayer-default-user" {
+            previous_ids.push("vireoplayer-default-user".to_string());
         }
         for previous_id in previous_ids {
             if previous_id == user_id {
@@ -1982,7 +1982,7 @@ mod tests {
         let database = database();
         let page = UserPage {
             id: "page-1".to_string(),
-            user_id: "vireo-default-user".to_string(),
+            user_id: "vireoplayer-default-user".to_string(),
             title: "Page locale".to_string(),
             html_content: String::new(),
             bio: String::new(),
@@ -2000,7 +2000,7 @@ mod tests {
         database.pages_create(&page).unwrap();
 
         let user_id = database.ensure_local_user_id().unwrap();
-        assert_ne!(user_id, "vireo-default-user");
+        assert_ne!(user_id, "vireoplayer-default-user");
         assert_eq!(database.settings_get_all().unwrap().user_id, user_id);
         assert_eq!(
             database.pages_get("page-1").unwrap().unwrap().user_id,
@@ -2018,7 +2018,7 @@ mod tests {
         let peer_id = database.ensure_local_peer_id().unwrap();
 
         assert_ne!(peer_id, user_id);
-        assert_ne!(peer_id, "vireo-default-user");
+        assert_ne!(peer_id, "vireoplayer-default-user");
         assert_eq!(database.ensure_local_peer_id().unwrap(), peer_id);
     }
 
@@ -2183,7 +2183,7 @@ mod tests {
         };
 
         database
-            .remote_page_upsert(&page, "vireo://page/user-1/page-1?v=1")
+            .remote_page_upsert(&page, "vireoplayer://page/user-1/page-1?v=1")
             .unwrap();
         let loaded = database
             .remote_page_get("user-1", "page-1")
@@ -2197,7 +2197,7 @@ mod tests {
             ..page
         };
         database
-            .remote_page_upsert(&updated, "vireo://page/user-1/page-1?v=1")
+            .remote_page_upsert(&updated, "vireoplayer://page/user-1/page-1?v=1")
             .unwrap();
         assert_eq!(
             database
@@ -2247,7 +2247,7 @@ mod tests {
         use std::time::SystemTime;
 
         let path = std::env::temp_dir().join(format!(
-            "vireo-migration-{}-{}.db",
+            "vireoplayer-migration-{}-{}.db",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)

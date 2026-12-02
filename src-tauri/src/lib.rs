@@ -70,8 +70,8 @@ fn configure_webkit_media(app: &tauri::App) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            if let Some(url) = argv.iter().find(|arg| arg.starts_with("vireo://")) {
-                let _ = app.emit("vireo-open-url", url.clone());
+            if let Some(url) = argv.iter().find(|arg| arg.starts_with("vireoplayer://")) {
+                let _ = app.emit("vireoplayer-open-url", url.clone());
             }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_focus();
@@ -86,13 +86,13 @@ pub fn run() {
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
             {
                 if let Err(error) = app.deep_link().register_all() {
-                    eprintln!("enregistrement du schéma vireo:// impossible : {error}");
+                    eprintln!("enregistrement du schéma vireoplayer:// impossible : {error}");
                 }
             }
             let handle = app.handle().clone();
             app.deep_link().on_open_url(move |event| {
                 for url in event.urls() {
-                    let _ = handle.emit("vireo-open-url", url.to_string());
+                    let _ = handle.emit("vireoplayer-open-url", url.to_string());
                 }
             });
             let data_dir = app.path().app_data_dir()?;
@@ -101,7 +101,7 @@ pub fn run() {
             std::fs::create_dir_all(&log_dir)?;
             let identity_key = security::load_or_create_key(data_dir.join("identity.key"))?;
             let database = Database::open_with_identity_key(
-                data_dir.join("vireo.sqlite3"),
+                data_dir.join("vireoplayer.sqlite3"),
                 Some(identity_key),
             )?;
             let user_id = database.ensure_local_user_id()?;
@@ -276,7 +276,7 @@ pub fn run() {
             commands::ai::ai_audio_read,
         ])
         .build(tauri::generate_context!())
-        .expect("erreur au lancement de Vireo")
+        .expect("erreur au lancement de VireoPlayer")
         .run(|app_handle, event| {
             if let tauri::RunEvent::Exit = event {
                 let _ = app_handle.state::<AppState>().camera.stop();

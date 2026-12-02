@@ -19,7 +19,7 @@ pub struct UserPage {
 pub enum PageVisibility {
     Private, // Uniquement pour l'utilisateur
     Friends, // Pour les amis et soi-même
-    Public,  // Pour tous les utilisateurs de Vireo
+    Public,  // Pour tous les utilisateurs de VireoPlayer
 }
 
 /// Nouveau type pour créer/modifier une page

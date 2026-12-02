@@ -47,21 +47,21 @@
 - [ ] **Support distributeurs vidéo additionnels (Facebook, Twitter, Twitch, TikTok)**.
 - [ ] **Interface de recherche et de découverte multi-plateforme**.
 
-## Phase 4.5 — Diffusion live et radio (VireoLive / VireoCast)
-- [x] Entrées de navigation « VireoLive » et « VireoCast » dans la section « Services ».
-- [x] **VireoLive** : capture micro, webcam et partage d’écran.
-- [x] **VireoLive** : repli de capture webcam native Linux via `ffmpeg` (v4l2 → JPEG → canvas).
-- [x] **VireoLive** : prévisualisation, session signée et page spectateur.
-- [x] **VireoLive** : lien/QR de session.
-- [x] **VireoLive** : transport temps réel WebRTC et signalisation signée.
-- [ ] **VireoLive** : validation Tauri/Linux entre deux machines.
-- [ ] **VireoLive** : chat, modération, enregistrement et replay.
-- [x] **VireoCast** : encodage audio et diffusion de fichiers.
-- [x] **VireoCast** : diffusion depuis une playlist locale.
-- [ ] **VireoCast** : capture micro.
-- [x] **VireoCast** : serveur HTTP local, métadonnées et URL/QR d’écoute.
-- [ ] **VireoCast** : page auditeur dédiée et découverte.
-- [ ] **VireoCast** : historique, archivage et rediffusion.
+## Phase 4.5 — Diffusion live et radio (VireoPlayerLive / VireoPlayerCast)
+- [x] Entrées de navigation « VireoPlayerLive » et « VireoPlayerCast » dans la section « Services ».
+- [x] **VireoPlayerLive** : capture micro, webcam et partage d’écran.
+- [x] **VireoPlayerLive** : repli de capture webcam native Linux via `ffmpeg` (v4l2 → JPEG → canvas).
+- [x] **VireoPlayerLive** : prévisualisation, session signée et page spectateur.
+- [x] **VireoPlayerLive** : lien/QR de session.
+- [x] **VireoPlayerLive** : transport temps réel WebRTC et signalisation signée.
+- [ ] **VireoPlayerLive** : validation Tauri/Linux entre deux machines.
+- [ ] **VireoPlayerLive** : chat, modération, enregistrement et replay.
+- [x] **VireoPlayerCast** : encodage audio et diffusion de fichiers.
+- [x] **VireoPlayerCast** : diffusion depuis une playlist locale.
+- [ ] **VireoPlayerCast** : capture micro.
+- [x] **VireoPlayerCast** : serveur HTTP local, métadonnées et URL/QR d’écoute.
+- [ ] **VireoPlayerCast** : page auditeur dédiée et découverte.
+- [ ] **VireoPlayerCast** : historique, archivage et rediffusion.
 - [ ] MVP validé sur le réseau local.
 - [ ] Partage Internet via relais, TURN/SFU ou redirection de port.
 
@@ -116,7 +116,7 @@
 - [x] Branchement de vrais moteurs (Ollama, OpenAI, Whisper local, etc.).
 
 ## Phase 10 — Sauvegarde et restauration
-- [x] Export/import local chiffré (`.vireo-backup`, ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256).
+- [x] Export/import local chiffré (`.vireoplayer-backup`, ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256).
 - [x] Identité Ed25519 et clé privée incluses dans la sauvegarde.
 - [x] Transfert du backup chiffré sur le réseau local (P2R signé, blocs de 32 Kio, max 256 Mio).
 - [x] Connecteur cloud WebDAV.

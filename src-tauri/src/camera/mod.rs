@@ -54,7 +54,7 @@ impl CameraManager {
     {
         self.stop()?;
 
-        let device = std::env::var("VIREO_CAMERA_DEVICE")
+        let device = std::env::var("VIREOPLAYER_CAMERA_DEVICE")
             .ok()
             .filter(|value| !value.trim().is_empty())
             .unwrap_or_else(|| DEFAULT_DEVICE.to_string());
@@ -103,7 +103,7 @@ impl CameraManager {
         let reader_child = Arc::clone(&child);
         let reader_stop = Arc::clone(&stop);
         let reader = thread::Builder::new()
-            .name("vireo-camera".to_string())
+            .name("vireoplayer-camera".to_string())
             .spawn(move || {
                 let _ = read_frames(
                     &mut stdout,
@@ -263,8 +263,8 @@ mod tests {
     #[test]
     #[ignore]
     fn captures_real_camera_frames() {
-        let device =
-            std::env::var("VIREO_CAMERA_DEVICE").unwrap_or_else(|_| DEFAULT_DEVICE.to_string());
+        let device = std::env::var("VIREOPLAYER_CAMERA_DEVICE")
+            .unwrap_or_else(|_| DEFAULT_DEVICE.to_string());
         if !std::path::Path::new(&device).exists() {
             return;
         }

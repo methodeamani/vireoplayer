@@ -14,17 +14,54 @@ function fail(message) {
 
 // 1. Fichiers de traduction
 const translationsDir = join(root, 'translations')
+const translations = {}
 for (const name of readdirSync(translationsDir).filter((f) => f.endsWith('.json'))) {
   const path = join(translationsDir, name)
   try {
-    JSON.parse(readFileSync(path, 'utf8'))
+    translations[name] = JSON.parse(readFileSync(path, 'utf8'))
     console.log(`✓ JSON translations/${name}`)
   } catch (error) {
     fail(`JSON invalide dans translations/${name} : ${error.message}`)
   }
 }
 
-// 2. Liens relatifs de la documentation
+// 2. Parité des clés par rapport au français
+function flattenKeys(value, prefix = '') {
+  return Object.entries(value).flatMap(([key, child]) =>
+    child && typeof child === 'object'
+      ? flattenKeys(child, `${prefix}${key}.`)
+      : [`${prefix}${key}`],
+  )
+}
+
+if (translations['fr.json']) {
+  const reference = new Set(flattenKeys(translations['fr.json']))
+  const blockingLocales = new Set(['en.json'])
+  for (const [name, content] of Object.entries(translations)) {
+    if (name === 'fr.json') continue
+    const keys = new Set(flattenKeys(content))
+    const missing = [...reference].filter((key) => !keys.has(key))
+    const extra = [...keys].filter((key) => !reference.has(key))
+    if (missing.length === 0 && extra.length === 0) {
+      console.log(`✓ clés translations/${name} complètes (${keys.size})`)
+      continue
+    }
+    const details = [
+      missing.length > 0 ? `${missing.length} manquante(s)` : null,
+      extra.length > 0 ? `${extra.length} en trop` : null,
+    ].filter(Boolean).join(', ')
+    const sample = [...missing, ...extra].slice(0, 5).join(', ')
+    if (blockingLocales.has(name)) {
+      fail(`parité translations/${name} : ${details} (ex. ${sample})`)
+    } else {
+      console.warn(`⚠ parité translations/${name} : ${details} — traduction à compléter`)
+    }
+  }
+} else {
+  fail('translations/fr.json est introuvable')
+}
+
+// 3. Liens relatifs de la documentation
 const docFiles = [join(root, 'README.md'), join(root, 'ARCHITECTURE.md'), join(root, 'CONTRIBUTING.md'), join(root, 'CODE_OF_CONDUCT.md'), join(root, 'SECURITY.md')]
 const docsDir = join(root, 'docs')
 function walk(dir) {

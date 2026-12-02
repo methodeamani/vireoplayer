@@ -109,13 +109,14 @@ impl CastManager {
             .map_err(|_| AppError::Lock)?;
         if !ffmpeg_available {
             return Err(AppError::Unsupported(
-                "ffmpeg est introuvable. Installez ffmpeg pour utiliser VireoCast.".to_string(),
+                "ffmpeg est introuvable. Installez ffmpeg pour utiliser VireoPlayerCast."
+                    .to_string(),
             ));
         }
 
         if self.is_running() {
             return Err(AppError::Validation(
-                "une diffusion VireoCast est déjà en cours".to_string(),
+                "une diffusion VireoPlayerCast est déjà en cours".to_string(),
             ));
         }
 
@@ -138,7 +139,7 @@ impl CastManager {
             let mut inner = self.inner.lock().map_err(|_| AppError::Lock)?;
             if inner.running {
                 return Err(AppError::Validation(
-                    "une diffusion VireoCast est déjà en cours".to_string(),
+                    "une diffusion VireoPlayerCast est déjà en cours".to_string(),
                 ));
             }
             inner.running = true;
@@ -207,7 +208,7 @@ impl CastManager {
         let inner = self.inner.lock().map_err(|_| AppError::Lock)?;
         if !inner.running {
             return Err(AppError::Validation(
-                "aucune diffusion VireoCast n'est en cours".to_string(),
+                "aucune diffusion VireoPlayerCast n'est en cours".to_string(),
             ));
         }
         let queue_tx = inner
@@ -459,7 +460,7 @@ async fn handle_listener(
                 &mut write_half,
                 200,
                 "OK",
-                "VireoCast est en ligne. Flux audio : /stream\n",
+                "VireoPlayerCast est en ligne. Flux audio : /stream\n",
             )
             .await;
         }
@@ -467,7 +468,7 @@ async fn handle_listener(
             &mut write_half,
             404,
             "Not Found",
-            "Flux VireoCast introuvable.\n",
+            "Flux VireoPlayerCast introuvable.\n",
         )
         .await;
     }

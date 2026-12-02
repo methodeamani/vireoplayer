@@ -45,7 +45,7 @@ export const identityService = {
     const key = '0'.repeat(64)
     const userId = 'demo-user'
     return {
-      uri: `vireo://identity/${userId}?key=${key}&sig=${'0'.repeat(128)}`,
+      uri: `vireoplayer://identity/${userId}?key=${key}&sig=${'0'.repeat(128)}`,
       userId,
       displayName: 'Demo',
       publicKey: key
@@ -54,8 +54,8 @@ export const identityService = {
 
   async parseLink(uri: string): Promise<IdentityLink> {
     if (isDesktop) return command<IdentityLink>('parse_identity_link', { uri })
-    const match = uri.trim().match(/^vireo:\/\/identity\/([^?]+)\?key=([0-9a-fA-F]+)/)
-    if (!match) throw new Error('Lien d’identité Vireo invalide')
+    const match = uri.trim().match(/^vireoplayer:\/\/identity\/([^?]+)\?key=([0-9a-fA-F]+)/)
+    if (!match) throw new Error('Lien d’identité VireoPlayer invalide')
     return {
       uri,
       userId: decodeURIComponent(match[1]),

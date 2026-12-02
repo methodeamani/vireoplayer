@@ -2,9 +2,9 @@
 
 ## Statut
 
-Vireo est distribué sous **GNU General Public License v3.0 or later** (GPL-3.0-or-later), voir le fichier [LICENSE](../LICENSE). Le modèle donationware est compatible avec cette licence : le code reste ouvert et redistribuable, et les dons financent le développement sans réserver de fonctionnalité.
+VireoPlayer est distribué sous **double licence MIT OR Apache-2.0**, au choix. Voir [LICENSE-MIT](../LICENSE-MIT) et [LICENSE-APACHE](../LICENSE-APACHE). Le logiciel reste entièrement gratuit, sans publicité, sans abonnement et sans fonctionnalité payante ; les dons et le sponsoring volontaire financent le développement sans contrepartie fonctionnelle.
 
-Les contributions (code, documentation, traductions) sont acceptées sous cette même licence ; voir [CONTRIBUTING.md](../CONTRIBUTING.md).
+Les contributions (code, documentation, traductions) sont acceptées sous cette même double licence ; voir [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Composants à auditer
 

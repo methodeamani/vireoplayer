@@ -14,7 +14,7 @@ const mediaFilters = [
 ]
 
 const demoMedia = [
-  '/demo/Vireo-demo-1080p.mp4',
+  '/demo/VireoPlayer-demo-1080p.mp4',
   '/demo/Ambient-session.flac',
   '/demo/Documentaire.webm'
 ]

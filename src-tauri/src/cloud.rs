@@ -8,10 +8,10 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
 const CLOUD_CONFIG_ID: &str = "default";
-const LATEST_BACKUP_FILE_NAME: &str = "vireo-backup.latest.vireo-backup";
-const LATEST_S3_BACKUP_KEY: &str = "vireo/vireo-backup.latest.vireo-backup";
-const BACKUP_MANIFEST_NAME: &str = "vireo-backups.json";
-const S3_MANIFEST_KEY: &str = "vireo/vireo-backups.json";
+const LATEST_BACKUP_FILE_NAME: &str = "vireoplayer-backup.latest.vireoplayer-backup";
+const LATEST_S3_BACKUP_KEY: &str = "vireoplayer/vireoplayer-backup.latest.vireoplayer-backup";
+const BACKUP_MANIFEST_NAME: &str = "vireoplayer-backups.json";
+const S3_MANIFEST_KEY: &str = "vireoplayer/vireoplayer-backups.json";
 
 fn sha256_hex(data: &[u8]) -> String {
     use sha2::{Digest, Sha256};
@@ -33,11 +33,11 @@ fn backup_timestamp() -> String {
 }
 
 fn versioned_backup_name(timestamp: &str) -> String {
-    format!("vireo-backup-{timestamp}.vireo-backup")
+    format!("vireoplayer-backup-{timestamp}.vireoplayer-backup")
 }
 
 fn versioned_s3_key(timestamp: &str) -> String {
-    format!("vireo/{}", versioned_backup_name(timestamp))
+    format!("vireoplayer/{}", versioned_backup_name(timestamp))
 }
 
 fn s3_key_for_name(name: &str) -> String {
@@ -48,7 +48,7 @@ fn s3_key_for_name(name: &str) -> String {
     if name.contains('/') {
         name.to_string()
     } else {
-        format!("vireo/{name}")
+        format!("vireoplayer/{name}")
     }
 }
 
@@ -513,7 +513,7 @@ pub async fn list_backups_cloud(
             for entry in std::fs::read_dir(dir).map_err(|e| AppError::Io(e.into()))? {
                 let entry = entry.map_err(|e| AppError::Io(e.into()))?;
                 let path = entry.path();
-                if path.extension().and_then(|e| e.to_str()) != Some("vireo-backup") {
+                if path.extension().and_then(|e| e.to_str()) != Some("vireoplayer-backup") {
                     continue;
                 }
                 let metadata = entry.metadata().map_err(|e| AppError::Io(e.into()))?;
@@ -756,19 +756,19 @@ mod tests {
     #[test]
     fn destination_serialization_roundtrip() {
         let webdav = CloudDestination::WebDav {
-            url: "https://example.com/dav/backup.vireo-backup".to_string(),
+            url: "https://example.com/dav/backup.vireoplayer-backup".to_string(),
             username: "alice".to_string(),
             password: "secret".to_string(),
         };
         let json = serde_json::to_string(&webdav).unwrap();
         assert!(json.contains("\"provider\":\"webdav\""));
-        assert!(json.contains("\"url\":\"https://example.com/dav/backup.vireo-backup\""));
+        assert!(json.contains("\"url\":\"https://example.com/dav/backup.vireoplayer-backup\""));
         let parsed: CloudDestination = serde_json::from_str(&json).unwrap();
         assert_eq!(webdav.provider_name(), parsed.provider_name());
         assert_eq!(webdav.endpoint(), parsed.endpoint());
 
         let local = CloudDestination::Local {
-            path: "/tmp/vireo-backups".to_string(),
+            path: "/tmp/vireoplayer-backups".to_string(),
         };
         let json = serde_json::to_string(&local).unwrap();
         assert!(json.contains("\"provider\":\"local\""));
@@ -794,26 +794,29 @@ mod tests {
     #[test]
     fn backup_names_are_versioned() {
         let versioned = versioned_backup_name("20261127T120000Z");
-        assert_eq!(versioned, "vireo-backup-20261127T120000Z.vireo-backup");
+        assert_eq!(
+            versioned,
+            "vireoplayer-backup-20261127T120000Z.vireoplayer-backup"
+        );
         assert_eq!(
             versioned_s3_key("20261127T120000Z"),
-            "vireo/vireo-backup-20261127T120000Z.vireo-backup"
+            "vireoplayer/vireoplayer-backup-20261127T120000Z.vireoplayer-backup"
         );
         assert_eq!(s3_key_for_name(""), LATEST_S3_BACKUP_KEY);
         assert_eq!(
-            s3_key_for_name("vireo-backup-20261127T120000Z.vireo-backup"),
-            "vireo/vireo-backup-20261127T120000Z.vireo-backup"
+            s3_key_for_name("vireoplayer-backup-20261127T120000Z.vireoplayer-backup"),
+            "vireoplayer/vireoplayer-backup-20261127T120000Z.vireoplayer-backup"
         );
     }
 
     #[test]
     fn sibling_url_replaces_last_segment() {
         let url = sibling_url(
-            "https://example.com/dav/vireo-backup.latest.vireo-backup",
+            "https://example.com/dav/vireoplayer-backup.latest.vireoplayer-backup",
             BACKUP_MANIFEST_NAME,
         )
         .unwrap();
-        assert_eq!(url, "https://example.com/dav/vireo-backups.json");
+        assert_eq!(url, "https://example.com/dav/vireoplayer-backups.json");
     }
 
     #[test]
@@ -840,7 +843,7 @@ mod tests {
         let built = request.build().expect("requête construite");
         assert_eq!(
             built.url().as_str(),
-            "https://s3.example.com/my-bucket/vireo/vireo-backup.latest.vireo-backup"
+            "https://s3.example.com/my-bucket/vireoplayer/vireoplayer-backup.latest.vireoplayer-backup"
         );
         assert!(built
             .headers()

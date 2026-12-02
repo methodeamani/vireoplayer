@@ -1,6 +1,6 @@
 # Contribuer à la documentation
 
-La documentation de Vireo est écrite en **français** (les contributions en anglais sont acceptées). Ce guide décrit où trouver les documents, comment les rédiger et comment vérifier ton travail.
+La documentation de VireoPlayer est écrite en **français** (les contributions en anglais sont acceptées). Ce guide décrit où trouver les documents, comment les rédiger et comment vérifier ton travail.
 
 Pour les règles générales de contribution (licence, workflow Git, code de conduite), voir [CONTRIBUTING.md](../CONTRIBUTING.md).
 

@@ -1,4 +1,4 @@
-package org.vireo.player
+package org.vireoplayer.player
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

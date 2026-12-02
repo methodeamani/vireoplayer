@@ -40,7 +40,7 @@ function encode(value: string): string {
   return encodeURIComponent(value)
 }
 
-const FALLBACK_URL = 'https://github.com/methodeprog/vireo'
+const FALLBACK_URL = 'https://github.com/methodeprog/VireoPlayer'
 
 function publicUrl(link: string): string {
   return /^https?:\/\//i.test(link) ? link : FALLBACK_URL

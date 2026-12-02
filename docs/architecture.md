@@ -2,7 +2,7 @@
 
 ## Vue d'ensemble
 
-Vireo sépare strictement l'interface, la logique applicative et le moteur multimédia.
+VireoPlayer sépare strictement l'interface, la logique applicative et le moteur multimédia.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -45,13 +45,13 @@ Le socle actuel expose `attach_video_surface` et applique la surface à la fenê
 
 ## Données locales
 
-SQLite stocke les paramètres, playlists, historique, favoris, racines de bibliothèque, éléments indexés, sources réseau et la configuration des connecteurs cloud. Le fichier est placé dans le répertoire de données applicatives fourni par Tauri (`vireo.sqlite3`).
+SQLite stocke les paramètres, playlists, historique, favoris, racines de bibliothèque, éléments indexés, sources réseau et la configuration des connecteurs cloud. Le fichier est placé dans le répertoire de données applicatives fourni par Tauri (`vireoplayer.sqlite3`).
 
 Les préférences exportables peuvent être sérialisées en JSON. Les playlists s'importent et s'exportent en M3U.
 
 ## Sauvegarde et restauration
 
-Le module `backup.rs` sérialise les données dans `BackupData`, les chiffre avec un mot de passe utilisateur (ChaCha20-Poly1305, clé dérivée par PBKDF2-HMAC-SHA256) et produit un fichier `.vireo-backup` unique. Trois transports réutilisent ce même fichier :
+Le module `backup.rs` sérialise les données dans `BackupData`, les chiffre avec un mot de passe utilisateur (ChaCha20-Poly1305, clé dérivée par PBKDF2-HMAC-SHA256) et produit un fichier `.vireoplayer-backup` unique. Trois transports réutilisent ce même fichier :
 
 - **local** : export/import de fichier (commandes `backup_export` / `backup_import`) ;
 - **réseau local** : partage en mémoire du blob chiffré et récupération par blocs signés via le P2R (`peerstream`) ;

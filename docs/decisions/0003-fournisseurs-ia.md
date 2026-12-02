@@ -5,9 +5,9 @@
 
 ## Contexte
 
-Le Studio IA de Vireo expose plusieurs modules (voix, musique, séparation de sources, karaoké, etc.). La plupart ne sont pas encore implémentés et s'appuient sur des moteurs locaux ou des API tierces. Sans emplacement dédié, chaque page devrait gérer sa propre configuration et ses propres secrets, ce qui multiplierait les risques (clés en clair, duplication, consentement flou).
+Le Studio IA de VireoPlayer expose plusieurs modules (voix, musique, séparation de sources, karaoké, etc.). La plupart ne sont pas encore implémentés et s'appuient sur des moteurs locaux ou des API tierces. Sans emplacement dédié, chaque page devrait gérer sa propre configuration et ses propres secrets, ce qui multiplierait les risques (clés en clair, duplication, consentement flou).
 
-Vireo est local-first et donationware : aucune fonctionnalité ne doit exiger un compte ni un fournisseur cloud.
+VireoPlayer est local-first et donationware : aucune fonctionnalité ne doit exiger un compte ni un fournisseur cloud.
 
 ## Décision
 
@@ -24,5 +24,5 @@ Centraliser la configuration des fournisseurs IA dans une sous-section dédiée 
 - Un seul endroit pour gérer les fournisseurs, tester leur configuration et les activer.
 - Les pages IA peuvent interroger une résolution `capacité → fournisseur` au lieu de configurer individuellement.
 - Le squelette (CRUD + chiffrement + test de configuration) est posé maintenant ; le branchement de vrais fournisseurs fera l'objet d'ADR/PR ultérieurs. (Implémenté depuis : Whisper, Piper, Ollama, Demucs en local ; OpenAI en cloud.)
-- Les clés d'API ne doivent pas être incluses en clair dans `.vireo-backup` ; les sauvegardes excluent ou rechiffrent ces secrets.
+- Les clés d'API ne doivent pas être incluses en clair dans `.vireoplayer-backup` ; les sauvegardes excluent ou rechiffrent ces secrets.
 - Les modules sans fournisseur configuré restent affichés comme « à venir » plutôt que d'échouer silencieusement.

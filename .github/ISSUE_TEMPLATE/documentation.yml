@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Merci d'aider la documentation ! Voir le guide [contributing-docs.md](https://github.com/methodeprog/vireo/blob/main/docs/contributing-docs.md).
+        Merci d'aider la documentation ! Voir le guide [contributing-docs.md](https://github.com/methodeprog/VireoPlayer/blob/main/docs/contributing-docs.md).
   - type: input
     id: page
     attributes:

@@ -28,10 +28,10 @@ const demoPage: UserPage = {
   userId: 'demo-user',
   title: 'Page de démonstration',
   htmlContent: '',
-  bio: 'Bienvenue sur ma page Vireo. Je partage ici mes playlists, mes favoris et les personnes que je suis.',
+  bio: 'Bienvenue sur ma page VireoPlayer. Je partage ici mes playlists, mes favoris et les personnes que je suis.',
   avatarUrl: '',
-  supportUrl: 'https://vireo.example/soutenir',
-  links: ['https://vireo.example'],
+  supportUrl: 'https://vireoplayer.example/soutenir',
+  links: ['https://vireoplayer.example'],
   showFavorites: true,
   showPlaylists: true,
   showFollowing: true,
@@ -68,11 +68,11 @@ function base64UrlDecode(value: string): string {
 
 function demoSharedPage(page: UserPage): SharedPage {
   return {
-    schema: 'vireo.page/v1',
+    schema: 'vireoplayer.page/v1',
     version: 1,
     pageId: page.id,
     ownerId: page.userId,
-    ownerName: 'Utilisateur Vireo',
+    ownerName: 'Utilisateur VireoPlayer',
     title: page.title,
     bio: page.bio,
     avatarUrl: page.avatarUrl,
@@ -208,7 +208,7 @@ export const userProfileService = {
       id: `demo-comment-${Date.now()}`,
       pageId: id,
       userId: 'demo-user',
-      authorName: 'Utilisateur Vireo',
+      authorName: 'Utilisateur VireoPlayer',
       content,
       createdAt: new Date().toISOString(),
       isOwner: true
@@ -257,8 +257,8 @@ export const userProfileService = {
     const payload = demoSharedPage(page)
     const json = JSON.stringify(payload)
     return {
-      referenceUri: `vireo://page/${encodeURIComponent(payload.ownerId)}/${encodeURIComponent(payload.pageId)}?v=1`,
-      offlineUri: `vireo://share?data=${base64UrlEncode(json)}`,
+      referenceUri: `vireoplayer://page/${encodeURIComponent(payload.ownerId)}/${encodeURIComponent(payload.pageId)}?v=1`,
+      offlineUri: `vireoplayer://share?data=${base64UrlEncode(json)}`,
       payload
     }
   },
@@ -266,10 +266,10 @@ export const userProfileService = {
   async parseShareLink(uri: string): Promise<ParsedPageShareLink> {
     if (isDesktop) return command<ParsedPageShareLink>('parse_page_share_link', { uri })
     const url = new URL(uri)
-    if (url.protocol !== 'vireo:') throw new Error('Lien Vireo invalide')
+    if (url.protocol !== 'vireoplayer:') throw new Error('Lien VireoPlayer invalide')
     if (url.hostname === 'page') {
       const segments = url.pathname.split('/').filter(Boolean)
-      if (segments.length !== 2) throw new Error('Lien de page Vireo incomplet')
+      if (segments.length !== 2) throw new Error('Lien de page VireoPlayer incomplet')
       return {
         type: 'reference',
         ownerId: decodeURIComponent(segments[0]),
@@ -279,10 +279,10 @@ export const userProfileService = {
     }
     if (url.hostname === 'share') {
       const data = url.searchParams.get('data')
-      if (!data) throw new Error('Lien de partage Vireo sans données')
+      if (!data) throw new Error('Lien de partage VireoPlayer sans données')
       return { type: 'payload', page: JSON.parse(base64UrlDecode(data)) as SharedPage }
     }
-    throw new Error('Type de lien Vireo inconnu')
+    throw new Error('Type de lien VireoPlayer inconnu')
   },
 
   async cacheShareLink(uri: string): Promise<SharedPage> {
@@ -315,7 +315,7 @@ export const userProfileService = {
 
   async qrCode(text: string): Promise<string> {
     if (isDesktop) return command<string>('generate_qr_svg', { text })
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#fff" width="100" height="100"/><text x="50" y="55" text-anchor="middle" font-size="8" fill="#000">Vireo QR</text></svg>`
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#fff" width="100" height="100"/><text x="50" y="55" text-anchor="middle" font-size="8" fill="#000">VireoPlayer QR</text></svg>`
     return `data:image/svg+xml;base64,${btoa(svg)}`
   }
 }

@@ -65,6 +65,13 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 ```
 
+Depuis la racine du dépôt :
+
+```bash
+npm run check:docs   # JSON, parité des traductions et liens de documentation
+npm run pdf          # régénère ARCHITECTURE.pdf (nécessite puppeteer)
+```
+
 ## Conventions
 
 - TypeScript strict, composition API, `<script setup>`.
@@ -79,7 +86,7 @@ cargo clippy --all-targets -- -D warnings
 
 ## Prototype Phase 0
 
-1. Lancer Vireo sur Linux/X11 avec libVLC installé.
+1. Lancer VireoPlayer sur Linux/X11 avec libVLC installé.
 2. Ouvrir un fichier vidéo.
 3. Vérifier que `engine_status` signale libVLC disponible.
 4. Vérifier l'image, le son, la pause, l'arrêt, la position et le volume.

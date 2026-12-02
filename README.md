@@ -1,8 +1,12 @@
-# Vireo
+# VireoPlayer
+
+[![CI](https://github.com/methodeprog/VireoPlayer/actions/workflows/ci.yml/badge.svg)](https://github.com/methodeprog/VireoPlayer/actions/workflows/ci.yml)
+[![Licence : MIT OR Apache-2.0](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
+[![Contributions bienvenues](https://img.shields.io/badge/contributions-bienvenues-brightgreen.svg)](CONTRIBUTING.md)
 
 Lecteur multimédia libre, gratuit et sans publicité pour Windows, Linux, macOS et Android.
 
-Vireo est un projet **donationware** : toutes les fonctions essentielles restent accessibles sans compte, sans don et sans connexion Internet. Le logiciel est construit autour de Vue 3, Quasar, Tauri 2, Rust et libVLC.
+VireoPlayer est un projet **donationware** : toutes les fonctions essentielles restent accessibles sans compte, sans don et sans connexion Internet. Le logiciel est construit autour de Vue 3, Quasar, Tauri 2, Rust et libVLC.
 
 ## État du projet
 
@@ -40,8 +44,8 @@ Studio IA
 
 Services
 ├── Streaming
-├── VireoLive
-├── VireoCast
+├── VireoPlayerLive
+├── VireoPlayerCast
 ├── Abonnements
 ├── Profil
 └── Paramètres
@@ -90,8 +94,8 @@ Le Coach de chant IA inclut un accordeur de hauteur en temps réel : détection 
 ### Services
 
 - **Streaming** : HTTP/HTTPS et sources IPTV fournies par l'utilisateur.
-- **VireoLive** : studio LAN (webcam, micro, partage d'écran, directs).
-- **VireoCast** : serveur audio local et écoute dans Vireo.
+- **VireoPlayerLive** : studio LAN (webcam, micro, partage d'écran, directs).
+- **VireoPlayerCast** : serveur audio local et écoute dans VireoPlayer.
 - **Abonnements** : suivi des profils et pages partagées via le P2R.
 - **Profil** : identité Ed25519 et préférences.
 - **Paramètres** : langue, apparence, audio et confidentialité.
@@ -108,25 +112,25 @@ Synthèse du plan ; le détail et les cases à cocher sont maintenus dans [docs/
 | 2 | Sous-titres et playlists | Réalisé — tests utilisateur à faire |
 | 3 | Bibliothèque et historique | Réalisé |
 | 4 | Streaming et IPTV | Partiel — HTTP/HTTPS OK ; RTSP, M3U réseau et plateformes à faire |
-| **4.5** | **VireoLive et VireoCast** | **En cours — MVP LAN implémenté, validation réseau à faire** |
+| **4.5** | **VireoPlayerLive et VireoPlayerCast** | **En cours — MVP LAN implémenté, validation réseau à faire** |
 | 5 | Qualité et distribution | Partiel — `.deb`, Android initialisé, tests et signatures à compléter |
 | 6 | Lancement 1.0 | À venir |
 | 7 | Communauté et partage P2R | En cours — profils, identités, P2R LAN, pages et interactions réalisés |
 | 8 | Distribution et souveraineté | Partiel — packaging et conformité initiés |
 
-### Phase 4.5 — VireoLive et VireoCast
+### Phase 4.5 — VireoPlayerLive et VireoPlayerCast
 
-- **VireoLive** : studio LAN opérationnel — capture webcam/micro ou partage d’écran, prévisualisation, session signée, découverte des directs et page spectateur. Restent à faire : chat, modération, enregistrement/replay, lien/QR et validation Tauri/Linux entre deux machines.
+- **VireoPlayerLive** : studio LAN opérationnel — capture webcam/micro ou partage d’écran, prévisualisation, session signée, découverte des directs et page spectateur. Restent à faire : chat, modération, enregistrement/replay, lien/QR et validation Tauri/Linux entre deux machines.
 - **Capture Linux** : repli natif via `ffmpeg` (v4l2 → JPEG → canvas) lorsque la capture PipeWire de WebKitGTK échoue ; `ffmpeg` est recommandé par le paquet `.deb`.
-- **VireoCast** : serveur HTTP audio local opérationnel avec file de fichiers, métadonnées « maintenant en lecture », URL/QR et écoute dans Vireo. Restent à faire : capture micro, playlists, page auditeur dédiée, découverte, historique et archivage.
-- **Transport** : WebRTC pour le temps réel de VireoLive ; serveur HTTP MP3 pour VireoCast. Le P2R actuel sert à la découverte et à la signalisation signée.
+- **VireoPlayerCast** : serveur HTTP audio local opérationnel avec file de fichiers, métadonnées « maintenant en lecture », URL/QR et écoute dans VireoPlayer. Restent à faire : capture micro, playlists, page auditeur dédiée, découverte, historique et archivage.
+- **Transport** : WebRTC pour le temps réel de VireoPlayerLive ; serveur HTTP MP3 pour VireoPlayerCast. Le P2R actuel sert à la découverte et à la signalisation signée.
 - **Périmètre initial** : MVP sur le réseau local. Le partage Internet via relais, TURN/SFU ou redirection de port viendra ensuite.
-- **Navigation** : les entrées VireoLive et VireoCast sont placées dans la section « Services », aux côtés de Streaming, Abonnements, Profil et Paramètres.
+- **Navigation** : les entrées VireoPlayerLive et VireoPlayerCast sont placées dans la section « Services », aux côtés de Streaming, Abonnements, Profil et Paramètres.
 
 ## Structure
 
 ```
-vireo/
+VireoPlayer/
 ├── frontend/            Interface Vue 3 + Quasar + TypeScript
 ├── src-tauri/           Application Tauri 2 et logique Rust
 │   ├── native/
@@ -157,7 +161,7 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
   librsvg2-dev libvlc-dev vlc-plugin-base build-essential curl wget file ffmpeg
 ```
 
-Optionnel : `yt-dlp` pour les plateformes de streaming, `gstreamer1.0-nice` pour WebRTC (VireoLive) et `gstreamer1.0-pipewire` pour la capture d'écran.
+Optionnel : `yt-dlp` pour les plateformes de streaming, `gstreamer1.0-nice` pour WebRTC (VireoPlayerLive) et `gstreamer1.0-pipewire` pour la capture d'écran.
 
 ### Windows
 
@@ -211,9 +215,15 @@ cargo tauri android build
 ## Vérifications
 
 ```bash
+# Frontend
 cd frontend && npm test && npm run typecheck && npm run build
+
+# Backend
 cd ../src-tauri && cargo test --lib && cargo fmt -- --check
 cd native/libvlc_bridge && cargo test
+
+# Documentation et traductions (depuis la racine)
+cd ../../.. && node scripts/check-docs.mjs
 ```
 
 ## Principes
@@ -221,7 +231,7 @@ cd native/libvlc_bridge && cargo test
 - Aucun abonnement, aucune publicité, aucun compte obligatoire.
 - Aucune fonctionnalité essentielle réservée aux donateurs.
 - Fonctionnement local prioritaire et collecte de données minimale.
-- Les sources IPTV et les flux réseau sont fournis par l'utilisateur ; Vireo ne distribue aucun contenu.
+- Les sources IPTV et les flux réseau sont fournis par l'utilisateur ; VireoPlayer ne distribue aucun contenu.
 - Le rendu vidéo reste natif : les images ne transitent pas par le frontend Vue.
 
 ## Documentation
@@ -237,4 +247,4 @@ cd native/libvlc_bridge && cargo test
 
 ## Licence
 
-Vireo est distribué sous **GNU General Public License v3.0 or later** (GPL-3.0-or-later). Voir [LICENSE](LICENSE). Les dépendances tierces conservent leurs licences respectives (voir [docs/licensing.md](docs/licensing.md)).
+VireoPlayer est distribué sous **double licence MIT OR Apache-2.0**, au choix. Voir [LICENSE-MIT](LICENSE-MIT) et [LICENSE-APACHE](LICENSE-APACHE). Les dépendances tierces conservent leurs licences respectives (voir [docs/licensing.md](docs/licensing.md)).

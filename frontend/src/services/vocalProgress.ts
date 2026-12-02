@@ -1,6 +1,6 @@
 import type { VocalSession } from '@/types'
 
-const STORAGE_KEY = 'vireo.vocalProgress'
+const STORAGE_KEY = 'vireoplayer.vocalProgress'
 const MAX_SESSIONS = 50
 
 function read(): VocalSession[] {

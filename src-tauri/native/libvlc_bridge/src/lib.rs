@@ -8,7 +8,7 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum BridgeError {
     #[error(
-        "libVLC est introuvable. Installez VLC ou définissez VIREO_LIBVLC_PATH vers la bibliothèque libVLC."
+        "libVLC est introuvable. Installez VLC ou définissez VIREOPLAYER_LIBVLC_PATH vers la bibliothèque libVLC."
     )]
     LibraryNotFound,
     #[error("impossible de charger {0} : {1}")]
@@ -690,7 +690,7 @@ unsafe impl Sync for MediaPlayer {}
 
 fn candidate_libraries() -> Vec<String> {
     let mut candidates = Vec::new();
-    if let Some(explicit) = std::env::var_os("VIREO_LIBVLC_PATH") {
+    if let Some(explicit) = std::env::var_os("VIREOPLAYER_LIBVLC_PATH") {
         candidates.push(explicit.to_string_lossy().into_owned());
     }
     #[cfg(target_os = "windows")]
@@ -721,7 +721,7 @@ mod tests {
 
     #[test]
     fn loading_without_libvlc_is_reported() {
-        if std::env::var_os("VIREO_LIBVLC_PATH").is_some() {
+        if std::env::var_os("VIREOPLAYER_LIBVLC_PATH").is_some() {
             return;
         }
         match Vlc::load() {

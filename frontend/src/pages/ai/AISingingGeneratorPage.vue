@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
         icon="download"
         :label="t('aiStudio.download')"
         :href="audioUrl"
-        download="vireo-singing.wav"
+        download="vireoplayer-singing.wav"
         class="q-mt-sm"
       />
     </section>

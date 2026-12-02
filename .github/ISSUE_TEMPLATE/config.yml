@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Signaler une vulnérabilité
-    url: https://github.com/methodeprog/vireo/security/advisories/new
+    url: https://github.com/methodeprog/VireoPlayer/security/advisories/new
     about: Ne pas ouvrir d'issue publique pour une faille de sécurité.
   - name: Guide de contribution
-    url: https://github.com/methodeprog/vireo/blob/main/CONTRIBUTING.md
+    url: https://github.com/methodeprog/VireoPlayer/blob/main/CONTRIBUTING.md
     about: Lire les règles et le workflow avant de contribuer.
   - name: Contribuer à la documentation
-    url: https://github.com/methodeprog/vireo/blob/main/docs/contributing-docs.md
+    url: https://github.com/methodeprog/VireoPlayer/blob/main/docs/contributing-docs.md
     about: Guide dédié à l'aide sur la documentation.

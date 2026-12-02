@@ -110,7 +110,7 @@ mod tests {
     #[test]
     fn creates_private_key_file() {
         let path = std::env::temp_dir().join(format!(
-            "vireo-identity-key-{}-{}.key",
+            "vireoplayer-identity-key-{}-{}.key",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

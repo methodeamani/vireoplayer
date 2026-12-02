@@ -52,7 +52,7 @@ jobs:
         run: cargo test --lib
 
   frontend:
-    name: Frontend (typecheck)
+    name: Frontend (typecheck + tests + build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,3 +67,9 @@ jobs:
       - name: Typecheck
         working-directory: frontend
         run: npm run typecheck
+      - name: Tests unitaires
+        working-directory: frontend
+        run: npm run test
+      - name: Build
+        working-directory: frontend
+        run: npm run build

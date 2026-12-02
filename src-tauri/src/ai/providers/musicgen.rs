@@ -90,7 +90,9 @@ impl MusicGenerationProvider for HttpMusicProvider {
                 if source.is_file() {
                     std::fs::read(source)?
                 } else {
-                    return Err(AppError::NotFound(format!("fichier généré introuvable: {path}")));
+                    return Err(AppError::NotFound(format!(
+                        "fichier généré introuvable: {path}"
+                    )));
                 }
             } else if let Some(b64) = payload.audio_base64 {
                 use base64::{engine::general_purpose::STANDARD, Engine as _};
@@ -181,9 +183,7 @@ impl MusicGenerationProvider for MusicGenCliProvider {
             .map_err(|e| AppError::Engine(format!("MusicGen CLI: {e}")))?;
         if !result.status.success() {
             let stderr = String::from_utf8_lossy(&result.stderr);
-            return Err(AppError::Engine(format!(
-                "MusicGen CLI échoué: {stderr}"
-            )));
+            return Err(AppError::Engine(format!("MusicGen CLI échoué: {stderr}")));
         }
         if !output.is_file() {
             return Err(AppError::Engine(

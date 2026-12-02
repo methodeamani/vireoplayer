@@ -2,7 +2,7 @@
 
 ## Versions prises en charge
 
-Vireo est en développement actif (branche `main`). Seule la dernière version de `main` reçoit des correctifs de sécurité. Aucune version stable n'est encore publiée.
+VireoPlayer est en développement actif (branche `main`). Seule la dernière version de `main` reçoit des correctifs de sécurité. Aucune version stable n'est encore publiée.
 
 ## Signaler une vulnérabilité
 
@@ -27,7 +27,7 @@ Merci d'inclure, si possible :
 
 Sont particulièrement sensibles :
 
-- le chiffrement des sauvegardes (`src-tauri/src/backup.rs`) : dérivation de clé PBKDF2, ChaCha20-Poly1305, format `.vireo-backup` ;
+- le chiffrement des sauvegardes (`src-tauri/src/backup.rs`) : dérivation de clé PBKDF2, ChaCha20-Poly1305, format `.vireoplayer-backup` ;
 - la signature et la vérification des messages du réseau P2R (`src-tauri/src/peerstream/`) ;
 - le stockage et le chiffrement des identifiants cloud (`src-tauri/src/cloud.rs`, `src-tauri/src/security/`) ;
 - la gestion de la clé d'identité locale (`identity.key`) et des clés Ed25519 ;

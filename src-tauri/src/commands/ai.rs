@@ -194,12 +194,8 @@ pub async fn ai_audio_transform(
                 .filter(|value| !value.is_empty())
                 .unwrap_or("instrumental ambient");
             let duration = input.duration_sec.unwrap_or(20).clamp(5, 120);
-            let result: MusicGenerationResult = music.generate(
-                prompt,
-                duration,
-                input.style.as_deref(),
-                &output_dir,
-            )?;
+            let result: MusicGenerationResult =
+                music.generate(prompt, duration, input.style.as_deref(), &output_dir)?;
             return Ok(AudioTransformResult {
                 path: result.path,
                 filename: result.filename,

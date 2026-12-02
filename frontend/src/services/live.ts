@@ -4,7 +4,7 @@ import { command, demo, isDesktop } from './tauri'
 const demoSession: LiveSessionInfo = {
   sessionId: 'demo-live',
   broadcasterId: 'demo-broadcaster',
-  broadcasterName: 'Vireo Demo',
+  broadcasterName: 'VireoPlayer Demo',
   title: 'Direct de démonstration',
   createdAt: new Date().toISOString(),
   viewerCount: 0
@@ -12,7 +12,7 @@ const demoSession: LiveSessionInfo = {
 
 export const liveService = {
   async createSession(title: string): Promise<LiveSessionInfo> {
-    if (!isDesktop) throw new Error('VireoLive nécessite l’application de bureau.')
+    if (!isDesktop) throw new Error('VireoPlayerLive nécessite l’application de bureau.')
     return command<LiveSessionInfo>('live_create_session', { title })
   },
 

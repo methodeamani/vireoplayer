@@ -128,7 +128,7 @@ async function loadIdentity(): Promise<void> {
 function handleIdentityQuery(): void {
   const value = route.query.identityLink
   const uri = Array.isArray(value) ? value[0] : value
-  if (typeof uri !== 'string' || !uri.startsWith('vireo://identity/')) return
+  if (typeof uri !== 'string' || !uri.startsWith('vireoplayer://identity/')) return
   activeTab.value = 'profile'
   identityImportUri.value = uri
   showIdentityImport.value = true

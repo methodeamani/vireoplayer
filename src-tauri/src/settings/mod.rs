@@ -49,8 +49,8 @@ impl Default for AppSettings {
             hdr_tone_mapping: true,
 
             // Valeurs par défaut pour la Phase 7
-            user_id: "vireo-default-user".to_string(),
-            profile_name: "Utilisateur Vireo".to_string(),
+            user_id: "vireoplayer-default-user".to_string(),
+            profile_name: "Utilisateur VireoPlayer".to_string(),
             privacy_level: "private".to_string(),
             share_statistics: false,
             share_playlists: true,

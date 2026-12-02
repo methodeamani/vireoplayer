@@ -94,7 +94,7 @@ const IDENTITY_NAME_LIMIT: usize = 120;
 const IDENTITY_ID_LIMIT: usize = 128;
 
 fn identity_link_message(user_id: &str, public_key: &str, display_name: &str) -> String {
-    format!("vireo-identity|{user_id}|{public_key}|{display_name}")
+    format!("vireoplayer-identity|{user_id}|{public_key}|{display_name}")
 }
 
 fn sanitize_display_name(display_name: &str) -> String {
@@ -111,10 +111,10 @@ fn build_identity_link_uri(
     display_name: &str,
     signature: &str,
 ) -> AppResult<String> {
-    let mut url = Url::parse("vireo://identity/")
-        .map_err(|_| AppError::Validation("lien d'identité Vireo invalide".to_string()))?;
+    let mut url = Url::parse("vireoplayer://identity/")
+        .map_err(|_| AppError::Validation("lien d'identité VireoPlayer invalide".to_string()))?;
     url.path_segments_mut()
-        .map_err(|_| AppError::Validation("lien d'identité Vireo invalide".to_string()))?
+        .map_err(|_| AppError::Validation("lien d'identité VireoPlayer invalide".to_string()))?
         .push(user_id);
     {
         let mut query = url.query_pairs_mut();
@@ -156,28 +156,28 @@ fn decode_segment(segment: &str) -> AppResult<String> {
     percent_decode_str(segment)
         .decode_utf8()
         .map(|value| value.into_owned())
-        .map_err(|_| AppError::Validation("lien d'identité Vireo invalide".to_string()))
+        .map_err(|_| AppError::Validation("lien d'identité VireoPlayer invalide".to_string()))
 }
 
-/// Analyse et vérifie un lien d'identité Vireo auto-signé.
+/// Analyse et vérifie un lien d'identité VireoPlayer auto-signé.
 pub fn parse_identity_link(uri: &str) -> AppResult<IdentityLink> {
     let url = Url::parse(uri.trim())
-        .map_err(|_| AppError::Validation("lien d'identité Vireo invalide".to_string()))?;
-    if url.scheme() != "vireo" || url.host_str() != Some(IDENTITY_LINK_HOST) {
+        .map_err(|_| AppError::Validation("lien d'identité VireoPlayer invalide".to_string()))?;
+    if url.scheme() != "vireoplayer" || url.host_str() != Some(IDENTITY_LINK_HOST) {
         return Err(AppError::Validation(
-            "lien d'identité Vireo invalide".to_string(),
+            "lien d'identité VireoPlayer invalide".to_string(),
         ));
     }
     let mut segments = url
         .path_segments()
-        .ok_or_else(|| AppError::Validation("lien d'identité Vireo invalide".to_string()))?
+        .ok_or_else(|| AppError::Validation("lien d'identité VireoPlayer invalide".to_string()))?
         .filter(|segment| !segment.is_empty());
     let raw_user_id = segments
         .next()
-        .ok_or_else(|| AppError::Validation("lien d'identité Vireo invalide".to_string()))?;
+        .ok_or_else(|| AppError::Validation("lien d'identité VireoPlayer invalide".to_string()))?;
     if segments.next().is_some() {
         return Err(AppError::Validation(
-            "lien d'identité Vireo invalide".to_string(),
+            "lien d'identité VireoPlayer invalide".to_string(),
         ));
     }
     let user_id = decode_segment(raw_user_id)?;
@@ -340,8 +340,10 @@ impl IdentityManager {
         let private_key = hex::encode(signing_key.to_bytes());
         let message = identity_link_message(id, &public_key, "");
         let signature = hex::encode(signing_key.sign(message.as_bytes()).to_bytes());
-        let qr_payload = build_identity_link_uri(id, &public_key, "", &signature)
-            .unwrap_or_else(|_| format!("vireo://identity/{id}?key={public_key}&sig={signature}"));
+        let qr_payload =
+            build_identity_link_uri(id, &public_key, "", &signature).unwrap_or_else(|_| {
+                format!("vireoplayer://identity/{id}?key={public_key}&sig={signature}")
+            });
 
         UserIdentity {
             id: id.to_string(),
@@ -361,7 +363,7 @@ fn qr_code_data(payload: &str) -> String {
     let svg = QrCode::new(payload.as_bytes())
         .map(|code| code.render::<svg::Color>().min_dimensions(256, 256).build())
         .unwrap_or_else(|_| {
-            r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#fff" width="100" height="100"/><text x="50" y="55" text-anchor="middle" font-size="8" fill="#000">Vireo ID</text></svg>"##.to_string()
+            r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#fff" width="100" height="100"/><text x="50" y="55" text-anchor="middle" font-size="8" fill="#000">VireoPlayer ID</text></svg>"##.to_string()
         });
     format!("data:image/svg+xml;base64,{}", STANDARD.encode(svg))
 }
@@ -381,7 +383,7 @@ mod tests {
         let identity = IdentityManager::generate_identity("user-1");
         assert_eq!(identity.public_key.len(), 64);
         assert_eq!(identity.private_key.len(), 64);
-        let message = b"vireo-test";
+        let message = b"vireoplayer-test";
         let signature = identity.sign(message).unwrap();
         assert!(verify_signature(&identity.public_key, message, &signature));
         assert!(!verify_signature(
@@ -413,8 +415,8 @@ mod tests {
     #[test]
     fn rejects_identity_links_with_invalid_shape() {
         assert!(parse_identity_link("https://example.test/identity").is_err());
-        assert!(parse_identity_link("vireo://identity/user?key=00&sig=00").is_err());
-        assert!(parse_identity_link("vireo://identity/").is_err());
+        assert!(parse_identity_link("vireoplayer://identity/user?key=00&sig=00").is_err());
+        assert!(parse_identity_link("vireoplayer://identity/").is_err());
     }
 
     #[test]

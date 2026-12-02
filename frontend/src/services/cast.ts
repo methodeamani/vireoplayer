@@ -18,7 +18,7 @@ export const castService = {
 
   async start(files: string[], port: number, bitrateKbps: number): Promise<CastStatus> {
     if (!isDesktop) {
-      throw new Error('VireoCast nécessite l’application de bureau.')
+      throw new Error('VireoPlayerCast nécessite l’application de bureau.')
     }
     return command<CastStatus>('cast_start', { files, port, bitrateKbps })
   },

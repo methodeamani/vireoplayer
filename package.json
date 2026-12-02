@@ -1,27 +1,40 @@
 {
-  "name": "vireo",
-  "version": "1.0.0",
+  "name": "vireoplayer",
+  "version": "0.1.20",
+  "private": true,
   "description": "Lecteur multimédia libre, gratuit et sans publicité pour Windows, Linux, macOS et Android.",
-  "main": "index.js",
   "directories": {
     "doc": "docs",
     "test": "tests"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "check:docs": "node scripts/check-docs.mjs",
+    "pdf": "node generate-pdf.js",
+    "test": "npm run check:docs"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/methodeprog/vireo.git"
+    "url": "git+https://github.com/methodeprog/VireoPlayer.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "GPL-3.0-or-later",
+  "keywords": [
+    "vireoplayer",
+    "media-player",
+    "tauri",
+    "vue",
+    "quasar",
+    "vlc"
+  ],
+  "author": "VireoPlayer contributors",
+  "license": "MIT OR Apache-2.0",
   "bugs": {
-    "url": "https://github.com/methodeprog/vireo/issues"
+    "url": "https://github.com/methodeprog/VireoPlayer/issues"
   },
-  "homepage": "https://github.com/methodeprog/vireo#readme",
-  "dependencies": {
+  "homepage": "https://github.com/methodeprog/VireoPlayer#readme",
+  "engines": {
+    "node": ">=22",
+    "npm": ">=10"
+  },
+  "devDependencies": {
     "markdown-it": "^15.0.3",
     "markdown-it-mermaid": "^0.2.5",
     "mermaid": "^12.3.0",

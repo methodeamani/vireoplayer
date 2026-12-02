@@ -1,28 +1,23 @@
-# Soutenir Vireo
+# Soutenir VireoPlayer
+
+VireoPlayer est **100 % gratuit**, sans publicité, sans abonnement et sans fonctionnalité payante. Le financement repose uniquement sur des **dons** et du **sponsoring volontaire**, sans contrepartie fonctionnelle : aucun contenu ni aucune capacité du logiciel n'est réservé aux donateurs ou sponsors.
 
 ## Options de soutien
 
-Vireo est gratuit et open source. Vous pouvez soutenir le projet via :
+### 1. Dons ponctuels
+- **Tipee** : tipee.co/vireoplayer
+- **Liberapay** : liberapay.com/vireoplayer
+- **Ko-fi** : ko-fi.com/vireoplayer
 
-### 1. Donations ponctielles
-- **Tipee** : tipee.co/vireo
-- **Liberapay** : liberapay.com/vireo
-- **Ko-fi** : ko-fi.com/vireo
+### 2. Dons récurrents
+- **Patreon** : patreon.com/vireoplayer
+- **GitHub Sponsors** : github.com/sponsors/methodeprog
 
-### 2. Abonnement mensuel
-- **Patreon** : patreon.com/vireo
-- **GitHub Sponsors** : github.com/sponsors/vireo
+### 3. Usage des fonds
+Les dons financent le développement, les tests, la documentation, l'infrastructure, les signatures et la distribution. Ils ne donnent droit à aucune exclusivité, à aucune version payante et à aucun avantage fonctionnel.
 
-### 3. Avantages pour les donateurs
-- Accès anticipé aux nouvelles versions
-- Fonctionnalités beta exclusives
-- Reconnaissance dans les notes de version
-- Support prioritaire
-
-### 4. Entreprise et déploiement
-- Version "Enterprise" avec support dédié
-- Déploiement privé (on-premise)
-- Support technique étendu
+### 4. Reconnaissance
+Les donateurs et sponsors qui le souhaitent peuvent être remerciés dans les notes de version. Cette reconnaissance est facultative et n'ouvre aucun droit particulier.
 
 ### 5. Autres façons de contribuer
 - Traductions (français, anglais, autres langues)
@@ -35,4 +30,4 @@ Vireo est gratuit et open source. Vous pouvez soutenir le projet via :
 Les dons sont volontaires et non remboursables, sauf décision exceptionnelle de l'équipe de développement.
 
 ### 7. Fiscalité
-Vireo est développé par des contributeurs bénévoles. Les dons soutiennent le développement continu, l'hébergement et les ressources du projet.
+VireoPlayer est développé par des contributeurs bénévoles. Les dons soutiennent le développement continu, l'hébergement et les ressources du projet.

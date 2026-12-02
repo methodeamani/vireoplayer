@@ -631,7 +631,7 @@ impl Default for EngineManager {
     fn default() -> Self {
         Self::new(
             &AppSettings::default(),
-            std::env::temp_dir().join("vireo-libvlc.log"),
+            std::env::temp_dir().join("vireoplayer-libvlc.log"),
         )
     }
 }
@@ -736,7 +736,7 @@ fn read_log_prefix(path: &Path, max_bytes: u64) -> String {
 }
 
 fn detect_hdr_tone_mapping(log_path: &Path) -> bool {
-    if std::env::var_os("VIREO_FORCE_HDR_TONE_MAPPING").is_some() {
+    if std::env::var_os("VIREOPLAYER_FORCE_HDR_TONE_MAPPING").is_some() {
         return true;
     }
 
@@ -798,7 +798,7 @@ fn diagnostic_environment() -> Vec<DiagnosticEntry> {
         "DISPLAY",
         "WAYLAND_DISPLAY",
         "LD_LIBRARY_PATH",
-        "VIREO_LIBVLC_PATH",
+        "VIREOPLAYER_LIBVLC_PATH",
         "VLC_PLUGIN_PATH",
         "LIBVA_DRIVER_NAME",
         "NVDEC",
@@ -944,7 +944,7 @@ mod tests {
     fn enables_hardware_acceleration_and_logging() {
         let arguments = engine_arguments(
             &AppSettings::default(),
-            Path::new("/tmp/vireo-libvlc.log"),
+            Path::new("/tmp/vireoplayer-libvlc.log"),
             false,
         );
         assert!(arguments.contains(&"--avcodec-hw=any".to_string()));
@@ -952,7 +952,7 @@ mod tests {
         assert!(arguments.contains(&"--verbose=2".to_string()));
         assert!(arguments
             .iter()
-            .any(|argument| argument == "--logfile=/tmp/vireo-libvlc.log"));
+            .any(|argument| argument == "--logfile=/tmp/vireoplayer-libvlc.log"));
         assert!(!arguments.contains(&"--video-filter=tone_map".to_string()));
     }
 
@@ -961,15 +961,17 @@ mod tests {
         let mut settings = AppSettings::default();
         settings.hardware_acceleration = false;
 
-        let arguments = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), false);
+        let arguments =
+            engine_arguments(&settings, Path::new("/tmp/vireoplayer-libvlc.log"), false);
         assert!(arguments.contains(&"--avcodec-hw=none".to_string()));
     }
 
     #[test]
     fn only_enables_hdr_when_supported() {
         let settings = AppSettings::default();
-        let supported = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), true);
-        let unsupported = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), false);
+        let supported = engine_arguments(&settings, Path::new("/tmp/vireoplayer-libvlc.log"), true);
+        let unsupported =
+            engine_arguments(&settings, Path::new("/tmp/vireoplayer-libvlc.log"), false);
 
         assert!(supported.contains(&"--video-filter=tone_map".to_string()));
         assert!(!unsupported.contains(&"--video-filter=tone_map".to_string()));
@@ -980,7 +982,7 @@ mod tests {
         let mut settings = AppSettings::default();
         settings.hdr_tone_mapping = false;
 
-        let arguments = engine_arguments(&settings, Path::new("/tmp/vireo-libvlc.log"), true);
+        let arguments = engine_arguments(&settings, Path::new("/tmp/vireoplayer-libvlc.log"), true);
         assert!(!arguments.contains(&"--video-filter=tone_map".to_string()));
     }
 }

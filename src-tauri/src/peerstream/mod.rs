@@ -333,7 +333,7 @@ impl Default for LiveSessionManager {
     }
 }
 
-/// Pair Vireo découvert sur le réseau local.
+/// Pair VireoPlayer découvert sur le réseau local.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PeerInfo {
@@ -1288,7 +1288,7 @@ async fn create_discovery_socket() -> std::io::Result<UdpSocket> {
 }
 
 fn announcement_message(peer_id: &str, user_id: &str, public_key: &str) -> String {
-    format!("vireo-announce|{peer_id}|{user_id}|{public_key}")
+    format!("vireoplayer-announce|{peer_id}|{user_id}|{public_key}")
 }
 
 fn announce_message(
@@ -1320,7 +1320,7 @@ fn announce_message(
 
 fn page_response_message(request_id: &str, page: &SharedPage) -> AppResult<String> {
     Ok(format!(
-        "vireo-page-response|{request_id}|{}",
+        "vireoplayer-page-response|{request_id}|{}",
         serde_json::to_string(page)?
     ))
 }
@@ -1330,14 +1330,14 @@ fn interactions_response_message(
     interactions: &PageInteractions,
 ) -> AppResult<String> {
     Ok(format!(
-        "vireo-interactions-response|{request_id}|{}",
+        "vireoplayer-interactions-response|{request_id}|{}",
         serde_json::to_string(interactions)?
     ))
 }
 
 fn live_session_list_message(request_id: &str, sessions: &[LiveSessionInfo]) -> AppResult<String> {
     Ok(format!(
-        "vireo-live-list|{request_id}|{}",
+        "vireoplayer-live-list|{request_id}|{}",
         serde_json::to_string(sessions)?
     ))
 }
@@ -1351,16 +1351,16 @@ fn live_session_joined_message(
     title: &str,
 ) -> String {
     format!(
-        "vireo-live-joined|{request_id}|{broadcaster_public_key}|{session_id}|{broadcaster_id}|{broadcaster_name}|{title}"
+        "vireoplayer-live-joined|{request_id}|{broadcaster_public_key}|{session_id}|{broadcaster_id}|{broadcaster_name}|{title}"
     )
 }
 
 fn live_signal_ack_message(request_id: &str) -> String {
-    format!("vireo-live-signal-ack|{request_id}")
+    format!("vireoplayer-live-signal-ack|{request_id}")
 }
 
 fn backup_chunk_message(request_id: &str, offset: u64, total: u64, data: &str) -> String {
-    format!("vireo-backup-chunk|{request_id}|{offset}|{total}|{data}")
+    format!("vireoplayer-backup-chunk|{request_id}|{offset}|{total}|{data}")
 }
 
 fn serve_backup_chunk(
@@ -2233,7 +2233,7 @@ impl PeerRequest {
                 followed_at,
                 ..
             } => format!(
-                "vireo-get-page|{request_id}|{requester_id}|{requester_public_key}|{owner_id}|{page_id}|{timestamp}|{follows_owner}|{followed_at}"
+                "vireoplayer-get-page|{request_id}|{requester_id}|{requester_public_key}|{owner_id}|{page_id}|{timestamp}|{follows_owner}|{followed_at}"
             ),
             PeerRequest::Interaction {
                 request_id,
@@ -2256,7 +2256,7 @@ impl PeerRequest {
                     InteractionAction::Comment => "comment",
                 };
                 format!(
-                    "vireo-interaction|{request_id}|{requester_id}|{requester_public_key}|{requester_name}|{owner_id}|{page_id}|{timestamp}|{follows_owner}|{followed_at}|{action}|{content}"
+                    "vireoplayer-interaction|{request_id}|{requester_id}|{requester_public_key}|{requester_name}|{owner_id}|{page_id}|{timestamp}|{follows_owner}|{followed_at}|{action}|{content}"
                 )
             }
             PeerRequest::LiveSessionList {
@@ -2266,7 +2266,7 @@ impl PeerRequest {
                 timestamp,
                 ..
             } => format!(
-                "vireo-live-list|{request_id}|{requester_id}|{requester_public_key}|{timestamp}"
+                "vireoplayer-live-list|{request_id}|{requester_id}|{requester_public_key}|{timestamp}"
             ),
             PeerRequest::LiveSessionJoin {
                 request_id,
@@ -2277,7 +2277,7 @@ impl PeerRequest {
                 timestamp,
                 ..
             } => format!(
-                "vireo-live-join|{request_id}|{requester_id}|{requester_public_key}|{session_id}|{broadcaster_id}|{timestamp}"
+                "vireoplayer-live-join|{request_id}|{requester_id}|{requester_public_key}|{session_id}|{broadcaster_id}|{timestamp}"
             ),
             PeerRequest::LiveSignal {
                 request_id,
@@ -2289,7 +2289,7 @@ impl PeerRequest {
                 timestamp,
                 ..
             } => format!(
-                "vireo-live-signal|{request_id}|{requester_id}|{requester_public_key}|{session_id}|{target_id}|{payload}|{timestamp}"
+                "vireoplayer-live-signal|{request_id}|{requester_id}|{requester_public_key}|{session_id}|{target_id}|{payload}|{timestamp}"
             ),
             PeerRequest::BackupPull {
                 request_id,
@@ -2299,7 +2299,7 @@ impl PeerRequest {
                 timestamp,
                 ..
             } => format!(
-                "vireo-backup-pull|{request_id}|{requester_id}|{requester_public_key}|{offset}|{timestamp}"
+                "vireoplayer-backup-pull|{request_id}|{requester_id}|{requester_public_key}|{offset}|{timestamp}"
             ),
         }
     }
@@ -2564,7 +2564,7 @@ mod tests {
         assert!(json.contains("\"user_id\"") || json.contains("\"userId\""));
         assert!(json.contains("\"authorName\":\"Bob\""));
         let message = interactions_response_message("request-1", &interactions).unwrap();
-        assert!(message.starts_with("vireo-interactions-response|request-1|"));
+        assert!(message.starts_with("vireoplayer-interactions-response|request-1|"));
         let parsed: PageInteractions = serde_json::from_str(
             message
                 .split_once('|')

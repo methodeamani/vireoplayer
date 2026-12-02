@@ -2,7 +2,7 @@
 
 ## Notre engagement
 
-En tant que membres, contributeurs et responsables, nous nous engageons à faire de la participation à la communauté Vireo une expérience exempte de harcèlement pour tout le monde, quels que soient l'âge, la taille, le handicap visible ou invisible, l'origine ethnique, les caractéristiques sexuelles, l'identité et l'expression de genre, le niveau d'expérience, l'éducation, le statut socio-économique, la nationalité, l'apparence physique, la race, la caste, la couleur, la religion, ou l'identité et l'orientation sexuelles.
+En tant que membres, contributeurs et responsables, nous nous engageons à faire de la participation à la communauté VireoPlayer une expérience exempte de harcèlement pour tout le monde, quels que soient l'âge, la taille, le handicap visible ou invisible, l'origine ethnique, les caractéristiques sexuelles, l'identité et l'expression de genre, le niveau d'expérience, l'éducation, le statut socio-économique, la nationalité, l'apparence physique, la race, la caste, la couleur, la religion, ou l'identité et l'orientation sexuelles.
 
 Nous nous engageons à agir et interagir de manière à contribuer à une communauté ouverte, accueillante, diversifiée, inclusive et saine.
 

@@ -33,7 +33,7 @@ pub async fn fetch_remote_page(
             follow.as_ref().map(|user| user.followed_at.as_str()),
         )
         .await?;
-    let source = format!("vireo://page/{owner_id}/{page_id}?v=1");
+    let source = format!("vireoplayer://page/{owner_id}/{page_id}?v=1");
     state.db.remote_page_upsert(&page, &source)?;
     Ok(page)
 }

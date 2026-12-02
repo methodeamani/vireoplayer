@@ -100,7 +100,7 @@ pub fn attach_video_surface(
         }
         RawWindowHandle::Wayland(_) => {
             return Err(AppError::Unsupported(
-                "Wayland n'est pas encore pris en charge ; lancez Vireo avec GDK_BACKEND=x11"
+                "Wayland n'est pas encore pris en charge ; lancez VireoPlayer avec GDK_BACKEND=x11"
                     .to_string(),
             ));
         }

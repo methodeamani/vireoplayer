@@ -123,18 +123,18 @@ export const playlistService = {
     const playlist = demoPlaylists.find((entry) => entry.id === playlistId) ?? demoPlaylists[0]
     const items = demoItems.filter((item) => item.playlistId === playlistId)
     const payload: SharedPlaylist = {
-      schema: 'vireo.playlist/v1',
+      schema: 'vireoplayer.playlist/v1',
       version: 1,
       playlistId: String(playlist.id),
       ownerId: 'demo-user',
-      ownerName: 'Utilisateur Vireo',
+      ownerName: 'Utilisateur VireoPlayer',
       name: playlist.name,
       items: items.map((item) => ({ title: item.title, kind: item.kind })),
       createdAt: playlist.createdAt,
       updatedAt: playlist.updatedAt
     }
     return {
-      referenceUri: `vireo://playlist/demo-user/${playlist.id}?v=1`,
+      referenceUri: `vireoplayer://playlist/demo-user/${playlist.id}?v=1`,
       offlineUri: '',
       payload
     }

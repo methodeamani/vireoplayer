@@ -43,7 +43,7 @@ export async function downloadBackup(password: string): Promise<void> {
   const a = document.createElement('a')
   const date = new Date().toISOString().split('T')[0]
   a.href = url
-  a.download = `vireo-backup-${date}.vireo-backup`
+  a.download = `vireoplayer-backup-${date}.vireoplayer-backup`
   document.body.appendChild(a)
   a.click()
   document.body.removeChild(a)

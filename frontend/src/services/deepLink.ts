@@ -5,7 +5,7 @@ import { isDesktop } from './tauri'
 
 export type DeepLinkHandler = (uri: string) => void | Promise<void>
 
-export type VireoDeepLink =
+export type VireoPlayerDeepLink =
   | { kind: 'live'; session: string; broadcaster?: string; title?: string }
   | { kind: 'cast'; url: string }
   | { kind: 'playlist'; owner: string; playlist: string }
@@ -18,13 +18,13 @@ export function buildLiveDeepLink(
     broadcaster: session.broadcasterId,
     title: session.title
   })
-  return `vireo://live?${params.toString()}`
+  return `vireoplayer://live?${params.toString()}`
 }
 
-export function parseVireoDeepLink(uri: string): VireoDeepLink | null {
+export function parseVireoPlayerDeepLink(uri: string): VireoPlayerDeepLink | null {
   try {
     const url = new URL(uri)
-    if (url.protocol !== 'vireo:') return null
+    if (url.protocol !== 'vireoplayer:') return null
 
     if (url.hostname === 'live') {
       const session = url.searchParams.get('session')
@@ -81,15 +81,15 @@ export async function listenForDeepLinks(handler: DeepLinkHandler): Promise<() =
   try {
     unlisteners.push(await onOpenUrl((urls) => urls.forEach(dispatch)))
   } catch (error) {
-    console.warn('Écoute des liens Vireo impossible:', error)
+    console.warn('Écoute des liens VireoPlayer impossible:', error)
   }
 
   try {
     unlisteners.push(
-      await listen<string>('vireo-open-url', (event) => dispatch(event.payload))
+      await listen<string>('vireoplayer-open-url', (event) => dispatch(event.payload))
     )
   } catch (error) {
-    console.warn('Écoute de l’événement Vireo impossible:', error)
+    console.warn('Écoute de l’événement VireoPlayer impossible:', error)
   }
 
   return () => {
