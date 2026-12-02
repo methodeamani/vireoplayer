@@ -1,6 +1,6 @@
 {
   "name": "vireoplayer",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "private": true,
   "description": "Lecteur multimédia libre, gratuit et sans publicité pour Windows, Linux, macOS et Android.",
   "directories": {
@@ -14,7 +14,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/methodeprog/VireoPlayer.git"
+    "url": "git+https://github.com/methodeamani/vireoplayer.git"
   },
   "keywords": [
     "vireoplayer",
@@ -27,9 +27,9 @@
   "author": "VireoPlayer contributors",
   "license": "MIT OR Apache-2.0",
   "bugs": {
-    "url": "https://github.com/methodeprog/VireoPlayer/issues"
+    "url": "https://github.com/methodeamani/vireoplayer/issues"
   },
-  "homepage": "https://github.com/methodeprog/VireoPlayer#readme",
+  "homepage": "https://vireoplayer.hostingholding.com/",
   "engines": {
     "node": ">=22",
     "npm": ">=10"

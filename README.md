@@ -1,8 +1,10 @@
 # VireoPlayer
 
-[![CI](https://github.com/methodeprog/VireoPlayer/actions/workflows/ci.yml/badge.svg)](https://github.com/methodeprog/VireoPlayer/actions/workflows/ci.yml)
+[![CI](https://github.com/methodeamani/vireoplayer/actions/workflows/ci.yml/badge.svg)](https://github.com/methodeamani/vireoplayer/actions/workflows/ci.yml)
 [![Licence : MIT OR Apache-2.0](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 [![Contributions bienvenues](https://img.shields.io/badge/contributions-bienvenues-brightgreen.svg)](CONTRIBUTING.md)
+
+**Site officiel : https://vireoplayer.hostingholding.com/**
 
 Lecteur multimédia libre, gratuit et sans publicité pour Windows, Linux, macOS et Android.
 
@@ -10,7 +12,7 @@ VireoPlayer est un projet **donationware** : toutes les fonctions essentielles r
 
 ## État du projet
 
-Version de développement : **0.1.20**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519, le réseau P2R local, les favoris, l'historique de lecture et la sauvegarde chiffrée (locale, réseau local et cloud) sont opérationnels. Le menu est organisé en trois sections : **Lecteur**, **Studio IA** et **Services**. Le Studio IA fournit des interfaces fonctionnelles connectées aux commandes Tauri/IA locales ou configurées : transcription/synthèse vocale, séparation de sources, amélioration/changement de voix/duo via ffmpeg, karaoké, génération de chant/musique et recommandations. Certains traitements dépendent de fournisseurs IA configurés et d'outils système (`ffmpeg`, Demucs, modèles locaux). La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
+Version de développement : **0.1.21**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519, le réseau P2R local, les favoris, l'historique de lecture et la sauvegarde chiffrée (locale, réseau local et cloud) sont opérationnels. Le menu est organisé en trois sections : **Lecteur**, **Studio IA** et **Services**. Le Studio IA fournit des interfaces fonctionnelles connectées aux commandes Tauri/IA locales ou configurées : transcription/synthèse vocale, séparation de sources, amélioration/changement de voix/duo via ffmpeg, karaoké, génération de chant/musique et recommandations. Certains traitements dépendent de fournisseurs IA configurés et d'outils système (`ffmpeg`, Demucs, modèles locaux). La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
 
 La cible Android est initialisée (`src-tauri/gen/android`) et l'application peut y être lancée. La lecture audio/vidéo Android reste toutefois expérimentale : elle nécessite encore l'intégration du SDK libVLC Android (bibliothèques natives, plugins et surface `AWindow`). La sortie vidéo native Android est donc signalée comme non prise en charge pour l'instant.
 
