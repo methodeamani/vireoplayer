@@ -1,28 +1,28 @@
-# Traductions
+# Translations
 
-Les fichiers `fr.json` et `en.json` sont la source des traductions de l'interface. Le français est la langue par défaut et sert de référence pour les clés.
+The `en.json` and `fr.json` files are the source for interface translations. **English is the default language** and serves as the reference for keys.
 
-## État
+## Status
 
-| Locale | Fichier | Clés | Statut |
+| Locale | File | Keys | Status |
 | --- | --- | --- | --- |
-| Français | `fr.json` | référence | complet |
-| Anglais | `en.json` | aligné sur `fr.json` | complet |
-| Allemand | `de.json` | partiel | à compléter |
-| Espagnol | `es.json` | partiel | à compléter |
+| English | `en.json` | reference | complete |
+| French | `fr.json` | aligned with `en.json` | complete |
+| German | `de.json` | partial | to complete |
+| Spanish | `es.json` | partial | to complete |
 
-`node scripts/check-docs.mjs` vérifie le JSON, la parité des clés et les liens de documentation. Une clé manquante en anglais bloque la CI ; les écarts allemand/espagnol sont signalés mais non bloquants.
+`node scripts/check-docs.mjs` verifies JSON validity, key parity and documentation links. A missing key in French blocks CI; German/Spanish gaps are reported but non-blocking.
 
-## Ajouter ou modifier une clé
+## Add or modify a key
 
-1. Ajouter la clé dans `fr.json` et `en.json` avec la même arborescence.
-2. Reporter la clé dans `de.json` et `es.json` (traduire la valeur, ne pas modifier la clé).
-3. Vérifier avec `node scripts/check-docs.mjs`.
+1. Add the key in `en.json` and `fr.json` with the same tree structure.
+2. Propagate the key to `de.json` and `es.json` (translate the value, do not change the key).
+3. Verify with `node scripts/check-docs.mjs`.
 
-## Ajouter une langue
+## Add a language
 
-1. Copier `fr.json` vers `<code>.json`.
-2. Traduire les valeurs sans modifier les clés.
-3. Déclarer la locale dans `frontend/src/i18n/index.ts`.
-4. Vérifier que l'interface reste lisible avec des libellés plus longs.
-5. Lancer `node scripts/check-docs.mjs`.
+1. Copy `en.json` to `<code>.json`.
+2. Translate values without changing keys.
+3. Declare the locale in `frontend/src/i18n/index.ts`.
+4. Verify the interface remains readable with longer labels.
+5. Run `node scripts/check-docs.mjs`.

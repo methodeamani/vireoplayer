@@ -1,82 +1,82 @@
-# Contribuer à la documentation
+# Contributing to Documentation
 
-La documentation de VireoPlayer est écrite en **français** (les contributions en anglais sont acceptées). Ce guide décrit où trouver les documents, comment les rédiger et comment vérifier ton travail.
+VireoPlayer documentation is written in **English** (French contributions are accepted). This guide describes where to find documents, how to write them and how to verify your work.
 
-Pour les règles générales de contribution (licence, workflow Git, code de conduite), voir [CONTRIBUTING.md](../CONTRIBUTING.md).
+For general contribution rules (license, Git workflow, code of conduct), see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Où se trouve la documentation
+## Where to find documentation
 
-| Fichier / dossier | Rôle |
+| File / folder | Role |
 |---|---|
-| `README.md` | Présentation, fonctionnalités, prérequis, démarrage. |
-| `docs/architecture.md` | Vue d'ensemble technique, règles de dépendance, sécurité. |
-| `docs/development.md` | Mise en place de l'environnement de développement. |
-| `docs/roadmap.md` | Plan de développement et cases à cocher. |
-| `docs/backup.md` | Sauvegarde et restauration (les trois phases). |
-| `docs/licensing.md` | Licence et conformité des composants tiers. |
-| `docs/privacy.md` | Politique de confidentialité. |
-| `docs/decisions/` | Décisions d'architecture (ADR). |
-| `CHANGELOG.md` | Journal des évolutions (format Keep a Changelog). |
-| `translations/` | Chaînes d'interface (fr, en, de, es). |
-| `ARCHITECTURE.md` | Document d'architecture étendu (source du PDF). |
+| `README.md` | Overview, features, prerequisites, getting started. |
+| `docs/architecture.md` | Technical overview, dependency rules, security. |
+| `docs/development.md` | Development environment setup. |
+| `docs/roadmap.md` | Development plan and checkboxes. |
+| `docs/backup.md` | Backup and restore (three phases). |
+| `docs/licensing.md` | License and third-party component compliance. |
+| `docs/privacy.md` | Privacy policy. |
+| `docs/decisions/` | Architecture Decision Records (ADR). |
+| `CHANGELOG.md` | Change log (Keep a Changelog format). |
+| `translations/` | UI strings (en, fr, de, es). |
+| `ARCHITECTURE.md` | Extended architecture document (PDF source). |
 
-## Style rédactionnel
+## Writing style
 
-- **Langue** : français, ton neutre et direct, phrases courtes.
-- **Typographie** : espace insécable avant `: ; ! ?` et à l'intérieur des guillemets « … » ; accents sur les majuscules lorsque possible.
-- **Titres** : un seul titre de niveau 1 (`#`) par document ; hiérarchie `##`, `###` sans sauter de niveau.
-- **Listes et tableaux** : préférer les listes pour les étapes, les tableaux pour les comparaisons.
-- **Code** : blocs clôturés avec le langage (` ```bash `, ` ```rust `, ` ```json `), chemins en `code inline`.
-- **Liens** : liens relatifs entre documents (`[backup.md](backup.md)`), liens absolus pour les ressources externes.
-- **Schémas** : privilégier les schémas ASCII dans les blocs de code (comme `docs/architecture.md`) ; mermaid est accepté si nécessaire.
-- **Pas de secrets** : jamais de clé, jeton, mot de passe ou donnée personnelle dans un document.
-- **Exactitude** : vérifie les noms de commandes, de fichiers et de champs dans le code avant de les documenter.
+- **Language**: English, neutral and direct tone, short sentences.
+- **Typography**: no special French rules; standard English punctuation.
+- **Headings**: one level-1 heading (`#`) per document; hierarchy `##`, `###` without skipping levels.
+- **Lists and tables**: prefer lists for steps, tables for comparisons.
+- **Code**: fenced blocks with language (` ```bash `, ` ```rust `, ` ```json `), paths in `inline code`.
+- **Links**: relative links between documents (`[backup.md](backup.md)`), absolute links for external resources.
+- **Diagrams**: prefer ASCII diagrams in code blocks (like `docs/architecture.md`); mermaid accepted if needed.
+- **No secrets**: never include keys, tokens, passwords or personal data in a document.
+- **Accuracy**: verify command names, file names and fields in the code before documenting them.
 
-## Ajouter ou modifier une page
+## Adding or modifying a page
 
-1. Crée le fichier dans `docs/` avec un nom `kebab-case.md`.
-2. Ajoute un lien vers cette page dans la section « Documentation » du [README](../README.md#documentation) et, si pertinent, dans le tableau ci-dessus.
-3. Vérifie que les liens relatifs pointent vers des fichiers existants.
-4. Si la page décrit une fonctionnalité, mets à jour le [CHANGELOG](../CHANGELOG.md) et, le cas échéant, la [roadmap](roadmap.md).
+1. Create the file in `docs/` with a `kebab-case.md` name.
+2. Add a link to this page in the "Documentation" section of [README](../README.md#documentation) and, if relevant, in the table above.
+3. Verify that relative links point to existing files.
+4. If the page describes a feature, update the [CHANGELOG](../CHANGELOG.md) and, where appropriate, the [roadmap](roadmap.md).
 
-## Décisions d'architecture (ADR)
+## Architecture Decision Records (ADR)
 
-Les ADR vivent dans `docs/decisions/` et suivent une numérotation continue (`0001-…`, `0002-…`).
+ADRs live in `docs/decisions/` and follow continuous numbering (`0001-…`, `0002-…`).
 
-Un ADR contient :
+An ADR contains:
 
-- un titre `ADR NNNN — Sujet` ;
-- un statut (`proposé`, `accepté`, `remplacé`) et une date ;
-- les sections **Contexte**, **Décision**, **Conséquences**.
+- a title `ADR NNNN — Subject`;
+- a status (`proposed`, `accepted`, `superseded`) and a date;
+- the sections **Context**, **Decision**, **Consequences**.
 
-Pour une nouvelle décision, prends le numéro suivant disponible. Ne réécris pas un ADR accepté : crée-en un nouveau qui le remplace et mets à jour son statut.
+For a new decision, take the next available number. Do not rewrite an accepted ADR: create a new one that supersedes it and update its status.
 
-## Traductions
+## Translations
 
-Les clavefs de traduction respectent une arborescence commune (`ai.*`, `cloud.*`, `backup.*`, `settings.*`…). Pour toute chaîne visible :
+Translation keys follow a common tree (`ai.*`, `cloud.*`, `backup.*`, `settings.*`…). For any visible string:
 
-1. ajoute la clé dans `translations/fr.json`, `en.json`, `de.json` et `es.json` ;
-2. conserve les paramètres d'interpolation (`{count}`, `{name}`…) ;
-3. valide le JSON (voir ci-dessous).
+1. add the key to `translations/en.json`, `fr.json`, `de.json` and `es.json`;
+2. keep interpolation parameters (`{count}`, `{name}`…);
+3. validate JSON (see below).
 
-Le README des traductions est dans [translations/README.md](../translations/README.md).
+The translations README is in [translations/README.md](../translations/README.md).
 
-## Vérifier localement
+## Local verification
 
-Un script vérifie que les fichiers de traduction sont du JSON valide et que les liens relatifs de la documentation pointent vers des fichiers existants :
+A script checks that translation files are valid JSON and that documentation relative links point to existing files:
 
 ```bash
 node scripts/check-docs.mjs
 ```
 
-Une pull request de documentation doit être **verte** sur cette vérification.
+A documentation pull request must be **green** on this check.
 
-## Relire une contribution
+## Reviewing a contribution
 
-Lors d'une relecture, vérifie :
+During a review, check:
 
-- l'exactitude technique (commandes, chemins, comportements) ;
-- la cohérence avec les documents voisins et les ADR ;
-- l'orthographe, la typographie et la clarté ;
-- les liens et les exemples de code ;
-- l'absence de secrets ou de données personnelles.
+- technical accuracy (commands, paths, behaviors);
+- consistency with neighboring documents and ADRs;
+- spelling, clarity and style;
+- links and code examples;
+- absence of secrets or personal data.

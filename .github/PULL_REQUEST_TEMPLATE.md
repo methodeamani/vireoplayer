@@ -1,34 +1,34 @@
-Merci pour ta contribution ! Remplis ce modèle pour nous aider à relire rapidement.
+Thanks for your contribution! Fill out this template to help us review quickly.
 
 ## Description
 
-<!-- Décris le quoi et le pourquoi. -->
+<!-- Describe the what and the why. -->
 
-## Type de changement
+## Type of change
 
-- [ ] Correction de bug (`fix`)
-- [ ] Nouvelle fonctionnalité (`feat`)
+- [ ] Bug fix (`fix`)
+- [ ] New feature (`feat`)
 - [ ] Documentation (`docs`)
-- [ ] Traduction
-- [ ] Refactorisation / maintenance (`chore`)
+- [ ] Translation
+- [ ] Refactoring / maintenance (`chore`)
 - [ ] Tests
 
-## Issue liée
+## Related issue
 
-<!-- Ex. : Closes #123 -->
+<!-- Ex: Closes #123 -->
 
-## Comment tester
+## How to test
 
-<!-- Étapes pour vérifier le changement. -->
+<!-- Steps to verify the change. -->
 
-## Vérifications
+## Checks
 
-- [ ] `cargo fmt -- --check` et `cargo test --lib` (backend)
-- [ ] `npm run typecheck` et `npm run test` (frontend)
-- [ ] `node scripts/check-docs.mjs` (documentation / traductions)
-- [ ] Les chaînes visibles sont traduites dans `translations/{fr,en,de,es}.json`
-- [ ] Aucun secret, aucune donnée personnelle, aucune clé dans le diff
+- [ ] `cargo fmt -- --check` and `cargo test --lib` (backend)
+- [ ] `npm run typecheck` and `npm run test` (frontend)
+- [ ] `node scripts/check-docs.mjs` (documentation / translations)
+- [ ] Visible strings translated in `translations/{en,fr,de,es}.json`
+- [ ] No secrets, no personal data, no keys in the diff
 
-## Captures (interface)
+## Screenshots (UI)
 
-<!-- Avant / après si pertinent. -->
+<!-- Before / after if relevant. -->

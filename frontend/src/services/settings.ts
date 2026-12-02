@@ -3,7 +3,7 @@ import { command, demo, isDesktop } from './tauri'
 
 export const defaultSettings: AppSettings = {
   theme: 'dark',
-  language: 'fr',
+  language: 'en',
   defaultVolume: 80,
   resumePlayback: true,
   rememberPosition: true,

@@ -1,46 +1,46 @@
-# Politique de sécurité
+# Security Policy
 
-## Versions prises en charge
+## Supported versions
 
-VireoPlayer est en développement actif (branche `main`). Seule la dernière version de `main` reçoit des correctifs de sécurité. Aucune version stable n'est encore publiée.
+VireoPlayer is under active development (`main` branch). Only the latest version of `main` receives security fixes. No stable version has been published yet.
 
-## Signaler une vulnérabilité
+## Reporting a vulnerability
 
-**Merci de ne pas ouvrir d'issue publique pour une faille de sécurité.**
+**Please do not open a public issue for a security vulnerability.**
 
-Utilise le signalement privé de GitHub :
+Use GitHub's private reporting:
 
-1. va dans l'onglet **Security** du dépôt ;
-2. choisis **Report a vulnerability** (signalement privé) ;
-3. décris la vulnérabilité, son impact et les étapes de reproduction.
+1. go to the repository's **Security** tab;
+2. choose **Report a vulnerability** (private report);
+3. describe the vulnerability, its impact and the reproduction steps.
 
-Si le signalement privé n'est pas disponible, contacte le mainteneur en privé via son profil GitHub ([@methodeprog](https://github.com/methodeprog)) en évitant tout détail exploitable dans un canal public.
+If private reporting is unavailable, contact the maintainer privately through their GitHub profile ([@methodeamani](https://github.com/methodeamani)), avoiding any exploitable details in a public channel.
 
-Merci d'inclure, si possible :
+Please include, where possible:
 
-- la version ou le commit concerné et la plateforme ;
-- une description du problème et de son impact ;
-- les étapes de reproduction ou une preuve de concept minimale ;
-- une suggestion de correction, si tu en as une.
+- the affected version or commit and the platform;
+- a description of the problem and its impact;
+- reproduction steps or a minimal proof of concept;
+- a suggested fix, if you have one.
 
-## Périmètre
+## Scope
 
-Sont particulièrement sensibles :
+The following areas are particularly sensitive:
 
-- le chiffrement des sauvegardes (`src-tauri/src/backup.rs`) : dérivation de clé PBKDF2, ChaCha20-Poly1305, format `.vireoplayer-backup` ;
-- la signature et la vérification des messages du réseau P2R (`src-tauri/src/peerstream/`) ;
-- le stockage et le chiffrement des identifiants cloud (`src-tauri/src/cloud.rs`, `src-tauri/src/security/`) ;
-- la gestion de la clé d'identité locale (`identity.key`) et des clés Ed25519 ;
-- les commandes Tauri exposées et leurs validations d'entrée.
+- backup encryption (`src-tauri/src/backup.rs`): PBKDF2 key derivation, ChaCha20-Poly1305, `.vireoplayer-backup` format;
+- P2R network message signing and verification (`src-tauri/src/peerstream/`);
+- cloud credential storage and encryption (`src-tauri/src/cloud.rs`, `src-tauri/src/security/`);
+- management of the local identity key (`identity.key`) and Ed25519 keys;
+- exposed Tauri commands and their input validation.
 
-## Engagement de réponse
+## Response commitment
 
-- Accusé de réception sous quelques jours ouvrés.
-- Évaluation et échanges sur la correction.
-- Divulgation coordonnée : nous te tiendrons informé avant toute publication, et créditerons ta contribution si tu le souhaites.
+- Acknowledgment within a few business days.
+- Assessment and discussion of the fix.
+- Coordinated disclosure: we will keep you informed before any publication and will credit your contribution if you wish.
 
-## Bonnes pratiques pour les contributeurs
+## Contributor best practices
 
-- Ne jamais committer de secret, de clé ou de fichier `.env`.
-- Ne pas affaiblir les paramètres cryptographiques (itération PBKDF2, tailles de clé/nonce) sans discussion préalable.
-- Signaler toute dépendance vulnérable repérée (`cargo audit`, `npm audit`).
+- Never commit secrets, keys or `.env` files.
+- Do not weaken cryptographic parameters (PBKDF2 iterations, key/nonce sizes) without prior discussion.
+- Report any vulnerable dependency you find (`cargo audit`, `npm audit`).

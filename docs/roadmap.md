@@ -1,129 +1,129 @@
 # Roadmap
 
-## Phase 0 — Cadrage et validation technique
-- [x] Nom provisoire et structure du dépôt.
-- [x] Socle Vue 3 / Quasar / Tauri 2.
-- [x] Bridge libVLC à chargement dynamique.
-- [x] Surface native Windows/X11 exposée.
-- [ ] Prototype vidéo validé sur Linux et Windows.
-- [ ] Comparaison libVLC / libmpv documentée.
-- [ ] Registre des dépendances et licences.
-- [ ] Maquettes validées.
+## Phase 0 — Scoping and technical validation
+- [x] Provisional name and repository structure.
+- [x] Vue 3 / Quasar / Tauri 2 foundation.
+- [x] Dynamic libVLC bridge.
+- [x] Native Windows/X11 surface exposed.
+- [ ] Video prototype validated on Linux and Windows.
+- [ ] libVLC / libmpv comparison documented.
+- [ ] Dependency and license registry.
+- [ ] Mockups validated.
 
-## Phase 1 — Socle du lecteur (MVP)
-- [x] Ouverture de fichier et glisser-déposer.
-- [x] Lecture, pause, arrêt, position, volume.
-- [x] Raccourcis clavier de base.
-- [x] Plein écran.
-- [ ] Gestion complète des erreurs de lecture.
-- [ ] Tests unitaires et d'intégration du moteur.
+## Phase 1 — Player foundation (MVP)
+- [x] File opening and drag-and-drop.
+- [x] Play, pause, stop, position, volume.
+- [x] Basic keyboard shortcuts.
+- [x] Fullscreen.
+- [ ] Complete playback error handling.
+- [ ] Engine unit and integration tests.
 
-## Phase 2 — Sous-titres et playlists
-- [x] Schéma et commandes playlists.
-- [x] Import/export M3U.
-- [x] Chargement de sous-titres externes (bridge).
-- [x] Sélection des pistes intégrées.
-- [x] Décalage et style des sous-titres.
-- [ ] Tests utilisateur.
+## Phase 2 — Subtitles and playlists
+- [x] Playlist schema and commands.
+- [x] M3U import/export.
+- [x] External subtitle loading (bridge).
+- [x] Embedded track selection.
+- [x] Subtitle offset and styling.
+- [ ] User tests.
 
-## Phase 3 — Bibliothèque et historique
-- [x] Schéma SQLite.
-- [x] Racines de bibliothèque.
-- [x] Scan non bloquant (thread d’arrière-plan + événements de progression).
-- [x] Recherche, filtres, tri (titre, modification, taille, date d’ajout).
-- [x] Reprise automatique et favoris.
-- [x] Page « Favoris » avec lecture en file et retrait.
-- [x] Historique de lecture, page « Récemment joués » et effacement.
-- [x] Migration de base (versionnement du schéma SQLite).
+## Phase 3 — Library and history
+- [x] SQLite schema.
+- [x] Library roots.
+- [x] Non-blocking scan (background thread + progress events).
+- [x] Search, filters, sort (title, modification, size, added date).
+- [x] Automatic resume and favorites.
+- [x] Favorites page with queue play and removal.
+- [x] Playback history, Recently Played page and clearing.
+- [x] Database migration (SQLite schema versioning).
 
-## Phase 4 — Streaming et IPTV
-- [x] Validation d'URL et sources fournies par l'utilisateur.
-- [x] Lecture HTTP/HTTPS validée.
-- [ ] RTSP et protocoles additionnels après tests.
-- [x] Import M3U réseau.
-- [ ] Gestion des erreurs de connexion.
-- [ ] **Liaison plateformes en ligne (YouTube, Vimeo, Dailymotion)**.
-- [ ] **Recherche et lecture de vidéos en ligne**.
-- [ ] **Support distributeurs vidéo additionnels (Facebook, Twitter, Twitch, TikTok)**.
-- [ ] **Interface de recherche et de découverte multi-plateforme**.
+## Phase 4 — Streaming and IPTV
+- [x] URL validation and user-provided sources.
+- [x] HTTP/HTTPS playback validated.
+- [ ] RTSP and additional protocols after testing.
+- [x] Network M3U import.
+- [ ] Connection error handling.
+- [ ] **Online platform linking (YouTube, Vimeo, Dailymotion)**.
+- [ ] **Online video search and playback**.
+- [ ] **Additional video platform support (Facebook, Twitter, Twitch, TikTok)**.
+- [ ] **Multi-platform search and discovery interface**.
 
-## Phase 4.5 — Diffusion live et radio (VireoPlayerLive / VireoPlayerCast)
-- [x] Entrées de navigation « VireoPlayerLive » et « VireoPlayerCast » dans la section « Services ».
-- [x] **VireoPlayerLive** : capture micro, webcam et partage d’écran.
-- [x] **VireoPlayerLive** : repli de capture webcam native Linux via `ffmpeg` (v4l2 → JPEG → canvas).
-- [x] **VireoPlayerLive** : prévisualisation, session signée et page spectateur.
-- [x] **VireoPlayerLive** : lien/QR de session.
-- [x] **VireoPlayerLive** : transport temps réel WebRTC et signalisation signée.
-- [ ] **VireoPlayerLive** : validation Tauri/Linux entre deux machines.
-- [ ] **VireoPlayerLive** : chat, modération, enregistrement et replay.
-- [x] **VireoPlayerCast** : encodage audio et diffusion de fichiers.
-- [x] **VireoPlayerCast** : diffusion depuis une playlist locale.
-- [ ] **VireoPlayerCast** : capture micro.
-- [x] **VireoPlayerCast** : serveur HTTP local, métadonnées et URL/QR d’écoute.
-- [ ] **VireoPlayerCast** : page auditeur dédiée et découverte.
-- [ ] **VireoPlayerCast** : historique, archivage et rediffusion.
-- [ ] MVP validé sur le réseau local.
-- [ ] Partage Internet via relais, TURN/SFU ou redirection de port.
+## Phase 4.5 — Live streaming and radio (VireoPlayerLive / VireoPlayerCast)
+- [x] Navigation entries "VireoPlayerLive" and "VireoPlayerCast" in the "Services" section.
+- [x] **VireoPlayerLive**: microphone, webcam and screen capture.
+- [x] **VireoPlayerLive**: native Linux webcam capture fallback via `ffmpeg` (v4l2 → JPEG → canvas).
+- [x] **VireoPlayerLive**: preview, signed session and viewer page.
+- [x] **VireoPlayerLive**: session link/QR.
+- [x] **VireoPlayerLive**: real-time WebRTC transport and signed signaling.
+- [ ] **VireoPlayerLive**: Tauri/Linux validation between two machines.
+- [ ] **VireoPlayerLive**: chat, moderation, recording and replay.
+- [x] **VireoPlayerCast**: audio encoding and file streaming.
+- [x] **VireoPlayerCast**: streaming from a local playlist.
+- [ ] **VireoPlayerCast**: microphone capture.
+- [x] **VireoPlayerCast**: local HTTP server, metadata and listen URL/QR.
+- [ ] **VireoPlayerCast**: dedicated listener page and discovery.
+- [ ] **VireoPlayerCast**: history, archiving and replay.
+- [ ] LAN MVP validated.
+- [ ] Internet sharing via relay, TURN/SFU or port forwarding.
 
-## Phase 5 — Qualité et distribution
-- [ ] Matrice de tests complète.
-- [ ] Installateurs Windows signés si possible.
-- [ ] `.deb`, AppImage, étude Flatpak.
-- [x] Projet Android Tauri initialisé.
-- [ ] Intégration du SDK libVLC Android (bibliothèques, plugins et surface vidéo).
-- [ ] APK Android signé et diffusion sur les stores.
-- [ ] SBOM par version.
-- [ ] Procédure de mise à jour et retour arrière.
+## Phase 5 — Quality and distribution
+- [ ] Complete test matrix.
+- [ ] Signed Windows installers if possible.
+- [ ] `.deb`, AppImage, Flatpak study.
+- [x] Tauri Android project initialized.
+- [ ] Android libVLC SDK integration (libraries, plugins and video surface).
+- [ ] Signed APK and store distribution.
+- [ ] SBOM per version.
+- [ ] Update and rollback procedure.
 
-## Phase 6 — Lancement 1.0
-- [ ] Site officiel et documentation publique.
-- [ ] Page de dons.
-- [ ] Canal de signalement.
-- [ ] Version 1.0 stable.
+## Phase 6 — 1.0 launch
+- [ ] Official website and public documentation.
+- [ ] Donation page.
+- [ ] Reporting channel.
+- [ ] Stable version 1.0.
 
-## Phase 7 — Communauté et partage
-- [x] Profils utilisateurs et paramètres de confidentialité.
-- [ ] Intégration des ressources cloud (Google Drive, Dropbox, OneDrive).
-- [x] **Réseau P2R local (amis virtuels)** : Architecture pair-à-pair pour le partage de pages sans serveur central (LAN).
-- [x] **Identités cryptographiques** : Clés publiques locales, échange via QR code, gestion d'amis virtuels.
-- [ ] **Système "3 amis"** : Chaque utilisateur connaît 3 amis recommandés qui transmettent automatiquement les partages
-- [ ] **Partage de bibliothèque sélectif** : Chaque utilisateur décide exactement ce qu'il partage (albums, playlists, fichiers spécifiques)
-- [x] **Fonctions de base de réseau social (suivre, partager, commenter)** : Interactions entre utilisateurs connectés (LAN).
-- [x] **Mise en œuvre IA pour recommandations et sous-titres automatiques.**
+## Phase 7 — Community and sharing
+- [x] User profiles and privacy settings.
+- [ ] Cloud resource integration (Google Drive, Dropbox, OneDrive).
+- [x] **Local P2R network (virtual friends)**: Peer-to-peer architecture for page sharing without central server (LAN).
+- [x] **Cryptographic identities**: Local public keys, QR code exchange, virtual friend management.
+- [ ] **"3 friends" system**: Each user knows 3 recommended friends who automatically forward shares.
+- [ ] **Selective library sharing**: Each user decides exactly what to share (albums, playlists, specific files).
+- [x] **Basic social network functions (follow, share, comment)**: Interactions between connected users (LAN).
+- [x] **AI implementation for recommendations and automatic subtitles.**
 
-## Phase 8 — Distribution et souveraineté
-- [x] Modèle d'installation universelle (Snap, Flatpak, Homebrew).
-- [x] Options de soutien/dons intégrées.
-- [ ] **Héritage du réseau P2R** : Le réseau pair-à-pair créé en Phase 7 prolifie la distribution décentralisée, permettant aux utilisateurs de partager leur bibliothèque directement sans intermédiaire
-- [x] Conformité RGPD et politiques de confidentialité.
-- [x] Packaging multi-plateforme (Windows, macOS, Linux).
+## Phase 8 — Distribution and sovereignty
+- [x] Universal installation model (Snap, Flatpak, Homebrew).
+- [x] Integrated donation/support options.
+- [ ] **P2R network legacy**: The peer-to-peer network created in Phase 7 enables decentralized distribution, allowing users to share their library directly without intermediaries.
+- [x] GDPR compliance and privacy policies.
+- [x] Multi-platform packaging (Windows, macOS, Linux).
 
-## Phase 9 — Studio IA (voix, musique et chant)
-- [x] Menu « Studio IA » avec sections Lecteur, Studio IA et Services.
-- [x] Pages et onglets des dix modules : AI Voice, AI Music, Amélioration audio IA, Recommandations IA, Coach de chant IA, Changeur de voix IA, Générateur de chant IA, Karaoké IA, Séparateur vocal IA et Duo IA.
-- [x] **Coach de chant IA** : trois espaces (Apprendre à chanter, S'entraîner sur une chanson, Analyser ma voix) et dix exercices.
-- [x] Détection de hauteur en temps réel et retour vocal via microphone (Web Audio API).
-- [x] Métronome et exercices rythmiques interactifs.
-- [ ] Suivi des progrès et historique des sessions d'entraînement.
-- [x] Synthèse vocale et transformation de voix.
-- [x] Génération musicale et génération de voix chantées.
-- [x] Séparation voix/instrumental et karaoké avec paroles synchronisées.
-- [x] Recommandations IA et sous-titres automatiques.
-- [x] Duo IA avec une voix de synthèse.
-- [x] Configuration centralisée des fournisseurs IA (Paramètres > Fournisseurs IA).
-- [x] Table `ai_providers` (schéma v9) + CRUD, secrets chiffrés au repos.
-- [x] Test de configuration des fournisseurs (validation locale).
-- [x] Branchement de vrais moteurs (Ollama, OpenAI, Whisper local, etc.).
+## Phase 9 — AI Studio (voice, music and singing)
+- [x] "AI Studio" menu with Player, AI Studio and Services sections.
+- [x] Pages and tabs for the ten modules: AI Voice, AI Music, AI Audio Enhancement, AI Recommendations, AI Singing Coach, AI Voice Changer, AI Singing Generator, AI Karaoke, AI Vocal Separator and AI Duet.
+- [x] **AI Singing Coach**: three spaces (Learn to sing, Practice a song, Analyze my voice) and ten exercises.
+- [x] Real-time pitch detection and vocal feedback via microphone (Web Audio API).
+- [x] Metronome and interactive rhythmic exercises.
+- [ ] Progress tracking and training session history.
+- [x] Speech synthesis and voice transformation.
+- [x] Music generation and singing voice generation.
+- [x] Voice/instrumental separation and karaoke with synchronized lyrics.
+- [x] AI recommendations and automatic subtitles.
+- [x] AI Duet with a synthetic voice.
+- [x] Centralized AI provider configuration (Settings > AI Providers).
+- [x] `ai_providers` table (schema v9) + CRUD, secrets encrypted at rest.
+- [x] Provider configuration test (local validation).
+- [x] Real engine wiring (Ollama, OpenAI, local Whisper, etc.).
 
-## Phase 10 — Sauvegarde et restauration
-- [x] Export/import local chiffré (`.vireoplayer-backup`, ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256).
-- [x] Identité Ed25519 et clé privée incluses dans la sauvegarde.
-- [x] Transfert du backup chiffré sur le réseau local (P2R signé, blocs de 32 Kio, max 256 Mio).
-- [x] Connecteur cloud WebDAV.
-- [x] Connecteur cloud S3 (signature AWS SigV4, adressage path-style, sauvegardes versionnées et alias `latest`).
-- [x] Connecteur dossier local.
-- [x] Identifiants cloud chiffrés au repos (schéma SQLite v8).
-- [x] Documentation du format et des trois phases ([backup.md](backup.md), ADR 0002).
-- [x] Transfert LAN entre deux appareils déjà restaurés sur le même compte (séparation de `peer_id` et `user_id`).
-- [x] Sauvegardes versionnées / multiples par destination.
-- [ ] Validation réseau du transfert LAN entre deux machines.
+## Phase 10 — Backup and restore
+- [x] Encrypted local export/import (`.vireoplayer-backup`, ChaCha20-Poly1305 + PBKDF2-HMAC-SHA256).
+- [x] Ed25519 identity and private key included in backup.
+- [x] Encrypted backup transfer on local network (signed P2R, 32 KiB blocks, max 256 MiB).
+- [x] WebDAV cloud connector.
+- [x] S3 cloud connector (AWS SigV4 signature, path-style addressing, versioned backups and `latest` alias).
+- [x] Local folder connector.
+- [x] Cloud credentials encrypted at rest (SQLite schema v8).
+- [x] Format and three-phase documentation ([backup.md](backup.md), ADR 0002).
+- [x] LAN transfer between two devices already restored on the same account (`peer_id` / `user_id` separation).
+- [x] Versioned / multiple backups per destination.
+- [ ] LAN network transfer validation between two machines.

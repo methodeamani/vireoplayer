@@ -1,6 +1,6 @@
-# VireoPlayer — Architecture & Flux d'informations
+# VireoPlayer — Architecture & Information Flows
 
-## 1. Stack Technique
+## 1. Technical Stack
 
 ```mermaid
 graph TB
@@ -12,9 +12,9 @@ graph TB
         A5[Vue I18n]
     end
 
-    subgraph "Backend Rust (Tauri 2)"
+    subgraph "Rust Backend (Tauri 2)"
         B1[Tauri 2 Core]
-        B2[Commands IPC]
+        B2[IPC Commands]
         B3[EngineManager (libVLC Bridge)]
         B4[Database (SQLite + rusqlite)]
         B5[IdentityManager (Ed25519 + QR)]
@@ -53,57 +53,57 @@ graph TB
 
 ---
 
-## 2. Instances Installées & Topologie
+## 2. Installed Instances & Topology
 
 ```mermaid
 graph TB
-    subgraph "Machine Utilisateur A"
-        IA1[Instance VireoPlayer A]
-        IA1_DB[(SQLite Local A)]
+    subgraph "User Machine A"
+        IA1[VireoPlayer Instance A]
+        IA1_DB[(Local SQLite A)]
         IA1_ID[Identity A\nEd25519 Keys]
-        IA1_Pages[Pages Locales A]
+        IA1_Pages[Local Pages A]
     end
 
-    subgraph "Machine Utilisateur B (Ami)"
-        IB1[Instance VireoPlayer B]
-        IB1_DB[(SQLite Local B)]
+    subgraph "User Machine B (Friend)"
+        IB1[VireoPlayer Instance B]
+        IB1_DB[(Local SQLite B)]
         IB1_ID[Identity B]
-        IB1_Pages[Pages Locales B]
+        IB1_Pages[Local Pages B]
     end
 
-    subgraph "Machine Utilisateur C (Ami)"
-        IC1[Instance VireoPlayer C]
-        IC1_DB[(SQLite Local C)]
+    subgraph "User Machine C (Friend)"
+        IC1[VireoPlayer Instance C]
+        IC1_DB[(Local SQLite C)]
         IC1_ID[Identity C]
-        IC1_Pages[Pages Locales C]
+        IC1_Pages[Local Pages C]
     end
 
-    subgraph "Réseau P2R (Pair-à-Pair Recommandé)"
+    subgraph "P2R Network (Recommended Peer-to-Peer)"
         direction LR
-        IA1_ID -.->|Échange QR / Clé publique| IB1_ID
-        IA1_ID -.->|Échange QR / Clé publique| IC1_ID
-        IB1_ID -.->|Échange QR / Clé publique| IC1_ID
+        IA1_ID -.->|QR / Public key exchange| IB1_ID
+        IA1_ID -.->|QR / Public key exchange| IC1_ID
+        IB1_ID -.->|QR / Public key exchange| IC1_ID
     end
 
     IA1_DB <--> IA1
     IB1_DB <--> IB1
     IC1_DB <--> IC1
 
-    IA1 -.->|Sync P2R (future)| IB1
-    IA1 -.->|Sync P2R (future)| IC1
+    IA1 -.->|P2R sync (future)| IB1
+    IA1 -.->|P2R sync (future)| IC1
 ```
 
-**Chaque instance installée contient :**
-- **SQLite local** : settings, library, playlists, history, favorites, user_pages, stream_sources, user_identity
-- **Identity Ed25519** : clé privée (chiffrée local), clé publique, QR code, statut (Generated/Verified/Connected), amis recommandés (max 3)
-- **Pages locales** : HTML stocké en base, visibilité (public/friends/private), compteur visites
-- **Moteur libVLC** : lecture native, pas de transcodage, surface native (X11/HWND/ANativeWindow)
+**Each installed instance contains:**
+- **Local SQLite**: settings, library, playlists, history, favorites, user_pages, stream_sources, user_identity
+- **Ed25519 Identity**: private key (encrypted locally), public key, QR code, status (Generated/Verified/Connected), recommended friends (max 3)
+- **Local pages**: HTML stored in the database, visibility (public/friends/private), visit counter
+- **libVLC engine**: native playback, no transcoding, native surface (X11/HWND/ANativeWindow)
 
 ---
 
-## 3. Flux d'Informations (Data Flow)
+## 3. Information Flows (Data Flow)
 
-### 3.1 Démarrage & Initialisation
+### 3.1 Startup & Initialization
 
 ```mermaid
 sequenceDiagram
@@ -114,27 +114,27 @@ sequenceDiagram
     participant Identity
     participant Engine
 
-    User->>Frontend: Lance VireoPlayer
+    User->>Frontend: Launch VireoPlayer
     Frontend->>Tauri: tauri::Builder::run()
     Tauri->>DB: Database::open(vireoplayer.sqlite3)
     Tauri->>DB: migrate() v3 (user_pages)
     Tauri->>DB: settings_get_all()
     DB-->>Tauri: AppSettings (user_id, profile_name...)
     Tauri->>Identity: IdentityManager::new()
-    alt Identité existante
+    alt Existing identity
         Identity->>DB: SELECT user_identity
         DB-->>Identity: UserIdentity
-    else Première fois
+    else First run
         Identity->>Identity: generate_identity() (Ed25519 + QR)
         Identity->>DB: INSERT user_identity
     end
     Tauri->>Engine: EngineManager::new(settings, log_path)
     Engine->>Engine: Vlc::load() + create_instance()
-    Tauri-->>Frontend: App gérée (AppState)
-    Frontend->>User: UI prête
+    Tauri-->>Frontend: App managed (AppState)
+    Frontend->>User: UI ready
 ```
 
-### 3.2 Lecture Média (Flux Principal)
+### 3.2 Media Playback (Main Flow)
 
 ```mermaid
 sequenceDiagram
@@ -145,12 +145,12 @@ sequenceDiagram
     participant libVLC
     participant Surface
 
-    User->>Frontend: Ouvre fichier / flux
+    User->>Frontend: Open file / stream
     Frontend->>IPC: open_media(path) / open_stream(url)
     IPC->>Engine: open(value)
-    alt Fichier local
+    alt Local file
         Engine->>Engine: fs::exists + is_file
-    else Flux / content://
+    else Stream / content://
         Engine->>Engine: is_remote() = true
     end
     Engine->>libVLC: libvlc_media_new_path/location
@@ -171,7 +171,7 @@ sequenceDiagram
     Engine->>libVLC: libvlc_media_player_play
 ```
 
-### 3.3 Création & Partage de Page (P2R)
+### 3.3 Page Creation & Sharing (P2R)
 
 ```mermaid
 sequenceDiagram
@@ -186,27 +186,27 @@ sequenceDiagram
     participant IPC_B
     participant DB_B
 
-    UserA->>FrontendA: Crée page (titre, HTML, visibilité)
+    UserA->>FrontendA: Create page (title, HTML, visibility)
     FrontendA->>IPC_A: create_user_page({title, html, visibility})
     IPC_A->>DB_A: pages_create(UserPage)
     DB_A-->>IPC_A: PageOperationResult::Success(page)
-    IPC_A-->>FrontendA: Page créée (id, title, ...)
-    UserA->>FrontendA: Partage lien / QR
+    IPC_A-->>FrontendA: Page created (id, title, ...)
+    UserA->>FrontendA: Share link / QR
     FrontendA->>Identity_A: get_user_identity()
     Identity_A-->>FrontendA: UserIdentity (id, qr_code_base64)
-    UserA->>UserB: Envoie lien + QR (canal hors-ligne)
+    UserA->>UserB: Send link + QR (out-of-band channel)
 
-    UserB->>FrontendB: Ouvre lien / scanne QR
-    FrontendB->>IPC_B: get_user_page(page_id) ou list_shared_pages('public')
+    UserB->>FrontendB: Open link / scan QR
+    FrontendB->>IPC_B: get_user_page(page_id) or list_shared_pages('public')
     IPC_B->>DB_B: pages_get / pages_list
     DB_B-->>IPC_B: UserPage
     IPC_B-->>FrontendB: Page (html_content, title, visit_count)
     FrontendB->>IPC_B: record_page_visit(page_id)
     IPC_B->>DB_B: UPDATE visit_count++
-    UserB->>UserB: Lit page, commente, s'abonne
+    UserB->>UserB: Read page, comment, follow
 ```
 
-### 3.4 Synchronisation P2R (Vision Future Phase 7)
+### 3.4 P2R Synchronization (Future Phase 7 Vision)
 
 ```mermaid
 sequenceDiagram
@@ -214,71 +214,71 @@ sequenceDiagram
     participant InstanceB
     participant InstanceC
 
-    Note over InstanceA,InstanceC: Réseau P2R (max 3 amis par utilisateur)
+    Note over InstanceA,InstanceC: P2R network (max 3 friends per user)
 
-    InstanceA->>InstanceB: Échange clés (QR / KeyExchange)
-    InstanceB->>InstanceA: Signature mutuelle → Verified
+    InstanceA->>InstanceB: Key exchange (QR / KeyExchange)
+    InstanceB->>InstanceA: Mutual signature → Verified
 
-    InstanceA->>InstanceC: KeyExchange (si ami recommandé)
+    InstanceA->>InstanceC: KeyExchange (if recommended friend)
     InstanceC->>InstanceA: Signature
 
-    loop Sync périodique (P2R)
+    loop Periodic sync (P2R)
         InstanceA->>InstanceB: Push pages (public/friends) + visit_count
-        InstanceB->>InstanceA: Ack + ses pages
+        InstanceB->>InstanceA: Ack + own pages
         InstanceA->>InstanceC: Push pages
-        InstanceC->>InstanceA: Ack + ses pages
+        InstanceC->>InstanceA: Ack + own pages
     end
 
     InstanceA->>InstanceA: Merge local + remote (CRDT / last-write-wins)
-    InstanceA->>InstanceA: Notify UI (nouvelles pages, commentaires, abonnements)
+    InstanceA->>InstanceA: Notify UI (new pages, comments, follows)
 ```
 
 ---
 
-## 4. Composants Clés & Responsabilités
+## 4. Key Components & Responsibilities
 
-| Composant | Fichier(s) | Responsabilité |
+| Component | File(s) | Responsibility |
 |-----------|------------|----------------|
-| **Frontend Vue** | `frontend/src/` | UI, routing, state (Pinia), i18n, composants |
+| **Vue Frontend** | `frontend/src/` | UI, routing, state (Pinia), i18n, components |
 | **Tauri Commands** | `src-tauri/src/commands/` | IPC bridge (media, library, pages, identity, settings, streaming) |
-| **EngineManager** | `src-tauri/src/media/mod.rs` | Cycle de vie libVLC, playback, surface, tracks, sous-titres |
-| **libvlc-bridge** | `src-tauri/native/libvlc_bridge/` | Chargement dynamique `libvlc.so/.dll/.dylib`, bindings C |
+| **EngineManager** | `src-tauri/src/media/mod.rs` | libVLC lifecycle, playback, surface, tracks, subtitles |
+| **libvlc-bridge** | `src-tauri/native/libvlc_bridge/` | Dynamic loading of `libvlc.so/.dll/.dylib`, C bindings |
 | **Database** | `src-tauri/src/db/mod.rs` | SQLite (WAL), migrations, CRUD settings/library/pages/identity |
-| **IdentityManager** | `src-tauri/src/identity/mod.rs` | Ed25519 keys, QR SVG, statut, amis (max 3), régénération |
+| **IdentityManager** | `src-tauri/src/identity/mod.rs` | Ed25519 keys, QR SVG, status, friends (max 3), regeneration |
 | **PeerStreamManager** | `src-tauri/src/peerstream/mod.rs` | P2P connections, chunks, signaling (future) |
 | **Settings** | `src-tauri/src/settings/mod.rs` | AppSettings (theme, equalizer, profile, identity, privacy) |
-| **Pages Commands** | `src-tauri/src/commands/pages.rs` | CRUD pages, visibilité, visites, listage partagé |
+| **Pages Commands** | `src-tauri/src/commands/pages.rs` | Page CRUD, visibility, visits, shared listing |
 
 ---
 
-## 5. Sécurité & Vie Privée
+## 5. Security & Privacy
 
 ```mermaid
 graph LR
     subgraph "Local Only"
-        L1[SQLite chiffré (optionnel)]
-        L2[Clé privée Ed25519 (stockée chiffrée)]
-        L3[Aucune télémétrie]
-        L4[Aucun compte cloud obligatoire]
+        L1[Encrypted SQLite (optional)]
+        L2[Ed25519 private key (stored encrypted)]
+        L3[No telemetry]
+        L4[No mandatory cloud account]
     end
 
-    subgraph "Échange P2R (Consentement Explicite)"
-        E1[QR Code hors-ligne]
-        E2[Signature mutuelle]
-        E3[Max 3 amis]
-        E4[Visibilité: private/friends/public]
+    subgraph "P2R Exchange (Explicit Consent)"
+        E1[Offline QR code]
+        E2[Mutual signature]
+        E3[Max 3 friends]
+        E4[Visibility: private/friends/public]
     end
 
-    subgraph "Réseau"
-        N1[Flux médias: direct (libVLC)]
-        N2[P2R sync: pair-à-pair chiffré]
-        N3[Aucun serveur central]
+    subgraph "Network"
+        N1[Media streams: direct (libVLC)]
+        N2[P2R sync: encrypted peer-to-peer]
+        N3[No central server]
     end
 ```
 
 ---
 
-## 6. Build & Déploiement
+## 6. Build & Deployment
 
 ```mermaid
 graph LR
@@ -286,12 +286,12 @@ graph LR
         D1[npm run dev] --> D2[cargo tauri dev]
     end
 
-    subgraph "Build Desktop"
+    subgraph "Desktop Build"
         B1[npm run build] --> B2[cargo tauri build]
         B2 --> B3[.deb / .msi / .dmg / .AppImage]
     end
 
-    subgraph "Build Android"
+    subgraph "Android Build"
         A1[npm run build] --> A2[cargo tauri android build]
         A2 --> A3[.apk / .aab]
     end
@@ -303,7 +303,7 @@ graph LR
 
 ---
 
-## 7. Fichiers Clés (Référence Rapide)
+## 7. Key Files (Quick Reference)
 
 ```
 VireoPlayer/
@@ -314,23 +314,23 @@ VireoPlayer/
 │   │   ├── services/        # tauri.ts, media.ts, files.ts, userProfile.ts, identity.ts
 │   │   ├── stores/          # player, settings, library, playlists
 │   │   ├── router/index.ts  # Routes: /, /player, /library, /playlists, /streaming, /settings, /profile, /page/:id
-│   │   └── types/index.ts   # Types TS partagés
+│   │   └── types/index.ts   # Shared TS types
 │   └── translations/        # fr.json, en.json, es.json, de.json
 │
 ├── src-tauri/
 │   ├── src/
 │   │   ├── commands/
 │   │   │   ├── media.rs          # Playback, surface, tracks, subtitles
-│   │   │   ├── pages.rs          # CRUD pages, visites, visibilité
+│   │   │   ├── pages.rs          # Page CRUD, visits, visibility
 │   │   │   ├── user_profile.rs   # get/set profile
 │   │   │   ├── identity.rs       # get/regenerate identity
-│   │   │   ├── streaming.rs      # Sources, validation URL
-│   │   │   ├── library.rs        # Roots, items, scan async
+│   │   │   ├── streaming.rs      # Sources, URL validation
+│   │   │   ├── library.rs        # Roots, items, async scan
 │   │   │   ├── playlist.rs       # CRUD, M3U import/export
-│   │   │   ├── history.rs        # Lecture history
-│   │   │   ├── favorites.rs      # Favoris
+│   │   │   ├── history.rs        # Playback history
+│   │   │   ├── favorites.rs      # Favorites
 │   │   │   ├── settings.rs       # get/save settings
-│   │   │   ├── diagnostics.rs    # Rapport diagnostic
+│   │   │   ├── diagnostics.rs    # Diagnostic report
 │   │   │   └── mod.rs            # Exports
 │   │   ├── media/
 │   │   │   └── mod.rs            # EngineManager, libVLC bridge
@@ -342,14 +342,14 @@ VireoPlayer/
 │   │   ├── state.rs              # AppState (DB, Media, Identity, PeerStream)
 │   │   ├── error.rs              # AppError, From<String>
 │   │   └── lib.rs                # run(), setup, invoke_handler
-│   ├── native/libvlc_bridge/     # Dynamic loading libVLC
-│   ├── tauri.conf.json           # Config Tauri (bundle, windows, linux, android)
-│   └── Cargo.toml                # Dépendances Rust
+│   ├── native/libvlc_bridge/     # Dynamic libVLC loading
+│   ├── tauri.conf.json           # Tauri config (bundle, windows, linux, android)
+│   └── Cargo.toml                # Rust dependencies
 │
 ├── docs/                         # Architecture, Roadmap, Decisions
-└── translations/                 # JSON i18n
+└── translations/                 # i18n JSON
 ```
 
 ---
 
-*Document généré pour VireoPlayer v0.1.2+ — Architecture complète avec système P2R, Pages, Identité crypto, Partage.*
+*Document generated for VireoPlayer v0.1.2+ — Complete architecture with P2R system, Pages, cryptographic identity and sharing.*

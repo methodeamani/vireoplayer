@@ -103,7 +103,7 @@ export const userProfileService = {
     return isDesktop ? command<AppSettings>('get_user_profile') : demo({
       ...{
         theme: 'dark',
-        language: 'fr',
+        language: 'en',
         defaultVolume: 80,
         resumePlayback: true,
         rememberPosition: true,

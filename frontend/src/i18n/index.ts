@@ -6,7 +6,7 @@ import de from '../../../translations/de.json'
 
 export const i18n = createI18n({
   legacy: false,
-  locale: 'fr',
+  locale: 'en',
   fallbackLocale: 'en',
   messages: { fr, en, es, de }
 })

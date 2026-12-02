@@ -1,37 +1,37 @@
-# Politique de confidentialité VireoPlayer
+# VireoPlayer Privacy Policy
 
-## Vue d'ensemble
-VireoPlayer est un lecteur multimédia local qui respecte votre vie privée. Nous ne collectons aucune donnée personnelle sans votre consentement explicite.
+## Overview
+VireoPlayer is a local media player that respects your privacy. We collect no personal data without your explicit consent.
 
-## Données collectées
-- **Paramètres utilisateur** : thème, langue, préférences de lecteur (stockées localement dans vireoplayer.sqlite3)
-- **Statistiques d'usage** : optionnel, activé via les paramètres share_statistics
-- **Identifiant utilisateur** : ID généré localement, pas de suivi externe
+## Collected data
+- **User settings**: theme, language, player preferences (stored locally in vireoplayer.sqlite3)
+- **Usage statistics**: optional, enabled via the `share_statistics` setting
+- **User identifier**: locally generated ID, no external tracking
 
-## Stockage cloud
-VireoPlayer propose des connecteurs de sauvegarde vers WebDAV, S3 (compatible) ou un dossier local :
-- Les sauvegardes sont chiffrées côté application avec votre mot de passe ; l'hébergeur ne voit que des données chiffrées.
-- Les identifiants du connecteur sont stockés localement et chiffrés avec la clé d'identité de l'appareil.
-- VireoPlayer n'accède au stockage que pour déposer ou récupérer la sauvegarde que vous déclenchez.
-- Le transfert sur le réseau local ne passe par aucun serveur central.
+## Cloud storage
+VireoPlayer offers backup connectors to WebDAV, S3 (compatible) or a local folder:
+- Backups are encrypted on the application side with your password; the host sees only encrypted data.
+- Connector credentials are stored locally and encrypted with the device's identity key.
+- VireoPlayer accesses storage only to upload or retrieve the backup you trigger.
+- Local network transfer goes through no central server.
 
-## Fournisseurs d'IA
-Les modules IA (voix, musique, séparation, etc.) peuvent utiliser des moteurs locaux embarqués ou des API cloud tierces :
-- **Moteurs locaux** : tout le traitement reste sur votre appareil, aucune donnée ne sort.
-- **API cloud** : vous choisissez d'activer un fournisseur ; les données concernées (audio, texte) sont envoyées à ce tiers avec votre consentement explicite.
-- Les clés API sont chiffrées au repos avec la clé d'identité locale.
-- Aucun fournisseur n'est activé par défaut ; l'opt-in est requis.
-- La configuration réside dans les Paramètres > Fournisseurs IA.
+## AI providers
+AI modules (voice, music, separation, etc.) may use embedded local engines or third-party cloud APIs:
+- **Local engines**: all processing stays on your device, no data leaves.
+- **Cloud APIs**: you choose to enable a provider; the concerned data (audio, text) is sent to that third party with your explicit consent.
+- API keys are encrypted at rest with the local identity key.
+- No provider is enabled by default; opt-in is required.
+- Configuration resides in Settings > AI Providers.
 
-## Droits de l'utilisateur
-Vous pouvez :
-- Supprimer vos données locales à tout moment via les paramètres
-- Désactiver le partage de statistiques
-- Désinstaller l'application (les données sont supprimées si choix fait)
-- Exporter vos playlists et préférences
+## User rights
+You can:
+- Delete your local data at any time via Settings
+- Disable statistics sharing
+- Uninstall the application (data is removed if chosen)
+- Export your playlists and preferences
 
-## Modifications de cette politique
-Des mises à jour seront publiées dans l'application. Vérifiez régulièrement la section À propos.
+## Changes to this policy
+Updates will be published in the application. Check the About section regularly.
 
-## Nous contacter
-Pour toute question concernant la confidentialité : voir la page À propos dans l'application.
+## Contact us
+For any privacy question: see the About page in the application.

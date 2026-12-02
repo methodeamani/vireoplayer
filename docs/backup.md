@@ -1,117 +1,117 @@
-# Sauvegarde et restauration
+# Backup and Restore
 
-VireoPlayer sauvegarde et restaure les données locales de l'utilisateur sans serveur central. Le système est organisé en trois phases complémentaires :
+VireoPlayer backs up and restores the user's local data without a central server. The system is organized in three complementary phases:
 
-1. **Export/import local chiffré** — produire un fichier `.vireoplayer-backup` protégé par un mot de passe.
-2. **Transfert sur le réseau local** — envoyer le fichier chiffré d'un appareil à un autre via le réseau P2R local.
-3. **Connecteurs cloud** — déposer ou récupérer le fichier chiffré sur WebDAV, S3 ou un dossier local.
+1. **Encrypted local export/import** — produce a `.vireoplayer-backup` file protected by a password.
+2. **Local network transfer** — send the encrypted file from one device to another via the local P2R network.
+3. **Cloud connectors** — upload or retrieve the encrypted file to WebDAV, S3 or a local folder.
 
-Le fichier produit est toujours le même, quelle que soit la phase. Seul le transport change.
+The produced file is always the same, regardless of phase. Only the transport changes.
 
-## Données sauvegardées
+## Backed-up data
 
-Un backup contient un manifeste et les données suivantes :
+A backup contains a manifest and the following data:
 
-| Catégorie | Contenu |
+| Category | Content |
 |---|---|
-| Manifeste | `version`, `createdAt`, `appVersion`, `userId`, `tables` |
-| Paramètres | `AppSettings` (thème, langue, audio, confidentialité…) |
-| Identité | `UserIdentity` + clé privée Ed25519 |
-| Bibliothèque | racines (`library_roots`) et éléments indexés (`library_items`) |
-| Playlists | résumés (`playlists`) et pistes (`playlist_items`) |
-| Historique | `history` |
-| Favoris | `favorites` |
-| Streaming | sources réseau (`stream_sources`) |
-| Pages / P2R | pages publiées, abonnements (`following`), pages distantes, likes, commentaires, favoris de pages et signalements |
+| Manifest | `version`, `createdAt`, `appVersion`, `userId`, `tables` |
+| Settings | `AppSettings` (theme, language, audio, privacy…) |
+| Identity | `UserIdentity` + Ed25519 private key |
+| Library | roots (`library_roots`) and indexed items (`library_items`) |
+| Playlists | summaries (`playlists`) and tracks (`playlist_items`) |
+| History | `history` |
+| Favorites | `favorites` |
+| Streaming | network sources (`stream_sources`) |
+| Pages / P2R | published pages, following (`following`), remote pages, likes, comments, page favorites and reports |
 
-L'identité et sa clé privée sont incluses afin de pouvoir récupérer un compte complet sur une nouvelle machine.
+The identity and its private key are included to allow full account recovery on a new machine.
 
-## Modèle de sécurité
+## Security model
 
-- Le mot de passe de sauvegarde est **saisi par l'utilisateur** et n'est **jamais stocké ni transmis**. Il sert uniquement à dériver la clé de chiffrement au moment de l'export ou de l'import.
-- Dérivation de clé : **PBKDF2-HMAC-SHA256**, sel aléatoire de 16 octets, **100 000 itérations**, clé de 32 octets.
-- Chiffrement authentifié : **ChaCha20-Poly1305**, nonce aléatoire de 12 octets.
-- Un mot de passe erroné ou un fichier altéré échoue à l'authentification Poly1305 : l'import est refusé.
-- Les identifiants des connecteurs cloud (utilisateur / mot de passe WebDAV, clés S3) sont **chiffrés au repos** avec la clé d'identité locale (`data-dir/identity.key`) avant stockage dans SQLite.
-- En phase 2, seul le blob **déjà chiffré** circule sur le réseau ; le mot de passe reste saisi séparément sur chaque appareil.
+- The backup password is **entered by the user** and is **never stored or transmitted**. It is only used to derive the encryption key at export or import time.
+- Key derivation: **PBKDF2-HMAC-SHA256**, random 16-byte salt, **100 000 iterations**, 32-byte key.
+- Authenticated encryption: **ChaCha20-Poly1305**, random 12-byte nonce.
+- A wrong password or tampered file fails Poly1305 authentication: import is rejected.
+- Cloud connector credentials (WebDAV user/password, S3 keys) are **encrypted at rest** with the local identity key (`data-dir/identity.key`) before storage in SQLite.
+- In phase 2, only the **already encrypted** blob travels over the network; the password is entered separately on each device.
 
-## Format du fichier `.vireoplayer-backup`
+## `.vireoplayer-backup` file format
 
-Le fichier est une concaténation binaire :
+The file is a binary concatenation:
 
-| Offset | Taille | Contenu |
+| Offset | Size | Content |
 |---|---|---|
-| 0 | 16 | Magie `VIREOPLAYER_BACKUP_V1` |
-| 16 | 16 | Sel PBKDF2 |
-| 32 | 12 | Nonce ChaCha20-Poly1305 |
-| 44 | … | Texte chiffré (JSON `BackupData` + tag d'authentification) |
+| 0 | 16 | Magic `VIREOPLAYER_BACKUP_V1` |
+| 16 | 16 | PBKDF2 salt |
+| 32 | 12 | ChaCha20-Poly1305 nonce |
+| 44 | … | Ciphertext (JSON `BackupData` + authentication tag) |
 
-Le contenu en clair est le JSON sérialisé de `BackupData` (`serde`, `camelCase`). L'extension et le nom de fichier par défaut sont `vireoplayer-backup.latest.vireoplayer-backup`.
+The cleartext content is the serialized JSON of `BackupData` (`serde`, `camelCase`). Default extension and filename are `vireoplayer-backup.latest.vireoplayer-backup`.
 
-## Phase 1 — Export / import local
+## Phase 1 — Local export / import
 
-- **Exporter** : sérialise `BackupData`, chiffre avec le mot de passe, propose le téléchargement du fichier.
-- **Importer** : sélectionne un fichier, saisit le mot de passe, vérifie la magie puis déchiffre et restaure les données.
+- **Export**: serialize `BackupData`, encrypt with password, offer file download.
+- **Import**: select a file, enter password, verify magic, decrypt and restore data.
 
-Commandes Tauri : `backup_export`, `backup_import`.
-Service frontend : `exportBackup`, `importBackup`, `downloadBackup`, `uploadBackup`.
+Tauri commands: `backup_export`, `backup_import`.
+Frontend service: `exportBackup`, `importBackup`, `downloadBackup`, `uploadBackup`.
 
-## Phase 2 — Transfert sur le réseau local
+## Phase 2 — Local network transfer
 
-Un appareil **partage** son backup chiffré en mémoire ; un autre appareil le **récupère** via le réseau P2R local, sans serveur central.
+A device **shares** its encrypted backup in memory; another device **retrieves** it via the local P2R network, without a central server.
 
-- Le partage charge le blob chiffré en mémoire (`AppState::backup_share`).
-- Le demandeur découvre les pairs (multicast `239.255.77.76:45877`), choisit un pair et lance la récupération.
-- Le protocole est **signé** :
-  - requête `BackupPull` : signature sur `vireoplayer-backup-pull|{requestId}|{requesterId}|{requesterPublicKey}|{offset}|{timestamp}` ;
-  - réponse `BackupChunk` : `vireoplayer-backup-chunk|{requestId}|{offset}|{total}|{data}`.
-- Découpage : blocs de **32 Kio**, taille maximale **256 Mio**, dérive d'horloge tolérée **120 s**.
-- Le mot de passe est saisi sur l'appareil receveur, qui déchiffre localement le blob reçu.
+- Sharing loads the encrypted blob into memory (`AppState::backup_share`).
+- The requester discovers peers (multicast `239.255.77.76:45877`), chooses a peer and starts retrieval.
+- The protocol is **signed**:
+  - `BackupPull` request: signature on `vireoplayer-backup-pull|{requestId}|{requesterId}|{requesterPublicKey}|{offset}|{timestamp}`;
+  - `BackupChunk` response: `vireoplayer-backup-chunk|{requestId}|{offset}|{total}|{data}`.
+- Chunking: **32 KiB** blocks, maximum size **256 MiB**, tolerated clock drift **120 s**.
+- The password is entered on the receiving device, which decrypts the received blob locally.
 
-Commandes Tauri : `backup_share_start`, `backup_share_stop`, `backup_share_status`, `pull_remote_backup`.
-Service frontend : `shareBackupStart`, `shareBackupStop`, `shareBackupStatus`, `pullRemoteBackup`.
+Tauri commands: `backup_share_start`, `backup_share_stop`, `backup_share_status`, `pull_remote_backup`.
+Frontend service: `shareBackupStart`, `shareBackupStop`, `shareBackupStatus`, `pullRemoteBackup`.
 
-> Le `peer_id` local est désormais séparé du `user_id`. Les annonces P2R signées transportent les deux identifiants, ce qui permet le transfert LAN entre deux appareils déjà restaurés sur le **même compte**.
+> The local `peer_id` is now separate from `user_id`. Signed P2R announcements carry both identifiers, allowing LAN transfer between two devices already restored on the **same account**.
 
-## Phase 3 — Connecteurs cloud
+## Phase 3 — Cloud connectors
 
-La destination est enregistrée dans SQLite (table `cloud_providers`, schéma v8) avec des identifiants chiffrés. Trois fournisseurs sont pris en charge :
+The destination is stored in SQLite (table `cloud_providers`, schema v8) with encrypted credentials. Three providers are supported:
 
-| Fournisseur | Adressage / stockage | Authentification |
+| Provider | Addressing / storage | Authentication |
 |---|---|---|
-| WebDAV | `{url}/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `{url}/vireoplayer-backup.latest.vireoplayer-backup` + manifest `vireoplayer-backups.json` | HTTP Basic (si utilisateur fourni) ou Bearer |
-| S3 | `{endpoint}/{bucket}/vireoplayer/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `vireoplayer/vireoplayer-backup.latest.vireoplayer-backup` + manifest `vireoplayer/vireoplayer-backups.json` (path-style) | Signature AWS SigV4 |
-| Local | `{path}/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `{path}/vireoplayer-backup.latest.vireoplayer-backup` | Aucune (dossier local) |
+| WebDAV | `{url}/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `{url}/vireoplayer-backup.latest.vireoplayer-backup` + manifest `vireoplayer-backups.json` | HTTP Basic (if user provided) or Bearer |
+| S3 | `{endpoint}/{bucket}/vireoplayer/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `vireoplayer/vireoplayer-backup.latest.vireoplayer-backup` + manifest `vireoplayer/vireoplayer-backups.json` (path-style) | AWS SigV4 signature |
+| Local | `{path}/vireoplayer-backup-<timestamp>.vireoplayer-backup` + alias `{path}/vireoplayer-backup.latest.vireoplayer-backup` | None (local folder) |
 
-Détails S3 :
+S3 details:
 
-- Adressage **path-style** (compatible MinIO et la plupart des fournisseurs S3).
-- Signataire **AWS SigV4** ; en-têtes signés `host;x-amz-content-sha256;x-amz-date`.
-- Région par défaut `us-east-1` si le champ est vide.
-- Sauvegardes versionnées : `vireoplayer/vireoplayer-backup-<timestamp>.vireoplayer-backup` ; l'alias `vireoplayer/vireoplayer-backup.latest.vireoplayer-backup` pointe toujours vers la dernière sauvegarde.
-- Manifest JSON `vireoplayer/vireoplayer-backups.json` pour lister et restaurer les versions disponibles.
-- Le test de connexion utilise `HEAD` sur l'objet ; `2xx`/`404` indiquent une destination joignable, `401`/`403` un refus d'identifiants.
+- **Path-style** addressing (compatible with MinIO and most S3 providers).
+- **AWS SigV4** signer; signed headers `host;x-amz-content-sha256;x-amz-date`.
+- Default region `us-east-1` if field empty.
+- Versioned backups: `vireoplayer/vireoplayer-backup-<timestamp>.vireoplayer-backup`; the alias `vireoplayer/vireoplayer-backup.latest.vireoplayer-backup` always points to the latest backup.
+- JSON manifest `vireoplayer/vireoplayer-backups.json` to list and restore available versions.
+- Connection test uses `HEAD` on the object; `2xx`/`404` indicate reachable destination, `401`/`403` credential rejection.
 
-Commandes Tauri : `cloud_configure`, `cloud_get_config`, `cloud_test_connection`, `cloud_upload_backup`, `cloud_download_backup`, `cloud_list_backups`, `cloud_clear`.
-Service frontend : `cloudConfigure`, `cloudGetConfig`, `cloudTestConnection`, `cloudUploadBackup`, `cloudDownloadBackup`, `cloudListBackups`, `cloudClear`.
+Tauri commands: `cloud_configure`, `cloud_get_config`, `cloud_test_connection`, `cloud_upload_backup`, `cloud_download_backup`, `cloud_list_backups`, `cloud_clear`.
+Frontend service: `cloudConfigure`, `cloudGetConfig`, `cloudTestConnection`, `cloudUploadBackup`, `cloudDownloadBackup`, `cloudListBackups`, `cloudClear`.
 
-## Utilisation depuis l'interface
+## Usage from the interface
 
-Les opérations sont disponibles dans **Paramètres** :
+Operations are available in **Settings**:
 
-1. **Sauvegarde locale** — exporter un fichier ou restaurer depuis un fichier.
-2. **Partager sur le réseau local** — démarrer/arrêter le partage du backup en mémoire.
-3. **Recevoir depuis un appareil** — choisir un pair et lancer la récupération.
-4. **Sauvegarde cloud** — choisir le fournisseur, saisir la configuration, tester la connexion, envoyer, lister les versions, restaurer une version ou l'alias `latest`, ou supprimer la configuration.
+1. **Local backup** — export a file or restore from a file.
+2. **Share on local network** — start/stop sharing the backup in memory.
+3. **Receive from a device** — choose a peer and start retrieval.
+4. **Cloud backup** — choose provider, enter configuration, test connection, upload, list versions, restore a version or the `latest` alias, or delete the configuration.
 
-Le mot de passe de sauvegarde est demandé à chaque export, import et restauration cloud.
+The backup password is requested at every export, import and cloud restore.
 
-## Limites connues
+## Known limitations
 
-- Aucune validation réseau du transfert LAN entre deux machines distinctes n'a encore été effectuée.
-- Les connecteurs cloud transfèrent uniquement le blob chiffré ; aucune donnée en clair ne quitte l'appareil.
+- No network validation of LAN transfer between two distinct machines has been performed yet.
+- Cloud connectors transfer only the encrypted blob; no cleartext data leaves the device.
 
-## Vérifications
+## Verification
 
 ```bash
 cd src-tauri && cargo test backup cloud peerstream

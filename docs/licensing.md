@@ -1,32 +1,32 @@
-# Licences et conformité
+# Licenses and Compliance
 
-## Statut
+## Status
 
-VireoPlayer est distribué sous **double licence MIT OR Apache-2.0**, au choix. Voir [LICENSE-MIT](../LICENSE-MIT) et [LICENSE-APACHE](../LICENSE-APACHE). Le logiciel reste entièrement gratuit, sans publicité, sans abonnement et sans fonctionnalité payante ; les dons et le sponsoring volontaire financent le développement sans contrepartie fonctionnelle.
+VireoPlayer is distributed under the **MIT OR Apache-2.0 dual license**, at your option. See [LICENSE-MIT](../LICENSE-MIT) and [LICENSE-APACHE](../LICENSE-APACHE). The software remains entirely free, ad-free, subscription-free and without paid features; donations and voluntary sponsorship fund development without functional counterpart.
 
-Les contributions (code, documentation, traductions) sont acceptées sous cette même double licence ; voir [CONTRIBUTING.md](../CONTRIBUTING.md).
+Contributions (code, documentation, translations) are accepted under this same dual license; see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## Composants à auditer
+## Components to audit
 
-| Composant | Rôle | Licence à vérifier |
+| Component | Role | License to verify |
 | --- | --- | --- |
-| libVLC / VLC | Moteur multimédia | LGPL 2.1+ avec composants GPL ; vérifier les modules redistribués |
-| FFmpeg (via VLC) | Codecs | LGPL/GPL selon la configuration |
-| Tauri | Application de bureau | Apache-2.0 / MIT |
-| Vue, Quasar, Pinia, Vue Router | Interface | MIT |
-| Rust crates | Backend | Vérifier chaque crate (cargo-license / cargo-deny) |
-| Polices et icônes | Ressources graphiques | Vérifier les notices et attributions |
+| libVLC / VLC | Media engine | LGPL 2.1+ with GPL components; verify redistributed modules |
+| FFmpeg (via VLC) | Codecs | LGPL/GPL depending on configuration |
+| Tauri | Desktop application | Apache-2.0 / MIT |
+| Vue, Quasar, Pinia, Vue Router | UI | MIT |
+| Rust crates | Backend | Verify each crate (cargo-license / cargo-deny) |
+| Fonts and icons | Graphic resources | Verify notices and attributions |
 
-## Obligations avant publication
+## Obligations before release
 
-- Produire un inventaire logiciel (SBOM) par version.
-- Vérifier la licence exacte de chaque plugin et codec redistribué.
-- Fournir les notices d'attribution requises.
-- Fournir le code source correspondant ou une offre écrite lorsque la licence l'exige.
-- Vérifier les licences des icônes, polices, captures et ressources graphiques.
-- Ne pas supposer que tous les composants VLC partagent la même licence.
-- Faire vérifier les obligations de redistribution avant publication.
+- Produce a Software Bill of Materials (SBOM) per version.
+- Verify the exact license of each redistributed plugin and codec.
+- Provide required attribution notices.
+- Provide corresponding source code or a written offer when the license requires it.
+- Verify licenses of icons, fonts, screenshots and graphic resources.
+- Do not assume all VLC components share the same license.
+- Have redistribution obligations reviewed before release.
 
-## Empaquetage
+## Packaging
 
-Les obligations et les codecs disponibles peuvent différer entre Windows et Linux, ainsi qu'entre un paquet système et un paquet autonome. La stratégie d'empaquetage doit être validée par plateforme.
+Obligations and available codecs may differ between Windows and Linux, as well as between a system package and a standalone package. The packaging strategy must be validated per platform.

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Valide le JSON des traductions et les liens relatifs de la documentation.
+// Validates translation JSON and documentation relative links.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, resolve, relative, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -12,7 +12,7 @@ function fail(message) {
   console.error(`✗ ${message}`)
 }
 
-// 1. Fichiers de traduction
+// 1. Translation files
 const translationsDir = join(root, 'translations')
 const translations = {}
 for (const name of readdirSync(translationsDir).filter((f) => f.endsWith('.json'))) {
@@ -21,11 +21,11 @@ for (const name of readdirSync(translationsDir).filter((f) => f.endsWith('.json'
     translations[name] = JSON.parse(readFileSync(path, 'utf8'))
     console.log(`✓ JSON translations/${name}`)
   } catch (error) {
-    fail(`JSON invalide dans translations/${name} : ${error.message}`)
+    fail(`Invalid JSON in translations/${name} : ${error.message}`)
   }
 }
 
-// 2. Parité des clés par rapport au français
+// 2. Key parity against English
 function flattenKeys(value, prefix = '') {
   return Object.entries(value).flatMap(([key, child]) =>
     child && typeof child === 'object'
@@ -34,34 +34,34 @@ function flattenKeys(value, prefix = '') {
   )
 }
 
-if (translations['fr.json']) {
-  const reference = new Set(flattenKeys(translations['fr.json']))
-  const blockingLocales = new Set(['en.json'])
+if (translations['en.json']) {
+  const reference = new Set(flattenKeys(translations['en.json']))
+  const blockingLocales = new Set(['fr.json'])
   for (const [name, content] of Object.entries(translations)) {
-    if (name === 'fr.json') continue
+    if (name === 'en.json') continue
     const keys = new Set(flattenKeys(content))
     const missing = [...reference].filter((key) => !keys.has(key))
     const extra = [...keys].filter((key) => !reference.has(key))
     if (missing.length === 0 && extra.length === 0) {
-      console.log(`✓ clés translations/${name} complètes (${keys.size})`)
+      console.log(`✓ keys translations/${name} complete (${keys.size})`)
       continue
     }
     const details = [
-      missing.length > 0 ? `${missing.length} manquante(s)` : null,
-      extra.length > 0 ? `${extra.length} en trop` : null,
+      missing.length > 0 ? `${missing.length} missing` : null,
+      extra.length > 0 ? `${extra.length} extra` : null,
     ].filter(Boolean).join(', ')
     const sample = [...missing, ...extra].slice(0, 5).join(', ')
     if (blockingLocales.has(name)) {
-      fail(`parité translations/${name} : ${details} (ex. ${sample})`)
+      fail(`parity translations/${name} : ${details} (e.g. ${sample})`)
     } else {
-      console.warn(`⚠ parité translations/${name} : ${details} — traduction à compléter`)
+      console.warn(`⚠ parity translations/${name} : ${details} — translation to complete`)
     }
   }
 } else {
-  fail('translations/fr.json est introuvable')
+  fail('translations/en.json not found')
 }
 
-// 3. Liens relatifs de la documentation
+// 3. Documentation relative links
 const docFiles = [join(root, 'README.md'), join(root, 'ARCHITECTURE.md'), join(root, 'CONTRIBUTING.md'), join(root, 'CODE_OF_CONDUCT.md'), join(root, 'SECURITY.md')]
 const docsDir = join(root, 'docs')
 function walk(dir) {
@@ -91,22 +91,22 @@ for (const file of docFiles) {
     try {
       decoded = decodeURIComponent(target)
     } catch {
-      // garde la cible brute si le décodage échoue
+      // keep raw target if decoding fails
     }
     checkedLinks += 1
     const resolved = resolve(dirname(file), decoded)
     try {
       statSync(resolved)
     } catch {
-      fail(`lien cassé dans ${relative(root, file)} -> ${target}`)
+      fail(`broken link in ${relative(root, file)} -> ${target}`)
     }
   }
 }
 
-console.log(`✓ ${checkedLinks} liens relatifs vérifiés dans ${docFiles.length} fichiers`)
+console.log(`✓ ${checkedLinks} relative links checked in ${docFiles.length} files`)
 
 if (errors > 0) {
-  console.error(`\n${errors} problème(s) détecté(s).`)
+  console.error(`\n${errors} issue(s) detected.`)
   process.exit(1)
 }
-console.log('\nDocumentation et traductions valides.')
+console.log('\nDocumentation and translations valid.')

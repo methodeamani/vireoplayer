@@ -1,51 +1,47 @@
 name: Documentation
-description: Signaler une erreur, une page manquante, une traduction ou une amélioration de la documentation.
+description: Report an error, missing page, translation or documentation improvement.
 title: "[docs] "
 labels: ["documentation"]
 body:
   - type: markdown
     attributes:
       value: |
-        Merci d'aider la documentation ! Voir le guide [contributing-docs.md](https://github.com/methodeamani/vireoplayer/blob/main/docs/contributing-docs.md).
+        Thank you for helping the documentation! See the guide [contributing-docs.md](https://github.com/methodeamani/vireoplayer/blob/main/docs/contributing-docs.md).
   - type: input
     id: page
     attributes:
-      label: Page ou fichier concerné
-      placeholder: "docs/backup.md, README.md, translations/fr.json..."
-    validations:
+      label: Page or file concerned
+      placeholder: "docs/backup.md, README.md, translations/en.json..."
       required: true
   - type: dropdown
     id: kind
     attributes:
-      label: Type de problème
+      label: Issue type
       options:
-        - Information incorrecte
-        - Information obsolète
-        - Page manquante
-        - Typo / orthographe / typographie
-        - Traduction
-        - Lien cassé
-        - Amélioration de la clarté
-    validations:
+        - Incorrect information
+        - Outdated information
+        - Missing page
+        - Typo / spelling / typography
+        - Translation
+        - Broken link
+        - Clarity improvement
       required: true
   - type: textarea
     id: description
     attributes:
       label: Description
-      description: Que faut-il corriger et pourquoi ?
-    validations:
+      description: What needs to be corrected and why?
       required: true
   - type: textarea
     id: suggestion
     attributes:
-      label: Proposition
-      description: Texte corrigé ou plan de la nouvelle page, si tu en as un.
-    validations:
+      label: Proposal
+      description: Corrected text or new page outline, if you have one.
       required: false
   - type: checkboxes
     id: contribute
     attributes:
       label: Contribution
       options:
-        - label: Je souhaite proposer une pull request pour ce changement.
+        - label: I would like to submit a pull request for this change.
           required: false

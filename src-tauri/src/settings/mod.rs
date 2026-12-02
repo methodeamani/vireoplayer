@@ -39,7 +39,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: "dark".to_string(),
-            language: "fr".to_string(),
+            language: "en".to_string(),
             default_volume: 80,
             resume_playback: true,
             remember_position: true,

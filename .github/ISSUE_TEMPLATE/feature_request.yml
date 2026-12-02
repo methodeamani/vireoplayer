@@ -1,51 +1,46 @@
-name: Demande de fonctionnalité
-description: Proposer une nouvelle fonctionnalité ou une amélioration.
+name: Feature request
+description: Propose a new feature or improvement.
 title: "[feat] "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Décris d'abord le besoin. Une discussion avant le code évite du travail inutile.
+        Describe the need first. A discussion before code avoids wasted work.
   - type: textarea
     id: problem
     attributes:
-      label: Problème / besoin
-      description: Quel problème cette fonctionnalité résout-elle ?
-    validations:
+      label: Problem / need
+      description: What problem does this feature solve?
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Solution proposée
-    validations:
+      label: Proposed solution
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives envisagées
-    validations:
+      label: Alternatives considered
       required: false
   - type: dropdown
     id: area
     attributes:
-      label: Domaine
+      label: Area
       options:
-        - Lecteur
-        - Bibliothèque / playlists
+        - Player
+        - Library / playlists
         - Streaming / IPTV
         - VireoPlayerLive / VireoPlayerCast
-        - Réseau P2R
-        - Studio IA
-        - Sauvegarde / cloud
-        - Paramètres / interface
+        - P2R network
+        - AI Studio
+        - Backup / cloud
+        - Settings / interface
         - Documentation
-        - Autre
-    validations:
+        - Other
       required: true
   - type: textarea
     id: context
     attributes:
-      label: Contexte supplémentaire
-    validations:
+      label: Additional context
       required: false

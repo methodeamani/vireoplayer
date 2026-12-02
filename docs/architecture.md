@@ -1,78 +1,78 @@
 # Architecture
 
-## Vue d'ensemble
+## Overview
 
-VireoPlayer sépare strictement l'interface, la logique applicative et le moteur multimédia.
+VireoPlayer strictly separates the interface, application logic and media engine.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │ Frontend Vue 3 / Quasar / Pinia                             │
-│ Écrans, contrôles, playlists, bibliothèque, paramètres      │
+│ Screens, controls, playlists, library, settings             │
 └───────────────────────────┬─────────────────────────────────┘
-                            │ commandes Tauri (IPC typé)
+                            │ Tauri commands (typed IPC)
 ┌───────────────────────────▼─────────────────────────────────┐
-│ Application Tauri 2 / Rust                                  │
-│ Commandes, état, SQLite, fichiers, orchestration            │
+│ Tauri 2 / Rust Application                                  │
+│ Commands, state, SQLite, files, orchestration               │
 └───────────────────────────┬─────────────────────────────────┘
-                            │ API Rust sûre
+                            │ Safe Rust API
 ┌───────────────────────────▼─────────────────────────────────┐
-│ libvlc_bridge (crate native, chargement dynamique)          │
-│ Instances, médias, lecture, pistes, surface native          │
+│ libvlc_bridge (native crate, dynamic loading)               │
+│ Instances, media, playback, tracks, native surface          │
 └───────────────────────────┬─────────────────────────────────┘
-                            │ FFI C
+                            │ C FFI
 ┌───────────────────────────▼─────────────────────────────────┐
 │ libVLC 3 + plugins                                          │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-## Règles de dépendance
+## Dependency rules
 
-- `frontend/` ne connaît que les commandes Tauri exposées dans `frontend/src/services/`.
-- `src-tauri/src/commands/` valide les entrées puis délègue aux modules métier.
-- `src-tauri/src/media/` expose une abstraction `EngineManager` ; le frontend ne voit jamais libVLC.
-- `src-tauri/native/libvlc_bridge/` est le seul crate qui contient des pointeurs FFI libVLC.
-- Le bridge peut être remplacé par un autre moteur (libmpv) sans réécrire l'interface.
+- `frontend/` knows only the Tauri commands exposed in `frontend/src/services/`.
+- `src-tauri/src/commands/` validates inputs then delegates to business modules.
+- `src-tauri/src/media/` exposes an `EngineManager` abstraction; the frontend never sees libVLC.
+- `src-tauri/native/libvlc_bridge/` is the only crate containing libVLC FFI pointers.
+- The bridge can be swapped for another engine (libmpv) without rewriting the interface.
 
-## Rendu vidéo natif
+## Native video rendering
 
-Le rendu vidéo ne passe pas par le webview. La stratégie retenue est une surface native :
+Video rendering does not go through the webview. The chosen strategy is a native surface:
 
-- Windows : HWND enfant de la fenêtre Tauri, transmis via `libvlc_media_player_set_hwnd`.
-- Linux/X11 : XID de la fenêtre, transmis via `libvlc_media_player_set_xwindow`.
-- Wayland : non pris en charge par cette première implémentation ; l'application doit être lancée avec `GDK_BACKEND=x11` pendant le prototype. Une stratégie dédiée sera décidée après tests.
+- Windows: child HWND of the Tauri window, passed via `libvlc_media_player_set_hwnd`.
+- Linux/X11: window XID, passed via `libvlc_media_player_set_xwindow`.
+- Wayland: not supported by this first implementation; the application must be launched with `GDK_BACKEND=x11` during the prototype. A dedicated strategy will be decided after testing.
 
-Le socle actuel expose `attach_video_surface` et applique la surface à la fenêtre Tauri. Le prototype Phase 0 doit valider une **surface enfant dédiée** pour que la vidéo ne recouvre pas les contrôles de l'interface. C'est le point technique bloquant avant toute extension fonctionnelle.
+The current foundation exposes `attach_video_surface` and applies the surface to the Tauri window. The Phase 0 prototype must validate a **dedicated child surface** so that video does not overlap UI controls. This is the blocking technical point before any functional extension.
 
-## Données locales
+## Local data
 
-SQLite stocke les paramètres, playlists, historique, favoris, racines de bibliothèque, éléments indexés, sources réseau et la configuration des connecteurs cloud. Le fichier est placé dans le répertoire de données applicatives fourni par Tauri (`vireoplayer.sqlite3`).
+SQLite stores settings, playlists, history, favorites, library roots, indexed items, network sources and cloud connector configuration. The file is placed in the application data directory provided by Tauri (`vireoplayer.sqlite3`).
 
-Les préférences exportables peuvent être sérialisées en JSON. Les playlists s'importent et s'exportent en M3U.
+Exportable preferences can be serialized as JSON. Playlists import and export as M3U.
 
-## Sauvegarde et restauration
+## Backup and restore
 
-Le module `backup.rs` sérialise les données dans `BackupData`, les chiffre avec un mot de passe utilisateur (ChaCha20-Poly1305, clé dérivée par PBKDF2-HMAC-SHA256) et produit un fichier `.vireoplayer-backup` unique. Trois transports réutilisent ce même fichier :
+The `backup.rs` module serializes data into `BackupData`, encrypts it with a user password (ChaCha20-Poly1305, key derived by PBKDF2-HMAC-SHA256) and produces a single `.vireoplayer-backup` file. Three transports reuse this same file:
 
-- **local** : export/import de fichier (commandes `backup_export` / `backup_import`) ;
-- **réseau local** : partage en mémoire du blob chiffré et récupération par blocs signés via le P2R (`peerstream`) ;
-- **cloud** : WebDAV, S3 (SigV4, path-style) ou dossier local, avec identifiants chiffrés au repos par la clé d'identité locale.
+- **local**: file export/import (commands `backup_export` / `backup_import`);
+- **local network**: in-memory sharing of the encrypted blob and signed block retrieval via P2R (`peerstream`);
+- **cloud**: WebDAV, S3 (SigV4, path-style) or local folder, with credentials encrypted at rest by the local identity key.
 
-Le mot de passe de sauvegarde n'est jamais stocké ni transmis. Le détail du format et des commandes est documenté dans [backup.md](backup.md).
+The backup password is never stored or transmitted. The format and commands are detailed in [backup.md](backup.md).
 
-## Moteur
+## Engine
 
-`EngineManager` conserve :
+`EngineManager` holds:
 
-- une instance libVLC et un lecteur uniques ;
-- le média courant et sa surface native ;
-- le volume, le mode muet et la vitesse ;
-- l'état de disponibilité du moteur.
+- a single libVLC instance and player;
+- the current media and its native surface;
+- volume, mute state and speed;
+- engine availability state.
 
-Toutes les opérations sont sérialisées par un `Mutex`. Les handles FFI sont explicitement `Send` au niveau du bridge, mais ne doivent être manipulés que sous ce verrou.
+All operations are serialized by a `Mutex`. FFI handles are explicitly `Send` at the bridge level, but must only be manipulated under this lock.
 
-## Sécurité
+## Security
 
-- Les chemins et URL sont validés avant d'atteindre le moteur.
-- Les commandes Tauri sont limitées aux permissions déclarées dans `src-tauri/capabilities/default.json`.
-- Aucune commande shell n'est construite depuis une entrée utilisateur.
-- Les sauvegardes sont chiffrées de bout en bout avec un mot de passe utilisateur ; les identifiants cloud sont chiffrés au repos ; aucune télémétrie, aucun compte, aucune collecte de bibliothèque.
+- Paths and URLs are validated before reaching the engine.
+- Tauri commands are limited to permissions declared in `src-tauri/capabilities/default.json`.
+- No shell command is built from user input.
+- Backups are end-to-end encrypted with a user password; cloud credentials are encrypted at rest; no telemetry, no account, no library collection.

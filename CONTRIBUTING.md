@@ -1,33 +1,33 @@
-# Contribuer à VireoPlayer
+# Contributing to VireoPlayer
 
-Merci de ton intérêt ! VireoPlayer est un projet **donationware** et communautaire. Les contributions — code, documentation, traductions, tests et retours — sont les bienvenues.
+Thank you for your interest! VireoPlayer is a **donationware** and community project. Contributions — code, documentation, translations, tests and feedback — are welcome.
 
-Ce guide explique comment proposer une contribution de qualité. En participant, tu acceptes le [Code de conduite](CODE_OF_CONDUCT.md).
+This guide explains how to submit a quality contribution. By participating, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Licence des contributions
+## Contribution license
 
-VireoPlayer est distribué sous **double licence MIT OR Apache-2.0**, au choix, voir [LICENSE-MIT](LICENSE-MIT) et [LICENSE-APACHE](LICENSE-APACHE).
+VireoPlayer is distributed under the **MIT OR Apache-2.0 dual license**, at your option; see [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE).
 
-En soumettant une contribution (code, documentation, traduction, ressource), tu acceptes qu'elle soit publiée sous cette même double licence. Aucun accord de licence de contributeur (CLA) n'est demandé. Merci de ne proposer que du contenu dont tu détiens les droits.
+By submitting a contribution (code, documentation, translation, asset), you agree that it will be published under the same dual license. No Contributor License Agreement (CLA) is required. Please only submit content whose rights you own.
 
-## Langues
+## Languages
 
-La documentation et les échanges se font en **français**. Les contributions rédigées en **anglais** sont acceptées et relues. Les chaînes visibles par l'utilisateur doivent être traduites dans les quatre langues du dépôt (voir plus bas).
+Documentation and discussions are in **English**. Contributions written in **French** are accepted and reviewed. User-visible strings must be translated into the four repository languages (see below).
 
-## Signaler un problème
+## Reporting an issue
 
-- **Bug** : ouvre une issue avec le modèle « Rapport de bug ».
-- **Documentation** : ouvre une issue avec le modèle « Documentation » (typo, page manquante, information obsolète, traduction).
-- **Fonctionnalité** : ouvre une issue avec le modèle « Demande de fonctionnalité » et décris le besoin avant d'écrire du code.
-- **Faille de sécurité** : ne crée **pas** d'issue publique, suis [SECURITY.md](SECURITY.md).
+- **Bug**: open an issue using the "Bug report" template.
+- **Documentation**: open an issue using the "Documentation" template (typo, missing page, outdated information, translation).
+- **Feature**: open an issue using the "Feature request" template and describe the need before writing code.
+- **Security vulnerability**: do **not** create a public issue; follow [SECURITY.md](SECURITY.md).
 
-Avant d'ouvrir une issue, vérifie qu'elle n'existe pas déjà.
+Before opening an issue, check that it does not already exist.
 
-## Environnement de développement
+## Development environment
 
-Prérequis et démarrage détaillés dans le [README](README.md#prérequis) et [docs/development.md](docs/development.md).
+Prerequisites and detailed startup instructions are in the [README](README.md#prerequisites) and [docs/development.md](docs/development.md).
 
-Raccourci :
+Quick start:
 
 ```bash
 # Frontend
@@ -40,7 +40,7 @@ cd src-tauri
 cargo tauri dev
 ```
 
-### Vérifications avant une pull request
+### Pre-pull-request checks
 
 ```bash
 # Frontend
@@ -54,57 +54,57 @@ cd ../src-tauri
 cargo fmt -- --check
 cargo test --lib
 
-# Documentation et traductions
+# Documentation and translations
 cd .. && node scripts/check-docs.mjs
 ```
 
-> La CI exécute ces vérifications sur chaque push et pull request. Une PR dont une vérification échoue doit être corrigée avant la revue.
+> CI runs these checks on every push and pull request. A PR with a failing check must be fixed before review.
 
-## Workflow Git
+## Git workflow
 
-1. **Fork** le dépôt et clone ton fork.
-2. Crée une branche depuis `main` avec un nom explicite :
-   - `feat/courte-description`
-   - `fix/courte-description`
-   - `docs/courte-description`
-   - `chore/courte-description`
-3. Fais des commits petits et cohérents. Le message suit [Conventional Commits](https://www.conventionalcommits.org/fr/) :
-   - `feat: ajoute le tri par durée`
-   - `fix: corrige la reprise après redimensionnement`
-   - `docs: documente les connecteurs cloud`
-4. Pousse ta branche et ouvre une **pull request** vers `main` en remplissant le modèle.
-5. Décris le **quoi** et le **pourquoi**, lie l'issue concernée (`Closes #123`) et joins des captures pour les changements d'interface.
+1. **Fork** the repository and clone your fork.
+2. Create a branch from `main` with a clear name:
+   - `feat/short-description`
+   - `fix/short-description`
+   - `docs/short-description`
+   - `chore/short-description`
+3. Make small, coherent commits. Messages follow [Conventional Commits](https://www.conventionalcommits.org/en/):
+   - `feat: add duration sorting`
+   - `fix: preserve resume after window resize`
+   - `docs: document cloud connectors`
+4. Push your branch and open a **pull request** against `main` using the template.
+5. Describe the **what** and the **why**, link the relevant issue (`Closes #123`), and attach screenshots for UI changes.
 
-Une PR doit rester ciblée : une fonctionnalité ou une correction par PR. Les gros changements doivent faire l'objet d'une issue de discussion au préalable.
+A PR must stay focused: one feature or fix per PR. Large changes must be discussed in an issue first.
 
-## Conventions de code
+## Code conventions
 
 ### Rust (`src-tauri/`)
 
-- Code formaté par `cargo fmt` ; pas de `unwrap()`/`expect()` sur une entrée utilisateur.
-- Les commandes Tauri valident les entrées puis délèguent aux modules métier.
-- Pas de `println!` de données sensibles ; utiliser le logging applicatif.
-- Ajoute des tests unitaires (`#[cfg(test)]`) pour la logique nouvelle.
+- Code formatted with `cargo fmt`; no `unwrap()`/`expect()` on user input.
+- Tauri commands validate input and then delegate to business modules.
+- No `println!` of sensitive data; use application logging.
+- Add unit tests (`#[cfg(test)]`) for new logic.
 
 ### TypeScript / Vue (`frontend/`)
 
 - `<script setup lang="ts">`, Composition API, Pinia.
-- Pas de `any` non justifié ; typer les réponses des commandes Tauri.
-- Les appels natifs passent par `frontend/src/services/`.
-- Suivre le style existant (indentation, nommage, composants Quasar).
+- No unjustified `any`; type Tauri command responses.
+- Native calls go through `frontend/src/services/`.
+- Follow the existing style (indentation, naming, Quasar components).
 
-### Traductions
+### Translations
 
-Les chaînes visibles vivent dans `translations/{fr,en,de,es}.json`. Ajoute la clé dans les **quatre** fichiers, avec la même arborescence. Le JSON doit rester valide :
+Visible strings live in `translations/{fr,en,de,es}.json`. Add the key to **all four** files with the same tree. The JSON must remain valid:
 
 ```bash
 node scripts/check-docs.mjs
 ```
 
-## Contribuer à la documentation
+## Contributing to documentation
 
-La documentation est un pilier du projet et une excellente porte d'entrée. Lis le guide dédié : [docs/contributing-docs.md](docs/contributing-docs.md). Il couvre la structure des documents, le style, les ADR et la vérification des liens.
+Documentation is a pillar of the project and an excellent entry point. Read the dedicated guide: [docs/contributing-docs.md](docs/contributing-docs.md). It covers document structure, style, ADRs and link checking.
 
 ## Questions
 
-Ouvre une issue avec le label `question` ou utilise les discussions du dépôt si elles sont activées. Merci de rester courtois et patient : le projet est maintenu sur du temps bénévole.
+Open an issue with the `question` label or use the repository discussions if enabled. Please stay courteous and patient: the project is maintained on volunteer time.

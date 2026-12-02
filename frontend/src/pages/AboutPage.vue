@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { usePlayerStore } from '@/stores/player'
 import pkg from '../../package.json'
+import appLogo from '@/assets/vireoplayer-logo.png'
 
 const { t } = useI18n()
 const player = usePlayerStore()
@@ -11,11 +12,11 @@ const appVersion = pkg.version
 <template>
   <div class="page">
     <section class="about-hero">
-      <div class="about-mark"><q-icon name="play_arrow" /></div>
+      <img :src="appLogo" alt="VireoPlayer" class="about-logo" />
       <div>
         <span class="eyebrow">{{ t('about.donationware') }}</span>
         <h2 style="margin: 12px 0 6px; font-size: 2rem; letter-spacing: -0.03em">
-          {{ t('app.name') }} · {{ t('common.version') }} {{ appVersion }}
+          {{ t('common.version') }} {{ appVersion }}
         </h2>
         <p class="muted" style="margin: 0; max-width: 62ch; line-height: 1.6">
           {{ t('about.subtitle') }}

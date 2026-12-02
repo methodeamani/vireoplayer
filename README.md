@@ -1,160 +1,160 @@
 # VireoPlayer
 
 [![CI](https://github.com/methodeamani/vireoplayer/actions/workflows/ci.yml/badge.svg)](https://github.com/methodeamani/vireoplayer/actions/workflows/ci.yml)
-[![Licence : MIT OR Apache-2.0](https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
-[![Contributions bienvenues](https://img.shields.io/badge/contributions-bienvenues-brightgreen.svg)](CONTRIBUTING.md)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-**Site officiel : https://vireoplayer.hostingholding.com/**
+**Official website: https://vireoplayer.hostingholding.com/**
 
-Lecteur multimédia libre, gratuit et sans publicité pour Windows, Linux, macOS et Android.
+Free, ad-free media player for Windows, Linux, macOS and Android.
 
-VireoPlayer est un projet **donationware** : toutes les fonctions essentielles restent accessibles sans compte, sans don et sans connexion Internet. Le logiciel est construit autour de Vue 3, Quasar, Tauri 2, Rust et libVLC.
+VireoPlayer is a **donationware** project: all essential features remain available without an account, donation or Internet connection. The software is built around Vue 3, Quasar, Tauri 2, Rust and libVLC.
 
-## État du projet
+## Project status
 
-Version de développement : **0.1.21**. Le lecteur, la bibliothèque, le streaming HTTP/HTTPS, les profils, les identités Ed25519, le réseau P2R local, les favoris, l'historique de lecture et la sauvegarde chiffrée (locale, réseau local et cloud) sont opérationnels. Le menu est organisé en trois sections : **Lecteur**, **Studio IA** et **Services**. Le Studio IA fournit des interfaces fonctionnelles connectées aux commandes Tauri/IA locales ou configurées : transcription/synthèse vocale, séparation de sources, amélioration/changement de voix/duo via ffmpeg, karaoké, génération de chant/musique et recommandations. Certains traitements dépendent de fournisseurs IA configurés et d'outils système (`ffmpeg`, Demucs, modèles locaux). La validation du prototype vidéo natif libVLC sur Windows et Linux, la gestion complète des erreurs et les tests utilisateur restent à finaliser.
+Development version: **0.1.21**. The player, library, HTTP/HTTPS streaming, profiles, Ed25519 identities, local P2R network, favorites, playback history and encrypted backup (local, LAN and cloud) are operational. The menu is organized into three sections: **Player**, **AI Studio** and **Services**. AI Studio provides functional interfaces connected to local or configured Tauri/AI commands: speech transcription/synthesis, source separation, enhancement/voice change/duet via ffmpeg, karaoke, singing/music generation and recommendations. Some processing depends on configured AI providers and system tools (`ffmpeg`, Demucs, local models). Validation of the native libVLC video prototype on Windows and Linux, complete error handling and user testing remain to be finalized.
 
-La cible Android est initialisée (`src-tauri/gen/android`) et l'application peut y être lancée. La lecture audio/vidéo Android reste toutefois expérimentale : elle nécessite encore l'intégration du SDK libVLC Android (bibliothèques natives, plugins et surface `AWindow`). La sortie vidéo native Android est donc signalée comme non prise en charge pour l'instant.
+The Android target is initialized (`src-tauri/gen/android`) and the application can be launched there. Android audio/video playback remains experimental: it still requires integration of the Android libVLC SDK (native libraries, plugins and the `AWindow` surface). Native Android video output is therefore reported as unsupported for now.
 
-## Fonctionnalités
+## Features
 
-### Organisation du menu
+### Menu organization
 
 ```text
-Lecteur
-├── Accueil
-├── Lecteur
-├── Bibliothèque
+Player
+├── Home
+├── Player
+├── Library
 ├── Playlists
-├── Favoris
-└── Récemment joués
+├── Favorites
+└── Recently Played
 
-Studio IA
+AI Studio
 ├── AI Voice
 ├── AI Music
-├── Amélioration audio IA
-├── Recommandations IA
-├── Coach de chant IA
-│   ├── Apprendre à chanter
-│   ├── S'entraîner sur une chanson
-│   └── Analyser ma voix
-├── Changeur de voix IA
-├── Générateur de chant IA
-├── Karaoké IA
-├── Séparateur vocal IA
-└── Duo IA
+├── AI Audio Enhancement
+├── AI Recommendations
+├── AI Singing Coach
+│   ├── Learn to sing
+│   ├── Practice a song
+│   └── Analyze my voice
+├── AI Voice Changer
+├── AI Singing Generator
+├── AI Karaoke
+├── AI Vocal Separator
+└── AI Duet
 
 Services
 ├── Streaming
 ├── VireoPlayerLive
 ├── VireoPlayerCast
-├── Abonnements
-├── Profil
-└── Paramètres
+├── Following
+├── Profile
+└── Settings
 ```
 
-### Lecteur
+### Player
 
-- Lecture audio/vidéo locale et streaming HTTP/HTTPS, avec rendu vidéo natif libVLC.
-- Bibliothèque par dossiers, recherche et métadonnées.
-- Playlists M3U, file d'attente, répétition, lecture aléatoire et reprise de position.
-- Sous-titres, égaliseur et contrôle du volume.
-- **Favoris** : ajout/retrait depuis la bibliothèque et lecture en file.
-- **Récemment joués** : historique de lecture, progression, reprise et effacement.
+- Local audio/video playback and HTTP/HTTPS streaming, with native libVLC video rendering.
+- Folder-based library, search and metadata.
+- M3U playlists, queue, repeat, shuffle and position resume.
+- Subtitles, equalizer and volume control.
+- **Favorites**: add/remove from the library and play in queue.
+- **Recently Played**: playback history, progress, resume and clearing.
 
-### Studio IA
+### AI Studio
 
-Le menu **Studio IA** regroupe les modules d'intelligence artificielle vocale et musicale.
+The **AI Studio** menu groups the vocal and musical artificial intelligence modules.
 
-| Module | État | Description |
+| Module | Status | Description |
 |---|---|---|
-| AI Voice | Fonctionnel avec fournisseur IA | Synthèse vocale (TTS) et transcription (STT) via fournisseurs configurés. |
-| AI Music | Fonctionnel (ffmpeg/LLM optionnel) | Génération d’un morceau instrumental à partir d’un prompt. |
-| Amélioration audio IA | Fonctionnel (ffmpeg) | Réduction de bruit et normalisation audio. |
-| Recommandations IA | Fonctionnel (LLM/local) | Suggestions à partir de la bibliothèque, favoris et historique. |
-| Coach de chant IA | Fonctionnel (tuner + métronome) | Apprentissage, pratique guidée et suivi de progression. |
-| Changeur de voix IA | Fonctionnel (ffmpeg) | Transformation de la voix (aiguë, grave, robotique). |
-| Générateur de chant IA | Fonctionnel avec fournisseur IA | Écriture de paroles (LLM optionnel) et voix guide (TTS). |
-| Karaoké IA | Fonctionnel avec fournisseurs IA | Séparation instrumentale et extraction de paroles. |
-| Séparateur vocal IA | Fonctionnel avec fournisseur IA | Séparation de sources audio en stems. |
-| Duo IA | Fonctionnel (ffmpeg) | Création d’harmonie par décalage de la voix. |
+| AI Voice | Functional with an AI provider | Speech synthesis (TTS) and transcription (STT) via configured providers. |
+| AI Music | Functional (optional ffmpeg/LLM) | Generation of an instrumental track from a prompt. |
+| AI Audio Enhancement | Functional (ffmpeg) | Noise reduction and audio normalization. |
+| AI Recommendations | Functional (LLM/local) | Suggestions based on the library, favorites and history. |
+| AI Singing Coach | Functional (tuner + metronome) | Learning, guided practice and progress tracking. |
+| AI Voice Changer | Functional (ffmpeg) | Voice transformation (high, low, robotic). |
+| AI Singing Generator | Functional with an AI provider | Lyrics writing (optional LLM) and guide voice (TTS). |
+| AI Karaoke | Functional with AI providers | Instrumental separation and lyrics extraction. |
+| AI Vocal Separator | Functional with an AI provider | Separation of audio sources into stems. |
+| AI Duet | Functional (ffmpeg) | Creation of harmony by shifting the voice. |
 
-> Les modules IA dépendent de la configuration : fournisseurs IA dans Paramètres, modèles locaux/cloud selon capacité, et outils système (`ffmpeg` requis pour les transformations audio, Demucs pour la séparation). Le Coach de chant fonctionne localement via le microphone.
+> AI modules depend on configuration: AI providers in Settings, local/cloud models depending on capability, and system tools (`ffmpeg` required for audio transformations, Demucs for separation). The Singing Coach works locally through the microphone.
 
-#### Coach de chant IA
+#### AI Singing Coach
 
-Trois espaces d'entraînement :
+Three practice spaces:
 
-1. **Apprendre à chanter** — échauffement vocal, justesse, registre, contrôle, rythme, timbre et pratique guidée.
-2. **S'entraîner sur une chanson** — pratique sur une chanson et retour vocal IA.
-3. **Analyser ma voix** — test de registre, retour vocal IA et suivi des progrès.
+1. **Learn to sing** — vocal warm-up, pitch accuracy, range, control, rhythm, timbre and guided practice.
+2. **Practice a song** — practice on a song and receive AI vocal feedback.
+3. **Analyze my voice** — range test, AI vocal feedback and progress tracking.
 
-Les dix exercices prévus : Vocal Warm-up, Pitch Training, Voice Range Test, Vocal Control, Rhythm Training, Tone Training, Singing Practice, Song Practice, AI Vocal Feedback et Vocal Progress Tracking.
+The ten planned exercises: Vocal Warm-up, Pitch Training, Voice Range Test, Vocal Control, Rhythm Training, Tone Training, Singing Practice, Song Practice, AI Vocal Feedback and Vocal Progress Tracking.
 
-Le Coach de chant IA inclut un accordeur de hauteur en temps réel : détection de la fréquence via microphone, note et octave, écart en cents, note cible, mesure du volume et suivi du registre détecté. Le travail du rythme dispose d'un métronome réglable (40 à 200 BPM, 2 à 6 temps par mesure).
+The AI Singing Coach includes a real-time pitch tuner: microphone frequency detection, note and octave, cents deviation, target note, volume measurement and detected range tracking. Rhythm practice includes an adjustable metronome (40 to 200 BPM, 2 to 6 beats per measure).
 
 ### Services
 
-- **Streaming** : HTTP/HTTPS et sources IPTV fournies par l'utilisateur.
-- **VireoPlayerLive** : studio LAN (webcam, micro, partage d'écran, directs).
-- **VireoPlayerCast** : serveur audio local et écoute dans VireoPlayer.
-- **Abonnements** : suivi des profils et pages partagées via le P2R.
-- **Profil** : identité Ed25519 et préférences.
-- **Paramètres** : langue, apparence, audio et confidentialité.
-- **Sauvegarde** (dans Paramètres) : export/import local chiffré, transfert sur le réseau local et connecteurs cloud (WebDAV, S3, dossier local).
+- **Streaming**: HTTP/HTTPS and user-provided IPTV sources.
+- **VireoPlayerLive**: LAN studio (webcam, microphone, screen sharing, live streams).
+- **VireoPlayerCast**: local audio server and listening in VireoPlayer.
+- **Following**: track profiles and pages shared over P2R.
+- **Profile**: Ed25519 identity and preferences.
+- **Settings**: language, appearance, audio and privacy.
+- **Backup** (in Settings): encrypted local export/import, LAN transfer and cloud connectors (WebDAV, S3, local folder).
 
-## Plan de développement
+## Development plan
 
-Synthèse du plan ; le détail et les cases à cocher sont maintenus dans [docs/roadmap.md](docs/roadmap.md).
+Summary of the plan; details and checkboxes are maintained in [docs/roadmap.md](docs/roadmap.md).
 
-| Phase | Contenu | État |
+| Phase | Content | Status |
 |---|---|---|
-| 0 | Cadrage, bridge libVLC, validation native | Partiel — validation Windows/Linux, licences et maquettes à finaliser |
-| 1 | Socle du lecteur (MVP) | Réalisé — erreurs de lecture et tests à compléter |
-| 2 | Sous-titres et playlists | Réalisé — tests utilisateur à faire |
-| 3 | Bibliothèque et historique | Réalisé |
-| 4 | Streaming et IPTV | Partiel — HTTP/HTTPS OK ; RTSP, M3U réseau et plateformes à faire |
-| **4.5** | **VireoPlayerLive et VireoPlayerCast** | **En cours — MVP LAN implémenté, validation réseau à faire** |
-| 5 | Qualité et distribution | Partiel — `.deb`, Android initialisé, tests et signatures à compléter |
-| 6 | Lancement 1.0 | À venir |
-| 7 | Communauté et partage P2R | En cours — profils, identités, P2R LAN, pages et interactions réalisés |
-| 8 | Distribution et souveraineté | Partiel — packaging et conformité initiés |
+| 0 | Scoping, libVLC bridge, native validation | Partial — Windows/Linux validation, licenses and mockups to finalize |
+| 1 | Player foundation (MVP) | Done — playback errors and tests to complete |
+| 2 | Subtitles and playlists | Done — user testing to do |
+| 3 | Library and history | Done |
+| 4 | Streaming and IPTV | Partial — HTTP/HTTPS OK; RTSP, network M3U and platforms to do |
+| **4.5** | **VireoPlayerLive and VireoPlayerCast** | **In progress — LAN MVP implemented, network validation to do** |
+| 5 | Quality and distribution | Partial — `.deb`, Android initialized, tests and signatures to complete |
+| 6 | 1.0 launch | Upcoming |
+| 7 | Community and P2R sharing | In progress — profiles, identities, LAN P2R, pages and interactions done |
+| 8 | Distribution and sovereignty | Partial — packaging and compliance started |
 
-### Phase 4.5 — VireoPlayerLive et VireoPlayerCast
+### Phase 4.5 — VireoPlayerLive and VireoPlayerCast
 
-- **VireoPlayerLive** : studio LAN opérationnel — capture webcam/micro ou partage d’écran, prévisualisation, session signée, découverte des directs et page spectateur. Restent à faire : chat, modération, enregistrement/replay, lien/QR et validation Tauri/Linux entre deux machines.
-- **Capture Linux** : repli natif via `ffmpeg` (v4l2 → JPEG → canvas) lorsque la capture PipeWire de WebKitGTK échoue ; `ffmpeg` est recommandé par le paquet `.deb`.
-- **VireoPlayerCast** : serveur HTTP audio local opérationnel avec file de fichiers, métadonnées « maintenant en lecture », URL/QR et écoute dans VireoPlayer. Restent à faire : capture micro, playlists, page auditeur dédiée, découverte, historique et archivage.
-- **Transport** : WebRTC pour le temps réel de VireoPlayerLive ; serveur HTTP MP3 pour VireoPlayerCast. Le P2R actuel sert à la découverte et à la signalisation signée.
-- **Périmètre initial** : MVP sur le réseau local. Le partage Internet via relais, TURN/SFU ou redirection de port viendra ensuite.
-- **Navigation** : les entrées VireoPlayerLive et VireoPlayerCast sont placées dans la section « Services », aux côtés de Streaming, Abonnements, Profil et Paramètres.
+- **VireoPlayerLive**: operational LAN studio — webcam/microphone capture or screen sharing, preview, signed session, live stream discovery and viewer page. Remaining: chat, moderation, recording/replay, link/QR and Tauri/Linux validation between two machines.
+- **Linux capture**: native fallback via `ffmpeg` (v4l2 → JPEG → canvas) when WebKitGTK PipeWire capture fails; `ffmpeg` is recommended by the `.deb` package.
+- **VireoPlayerCast**: operational local HTTP audio server with file queue, "now playing" metadata, URL/QR and listening in VireoPlayer. Remaining: microphone capture, playlists, dedicated listener page, discovery, history and archiving.
+- **Transport**: WebRTC for VireoPlayerLive real time; MP3 HTTP server for VireoPlayerCast. The current P2R is used for discovery and signed signaling.
+- **Initial scope**: LAN MVP. Internet sharing via relay, TURN/SFU or port forwarding will come later.
+- **Navigation**: VireoPlayerLive and VireoPlayerCast entries are placed in the "Services" section, alongside Streaming, Following, Profile and Settings.
 
 ## Structure
 
 ```
 VireoPlayer/
-├── frontend/            Interface Vue 3 + Quasar + TypeScript
-├── src-tauri/           Application Tauri 2 et logique Rust
+├── frontend/            Vue 3 + Quasar + TypeScript interface
+├── src-tauri/           Tauri 2 application and Rust logic
 │   ├── native/
-│   │   └── libvlc_bridge/   Bridge Rust ↔ libVLC (chargement dynamique)
+│   │   └── libvlc_bridge/   Rust ↔ libVLC bridge (dynamic loading)
 │   └── gen/
-│       └── android/         Projet Android généré par Tauri
-├── translations/        Ressources de traduction
-├── docs/                Architecture, décisions, licences, développement
-├── resources/           Ressources natives et assets
-├── tests/               Tests d'intégration et fixtures
-├── packaging/           Recettes Windows et Linux
-└── scripts/             Scripts de développement et de vérification
+│       └── android/         Tauri-generated Android project
+├── translations/        Translation resources
+├── docs/                Architecture, decisions, licenses, development
+├── resources/           Native resources and assets
+├── tests/               Integration tests and fixtures
+├── packaging/           Windows and Linux recipes
+└── scripts/             Development and verification scripts
 ```
 
-## Prérequis
+## Prerequisites
 
-### Toutes plateformes
+### All platforms
 
 - Node.js 22+
 - npm 10+
 - Rust 1.90+
-- libVLC 3 (VLC installé ou bibliothèques redistribuées)
+- libVLC 3 (VLC installed or redistributed libraries)
 
 ### Linux (Debian / Ubuntu)
 
@@ -163,28 +163,28 @@ sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev
   librsvg2-dev libvlc-dev vlc-plugin-base build-essential curl wget file ffmpeg
 ```
 
-Optionnel : `yt-dlp` pour les plateformes de streaming, `gstreamer1.0-nice` pour WebRTC (VireoPlayerLive) et `gstreamer1.0-pipewire` pour la capture d'écran.
+Optional: `yt-dlp` for streaming platforms, `gstreamer1.0-nice` for WebRTC (VireoPlayerLive) and `gstreamer1.0-pipewire` for screen capture.
 
 ### Windows
 
 - Microsoft Visual Studio C++ Build Tools
-- WebView2 (fourni avec Windows 10/11 récents)
-- VLC 3 installé, ou bibliothèques libVLC empaquetées avec l'application
+- WebView2 (included with recent Windows 10/11)
+- VLC 3 installed, or libVLC libraries bundled with the application
 
 ### Android
 
-- Android SDK (API 35 ou plus récent)
+- Android SDK (API 35 or newer)
 - Android NDK 27+
-- Java 17+ et les cibles Rust Android :
+- Java 17+ and the Rust Android targets:
 
 ```bash
 rustup target add aarch64-linux-android armv7-linux-androideabi \
   i686-linux-android x86_64-linux-android
 ```
 
-Définir `ANDROID_HOME` et `NDK_HOME` avant les commandes Tauri.
+Set `ANDROID_HOME` and `NDK_HOME` before running Tauri commands.
 
-## Démarrage
+## Getting started
 
 ```bash
 cd frontend
@@ -192,14 +192,14 @@ npm install
 npm run dev
 ```
 
-Dans un second terminal :
+In a second terminal:
 
 ```bash
 cd src-tauri
 cargo tauri dev
 ```
 
-La configuration Tauri lance automatiquement Vite. En développement navigateur seul, l'interface fonctionne avec des données de démonstration ; les commandes natives sont alors indisponibles.
+The Tauri configuration starts Vite automatically. In browser-only development, the interface runs with demo data; native commands are then unavailable.
 
 ### Android
 
@@ -208,13 +208,13 @@ cd src-tauri
 cargo tauri android dev
 ```
 
-ou, sans appareil connecté, pour générer un APK :
+or, without a connected device, to build an APK:
 
 ```bash
 cargo tauri android build
 ```
 
-## Vérifications
+## Checks
 
 ```bash
 # Frontend
@@ -224,29 +224,29 @@ cd frontend && npm test && npm run typecheck && npm run build
 cd ../src-tauri && cargo test --lib && cargo fmt -- --check
 cd native/libvlc_bridge && cargo test
 
-# Documentation et traductions (depuis la racine)
+# Documentation and translations (from the repository root)
 cd ../../.. && node scripts/check-docs.mjs
 ```
 
-## Principes
+## Principles
 
-- Aucun abonnement, aucune publicité, aucun compte obligatoire.
-- Aucune fonctionnalité essentielle réservée aux donateurs.
-- Fonctionnement local prioritaire et collecte de données minimale.
-- Les sources IPTV et les flux réseau sont fournis par l'utilisateur ; VireoPlayer ne distribue aucun contenu.
-- Le rendu vidéo reste natif : les images ne transitent pas par le frontend Vue.
+- No subscription, no advertising, no mandatory account.
+- No essential feature reserved for donors.
+- Local-first operation and minimal data collection.
+- IPTV sources and network streams are provided by the user; VireoPlayer does not distribute any content.
+- Video rendering remains native: frames do not pass through the Vue frontend.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- [Sauvegarde et restauration](docs/backup.md)
-- [Développement](docs/development.md)
+- [Backup and restore](docs/backup.md)
+- [Development](docs/development.md)
 - [Roadmap](docs/roadmap.md)
-- [Licences](docs/licensing.md)
-- [Décisions techniques](docs/decisions/)
-- [Contribuer](CONTRIBUTING.md)
-- [Contribuer à la documentation](docs/contributing-docs.md)
+- [Licenses](docs/licensing.md)
+- [Technical decisions](docs/decisions/)
+- [Contributing](CONTRIBUTING.md)
+- [Contributing to documentation](docs/contributing-docs.md)
 
-## Licence
+## License
 
-VireoPlayer est distribué sous **double licence MIT OR Apache-2.0**, au choix. Voir [LICENSE-MIT](LICENSE-MIT) et [LICENSE-APACHE](LICENSE-APACHE). Les dépendances tierces conservent leurs licences respectives (voir [docs/licensing.md](docs/licensing.md)).
+VireoPlayer is distributed under the **MIT OR Apache-2.0 dual license**, at your option. See [LICENSE-MIT](LICENSE-MIT) and [LICENSE-APACHE](LICENSE-APACHE). Third-party dependencies retain their respective licenses (see [docs/licensing.md](docs/licensing.md)).

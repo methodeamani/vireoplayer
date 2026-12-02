@@ -1,33 +1,33 @@
-# Soutenir VireoPlayer
+# Supporting VireoPlayer
 
-VireoPlayer est **100 % gratuit**, sans publicité, sans abonnement et sans fonctionnalité payante. Le financement repose uniquement sur des **dons** et du **sponsoring volontaire**, sans contrepartie fonctionnelle : aucun contenu ni aucune capacité du logiciel n'est réservé aux donateurs ou sponsors.
+VireoPlayer is **100% free**, ad-free, subscription-free and has no paid features. Funding relies solely on **donations** and **voluntary sponsorship**, with no functional counterpart: no content or capability of the software is reserved for donors or sponsors.
 
-## Options de soutien
+## Support options
 
-### 1. Dons ponctuels
-- **Tipee** : tipee.co/vireoplayer
-- **Liberapay** : liberapay.com/vireoplayer
-- **Ko-fi** : ko-fi.com/vireoplayer
+### 1. One-time donations
+- **Tipee**: tipee.co/vireoplayer
+- **Liberapay**: liberapay.com/vireoplayer
+- **Ko-fi**: ko-fi.com/vireoplayer
 
-### 2. Dons récurrents
-- **Patreon** : patreon.com/vireoplayer
-- **GitHub Sponsors** : github.com/sponsors/methodeprog
+### 2. Recurring donations
+- **Patreon**: patreon.com/vireoplayer
+- **GitHub Sponsors**: github.com/sponsors/methodeamani
 
-### 3. Usage des fonds
-Les dons financent le développement, les tests, la documentation, l'infrastructure, les signatures et la distribution. Ils ne donnent droit à aucune exclusivité, à aucune version payante et à aucun avantage fonctionnel.
+### 3. Use of funds
+Donations finance development, testing, documentation, infrastructure, signatures and distribution. They grant no exclusivity, no paid version and no functional advantage.
 
-### 4. Reconnaissance
-Les donateurs et sponsors qui le souhaitent peuvent être remerciés dans les notes de version. Cette reconnaissance est facultative et n'ouvre aucun droit particulier.
+### 4. Recognition
+Donors and sponsors who wish can be thanked in release notes. This recognition is optional and confers no special rights.
 
-### 5. Autres façons de contribuer
-- Traductions (français, anglais, autres langues)
-- Tests bêta
-- Signalement de bugs
+### 5. Other ways to contribute
+- Translations (English, French, other languages)
+- Beta testing
+- Bug reporting
 - Documentation
-- Contributions code
+- Code contributions
 
-### 6. Politique de remboursement
-Les dons sont volontaires et non remboursables, sauf décision exceptionnelle de l'équipe de développement.
+### 6. Refund policy
+Donations are voluntary and non-refundable, except by exceptional decision of the development team.
 
-### 7. Fiscalité
-VireoPlayer est développé par des contributeurs bénévoles. Les dons soutiennent le développement continu, l'hébergement et les ressources du projet.
+### 7. Taxation
+VireoPlayer is developed by volunteer contributors. Donations support ongoing development, hosting and project resources.
