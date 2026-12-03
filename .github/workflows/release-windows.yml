@@ -66,8 +66,12 @@ jobs:
         run: |
           $url = "https://get.videolan.org/vlc/$env:VLC_VERSION/win64/vlc-$env:VLC_VERSION-win64.zip"
           Invoke-WebRequest -Uri $url -OutFile vlc.zip
-          Expand-Archive -Path vlc.zip -DestinationPath vlc-extract -Force
+          Get-Item vlc.zip | Select-Object Name, Length
+          if (Test-Path vlc-extract) { Remove-Item vlc-extract -Recurse -Force }
+          & 7z x vlc.zip -ovlc-extract -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Error "7z extraction failed"; exit 1 }
           $root = Get-ChildItem vlc-extract -Directory | Select-Object -First 1
+          if (-not $root) { Write-Error "VLC archive layout unexpected"; exit 1 }
           $dest = "src-tauri/vlc-runtime"
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
           Copy-Item (Join-Path $root.FullName "libvlc.dll") $dest
