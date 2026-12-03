@@ -8,6 +8,7 @@ import { useTabsStore, type AppTab, type TabDescriptor } from '@/stores/tabs'
 import { fileService } from '@/services/files'
 import pkg from '../../package.json'
 import brandIcon from '@/assets/vireoplayer-icon.png'
+import brandLogo from '@/assets/vireoplayer-logo.png'
 
 const appVersion = pkg.version
 
@@ -200,11 +201,9 @@ async function handleDrop(event: DragEvent): Promise<void> {
   <div class="vireoplayer-shell" @dragover.prevent @drop.prevent="handleDrop">
     <aside class="vireoplayer-sidebar">
       <RouterLink to="/" class="brand">
-        <span class="brand-mark"><img :src="brandIcon" alt="" /></span>
-        <span class="brand-text">
-          <span class="brand-name">{{ t('app.name') }}</span>
-          <span class="brand-tagline">{{ t('app.tagline') }}</span>
-        </span>
+        <span class="brand-mark"><img :src="brandIcon" alt="VireoPlayer" /></span>
+        <img :src="brandLogo" alt="VireoPlayer" class="brand-logo" />
+        <span class="brand-tagline">{{ t('app.tagline') }}</span>
       </RouterLink>
 
       <nav class="nav-group">

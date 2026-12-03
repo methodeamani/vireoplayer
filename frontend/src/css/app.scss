@@ -85,16 +85,17 @@ a {
 
 .brand {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   padding: 0 10px;
 }
 
 .brand-mark {
+  display: none;
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  display: grid;
   place-items: center;
   overflow: hidden;
   box-shadow: 0 12px 28px rgba(45, 212, 191, 0.28);
@@ -107,13 +108,15 @@ a {
   display: block;
 }
 
-.brand-name {
-  font-size: 1.12rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+.brand-logo {
+  width: 100%;
+  max-width: 170px;
+  height: auto;
+  display: block;
 }
 
 .brand-tagline {
+  display: block;
   font-size: 0.72rem;
   color: var(--vireoplayer-muted);
 }
@@ -1248,9 +1251,15 @@ a {
 
   .brand {
     padding: 0;
+    align-items: center;
   }
 
-  .brand-text,
+  .brand-mark {
+    display: grid;
+  }
+
+  .brand-logo,
+  .brand-tagline,
   .nav-label,
   .nav-sublabel,
   .nav-link span,
