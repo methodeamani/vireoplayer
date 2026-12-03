@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "vlc-runtime/libvlc.dll": "libvlc.dll",
+      "vlc-runtime/libvlccore.dll": "libvlccore.dll",
+      "vlc-runtime/plugins/": "plugins/",
+      "vlc-runtime/lua/": "lua/"
+    }
+  }
+}
