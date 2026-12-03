@@ -64,9 +64,22 @@ jobs:
       - name: Download VLC runtime (win64)
         shell: pwsh
         run: |
-          $url = "https://get.videolan.org/vlc/$env:VLC_VERSION/win64/vlc-$env:VLC_VERSION-win64.zip"
-          Invoke-WebRequest -Uri $url -OutFile vlc.zip
-          Get-Item vlc.zip | Select-Object Name, Length
+          $urls = @(
+            "https://download.videolan.org/pub/videolan/vlc/$env:VLC_VERSION/win64/vlc-$env:VLC_VERSION-win64.zip",
+            "https://get.videolan.org/vlc/$env:VLC_VERSION/win64/vlc-$env:VLC_VERSION-win64.zip"
+          )
+          $ok = $false
+          foreach ($url in $urls) {
+            Write-Host "Trying $url"
+            curl.exe -L --fail --retry 3 --retry-delay 2 -A "Mozilla/5.0" -o vlc.zip $url
+            if ($LASTEXITCODE -eq 0 -and (Test-Path vlc.zip)) {
+              $size = (Get-Item vlc.zip).Length
+              Write-Host "Downloaded $size bytes"
+              if ($size -gt 50000000) { $ok = $true; break }
+            }
+            Remove-Item vlc.zip -ErrorAction SilentlyContinue
+          }
+          if (-not $ok) { Write-Error "Unable to download a valid VLC archive"; exit 1 }
           if (Test-Path vlc-extract) { Remove-Item vlc-extract -Recurse -Force }
           & 7z x vlc.zip -ovlc-extract -y | Out-Null
           if ($LASTEXITCODE -ne 0) { Write-Error "7z extraction failed"; exit 1 }
