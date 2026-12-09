@@ -23,7 +23,7 @@ tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
-rusqlite = { version = "0.41", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 raw-window-handle = "0.6"
 url = "2"
 percent-encoding = "2"
@@ -31,17 +31,17 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "rus
 tokio = { version = "1", features = ["rt", "net", "time", "io-util", "process", "sync", "macros"] }
 socket2 = { version = "0.6", features = ["all"] }
 libvlc-bridge = { path = "native/libvlc_bridge" }
-ed25519-dalek = { version = "2", features = ["rand_core"] }
-chacha20poly1305 = "0.10"
-rand = "0.8"
-qrcode = { version = "0.14", features = ["svg"] }
-pbkdf2 = "0.12"
-sha2 = "0.10"
-hmac = "0.12"
-base64 = "0.21"
+ed25519-dalek = { version = "3", features = ["rand_core"] }
+chacha20poly1305 = "0.11"
+rand = "0.10"
+qrcode = { version = "0.15", features = ["svg"] }
+pbkdf2 = "0.13"
+sha2 = "0.11"
+hmac = "0.13"
+base64 = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
 hex = "0.4"
-svg = "0.11"
+svg = "0.18"
 uuid = { version = "1", features = ["serde", "v4"] }
 whisper-rs = { version = "0.16", features = [] }
 ollama-rs = "0.3"
