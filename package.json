@@ -35,9 +35,9 @@
     "npm": ">=10"
   },
   "devDependencies": {
-    "markdown-it": "^15.0.3",
+    "markdown-it": "^15.2.2",
     "markdown-it-mermaid": "^0.2.5",
-    "mermaid": "^12.3.0",
-    "puppeteer": "^25.16.0"
+    "mermaid": "^13.0.0",
+    "puppeteer": "^26.3.0"
   }
 }
